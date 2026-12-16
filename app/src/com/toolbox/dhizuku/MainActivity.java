@@ -192,7 +192,7 @@ public class MainActivity extends Activity {
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("四个组件已内置；装完后可一键下发设备所有者");
+        sub.setText("vivo / OriginOS 专用 · 四个组件已内置，装完可一键下发设备所有者");
         sub.setTextColor(Color.parseColor("#8E929A"));
         sub.setTextSize(13);
         sub.setPadding(0, dp(8), 0, dp(20));
@@ -1245,7 +1245,9 @@ public class MainActivity extends Activity {
     }
 
     private static final String FLOW =
-            "操作流程（从上往下做，别跳步）\n\n"
+            "适用机型：vivo（OriginOS / Funtouch OS）。\n"
+            + "清理步骤是按 vivo 的原子隐私系统、vivo 账号结构写的，其它品牌请换成对应入口。\n\n"
+            + "操作流程（从上往下做，别跳步）\n\n"
             + "1. 四个组件逐个装好，四行都显示「已安装」才算完。\n\n"
             + "2. 「一键配对并启动 Shizuku」：开无线调试 → 在 Shizuku 里配对、启动，\n"
             + "    回到本页 Shizuku 状态行变绿，并在弹窗里点「允许」授权。\n\n"

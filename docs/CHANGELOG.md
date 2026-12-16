@@ -1,10 +1,14 @@
-# Dhizuku 工具箱 v3.0 交付说明
+# Dhizuku 工具箱 v3.1 交付说明
 
 ## 交付物
 
-`Dhizuku工具箱.apk`：11 MB，包名 `com.toolbox.dhizuku`，versionCode 21，versionName 3.0，签名 SHA-256 `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`，与前几版同一签名库，可直接覆盖安装。
+`Dhizuku工具箱.apk`：11 MB，包名 `com.toolbox.dhizuku`，versionCode 22，versionName 3.1，签名 SHA-256 `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`，与前几版同一签名库，可直接覆盖安装。
 
 源码在 `工具箱源码/`，`keystore.jks` 口令 `toolbox2024`、别名 `toolbox`。
+
+## v3.1：标明 vivo 专用
+
+界面副标题改为「vivo / OriginOS 专用」，顶部流程卡最前面加了两行适配说明：清理步骤是按 vivo 的原子隐私系统与 vivo 账号结构写的，其它品牌要换成对应入口。
 
 ## v3.0：去掉"打开 Dhizuku"按钮
 

@@ -2,6 +2,8 @@
 
 一个安装器 APK：把 **Shizuku / Dhizuku / 幻·实验室 / 遥测组件清理** 四个组件打包在一起，并提供一键安装、一键下发设备所有者、阻塞项清理、撤销激活。
 
+> **仅适配 vivo（OriginOS / Funtouch OS）**。清理步骤按 vivo 的原子隐私系统、vivo 账号结构设计，其它品牌请换成自己的多用户/账号入口，命令本身通用。
+
 面向 Android 8.0+，无需 Root。
 
 ## 四个组件
@@ -50,7 +52,7 @@ bash build.sh
 
 ## 版本
 
-见 [docs/CHANGELOG.md](docs/CHANGELOG.md)，当前 **v3.0（versionCode 21）**。
+见 [docs/CHANGELOG.md](docs/CHANGELOG.md)，当前 **v3.1（versionCode 22）**。
 
 ## 风险说明
 
