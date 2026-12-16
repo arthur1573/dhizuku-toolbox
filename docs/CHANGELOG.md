@@ -1,10 +1,20 @@
-# Dhizuku 工具箱 v2.7 交付说明
+# Dhizuku 工具箱 v2.8 交付说明
 
 ## 交付物
 
-`Dhizuku工具箱.apk`：11 MB，包名 `com.toolbox.dhizuku`，versionCode 18，versionName 2.7，签名 SHA-256 `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`，与前几版同一签名库，可直接覆盖安装。
+`Dhizuku工具箱.apk`：11 MB，包名 `com.toolbox.dhizuku`，versionCode 19，versionName 2.8，签名 SHA-256 `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`，与前几版同一签名库，可直接覆盖安装。
 
 源码在 `工具箱源码/`，`keystore.jks` 口令 `toolbox2024`、别名 `toolbox`。
+
+## v2.8：激活后要手动打开一次 Dhizuku
+
+Dhizuku 的增强能力走的是它自己的 binder 服务，服务只有应用被打开后才会启动。之前激活成功就直接说"可以去用了"，实际用户不打开 Dhizuku，第三方应用连不上。
+
+改动：
+
+1. 激活成功时日志与状态行都改成「请手动打开一次 Dhizuku，服务起来后才能使用增强功能」。
+2. 激活区新增「打开 Dhizuku（激活后必须手动打开一次）」按钮，一键跳到 Dhizuku 界面；激活成功后按钮文案变成「① 打开 Dhizuku（服务未启动）」。
+3. 顶部流程卡补第 6 步：点「打开 Dhizuku」，停在界面上几秒再回工具箱。
 
 ## v2.7：文案调整
 

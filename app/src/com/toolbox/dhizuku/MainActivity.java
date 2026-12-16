@@ -93,6 +93,7 @@ public class MainActivity extends Activity {
     private volatile boolean busyClean = false;
     private volatile boolean fallbackTried = false;
     private TextView dhizukuView;
+    private Button dhizukuOpenButton;
     private TextView shizukuView;
     private Button shizukuButton;
     private Button debugButton;
@@ -322,6 +323,15 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(uninstallButton);
+
+        dhizukuOpenButton = buildButton("打开 Dhizuku（激活后必须手动打开一次）", false);
+        dhizukuOpenButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                launchDhizuku();
+            }
+        });
+        root.addView(dhizukuOpenButton);
 
         root.addView(buildDivider());
 
@@ -1054,6 +1064,26 @@ public class MainActivity extends Activity {
         Toast.makeText(this, "打不开 Shizuku，可能未安装", Toast.LENGTH_SHORT).show();
     }
 
+    /** 打开 Dhizuku。设备所有者激活后必须手动打开一次，它的 binder 服务才会起来。 */
+    private void launchDhizuku() {
+        if (!isInstalled(DHIZUKU_PKG)) {
+            Toast.makeText(this, "Dhizuku 还没装，先点上面的安装", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent it = new Intent();
+        it.setComponent(new ComponentName(DHIZUKU_PKG, "com.rosan.dhizuku.ui.activity.SettingsActivity"));
+        if (startActivityQuiet(it)) {
+            installHint.setText("Dhizuku 已打开。停在它的界面上几秒，服务起来后就能给别的应用授权了。");
+            return;
+        }
+        Intent main = getPackageManager().getLaunchIntentForPackage(DHIZUKU_PKG);
+        if (main != null && startActivityQuiet(main)) {
+            installHint.setText("Dhizuku 已打开。停在它的界面上几秒，服务起来后就能给别的应用授权了。");
+            return;
+        }
+        Toast.makeText(this, "打不开 Dhizuku，可能未安装", Toast.LENGTH_SHORT).show();
+    }
+
     private void openWirelessDebugSettings() {
         Intent it = new Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS);
         it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -1202,7 +1232,16 @@ public class MainActivity extends Activity {
         boolean ok = check.contains("Device Owner") && check.contains(DHIZUKU_PKG);
         if (ok) {
             log("Dhizuku 已成为设备所有者。");
-            setState("已激活。可以去 Dhizuku 里使用增强功能了。");
+            log("下一步：手动打开一次 Dhizuku，让它的服务真正跑起来，否则第三方应用连不上增强接口。");
+            setState("已激活。请手动打开一次 Dhizuku，服务起来后才能使用增强功能。");
+            handler.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (dhizukuOpenButton != null) {
+                        dhizukuOpenButton.setText("① 打开 Dhizuku（服务未启动）");
+                    }
+                }
+            });
         } else {
             log("没有读到设备所有者状态。若命令成功但显示未变，可在 Dhizuku 里强制停止后重开。");
             setState("命令已执行，状态待确认。");
@@ -1219,7 +1258,9 @@ public class MainActivity extends Activity {
             + "    每步都有手动指引，做完回本页确认日志里账号为空、只剩机主用户。\n\n"
             + "4. 回顶部点「一键激活 Dhizuku」，等日志跑完。\n\n"
             + "5. 看激活区第一行：变绿显示「已激活运行中（设备所有者）」即成功。\n\n"
-            + "6. 之后可把豆包装回来；页尾的「取消 Dhizuku 激活」只在需要回退时用。";
+            + "6. 点「打开 Dhizuku」，手动把它打开一次并停几秒——\n"
+            + "    增强功能用的是 Dhizuku 自己的服务，不手动打开，别的应用连不上。\n\n"
+            + "7. 之后可把豆包装回来；页尾的「取消 Dhizuku 激活」只在需要回退时用。";
 
     private static final String ACC_GUIDE =
             "厂商系统里账号常常删不掉，按下面的步骤走最稳：\n\n"
