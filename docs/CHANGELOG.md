@@ -1,10 +1,20 @@
-# Dhizuku 工具箱 v2.8 交付说明
+# Dhizuku 工具箱 v2.9 交付说明
 
 ## 交付物
 
-`Dhizuku工具箱.apk`：11 MB，包名 `com.toolbox.dhizuku`，versionCode 19，versionName 2.8，签名 SHA-256 `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`，与前几版同一签名库，可直接覆盖安装。
+`Dhizuku工具箱.apk`：11 MB，包名 `com.toolbox.dhizuku`，versionCode 20，versionName 2.9，签名 SHA-256 `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`，与前几版同一签名库，可直接覆盖安装。
 
 源码在 `工具箱源码/`，`keystore.jks` 口令 `toolbox2024`、别名 `toolbox`。
+
+## v2.9：第 6 步改成"在遥测清理里启动增强版"
+
+上一版把这一步写成"打开 Dhizuku"，理解偏了。真正要操作的是**遥测组件清理**：进它自己的设置打开「增强版」，它才会走 Dhizuku 的权限；不打开只有 Shizuku 的普通权限，增强功能不生效。
+
+改动：
+
+1. 激活区按钮改为「打开遥测组件清理（设置里启动增强版）」，一键跳到该应用；激活成功后文案变为「① 打开遥测组件清理 → 设置 → 启动增强版」。
+2. 另留一个「打开 Dhizuku（查看设备所有者状态）」，只用于核对状态。
+3. 流程卡第 6 步与激活成功提示同步改写。
 
 ## v2.8：激活后要手动打开一次 Dhizuku
 

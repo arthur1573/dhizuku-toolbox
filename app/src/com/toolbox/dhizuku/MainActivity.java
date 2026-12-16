@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
     private static final String DHIZUKU_PKG = "com.rosan.dhizuku";
     private static final String SHIZUKU_PKG = "moe.shizuku.privileged.api";
     private static final String DOUBAO_PKG = "com.larus.nova";
+    private static final String TELEMETRY_PKG = "com.eynnzerr.telemetrycleaner";
     private static final String DHIZUKU_ADMIN = "com.rosan.dhizuku/.server.DhizukuDAReceiver";
     private static final int REQ_SHIZUKU = 4211;
 
@@ -324,14 +325,23 @@ public class MainActivity extends Activity {
         });
         root.addView(uninstallButton);
 
-        dhizukuOpenButton = buildButton("打开 Dhizuku（激活后必须手动打开一次）", false);
+        dhizukuOpenButton = buildButton("打开遥测组件清理（设置里启动增强版）", false);
         dhizukuOpenButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                launchTelemetryCleaner();
+            }
+        });
+        root.addView(dhizukuOpenButton);
+
+        Button openDhizuku = buildButton("打开 Dhizuku（查看设备所有者状态）", false);
+        openDhizuku.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 launchDhizuku();
             }
         });
-        root.addView(dhizukuOpenButton);
+        root.addView(openDhizuku);
 
         root.addView(buildDivider());
 
@@ -1064,6 +1074,20 @@ public class MainActivity extends Activity {
         Toast.makeText(this, "打不开 Shizuku，可能未安装", Toast.LENGTH_SHORT).show();
     }
 
+    /** 打开遥测组件清理；增强版开关在它自己的设置里，需要手动打开。 */
+    private void launchTelemetryCleaner() {
+        if (!isInstalled(TELEMETRY_PKG)) {
+            Toast.makeText(this, "遥测组件清理还没装，先点上面的安装", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Intent main = getPackageManager().getLaunchIntentForPackage(TELEMETRY_PKG);
+        if (main != null && startActivityQuiet(main)) {
+            installHint.setText("进「设置」把「增强版」打开，清理才会走 Dhizuku 增强权限。");
+            return;
+        }
+        Toast.makeText(this, "打不开遥测组件清理", Toast.LENGTH_SHORT).show();
+    }
+
     /** 打开 Dhizuku。设备所有者激活后必须手动打开一次，它的 binder 服务才会起来。 */
     private void launchDhizuku() {
         if (!isInstalled(DHIZUKU_PKG)) {
@@ -1232,13 +1256,13 @@ public class MainActivity extends Activity {
         boolean ok = check.contains("Device Owner") && check.contains(DHIZUKU_PKG);
         if (ok) {
             log("Dhizuku 已成为设备所有者。");
-            log("下一步：手动打开一次 Dhizuku，让它的服务真正跑起来，否则第三方应用连不上增强接口。");
-            setState("已激活。请手动打开一次 Dhizuku，服务起来后才能使用增强功能。");
+            log("下一步：打开「遥测组件清理」→ 设置 → 启动「增强版」，它才会走 Dhizuku；只走 Shizuku 时是普通权限。");
+            setState("已激活。去遥测组件清理 → 设置 → 启动「增强版」。");
             handler.post(new Runnable() {
                 @Override
                 public void run() {
                     if (dhizukuOpenButton != null) {
-                        dhizukuOpenButton.setText("① 打开 Dhizuku（服务未启动）");
+                        dhizukuOpenButton.setText("① 打开遥测组件清理 → 设置 → 启动增强版");
                     }
                 }
             });
@@ -1258,8 +1282,8 @@ public class MainActivity extends Activity {
             + "    每步都有手动指引，做完回本页确认日志里账号为空、只剩机主用户。\n\n"
             + "4. 回顶部点「一键激活 Dhizuku」，等日志跑完。\n\n"
             + "5. 看激活区第一行：变绿显示「已激活运行中（设备所有者）」即成功。\n\n"
-            + "6. 点「打开 Dhizuku」，手动把它打开一次并停几秒——\n"
-            + "    增强功能用的是 Dhizuku 自己的服务，不手动打开，别的应用连不上。\n\n"
+            + "6. 打开「遥测组件清理」，进它的设置把「增强版」开关打开——\n"
+            + "    不打开就只走 Shizuku 的普通权限，增强功能不生效。\n\n"
             + "7. 之后可把豆包装回来；页尾的「取消 Dhizuku 激活」只在需要回退时用。";
 
     private static final String ACC_GUIDE =
