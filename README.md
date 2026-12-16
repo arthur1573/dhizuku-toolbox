@@ -1,10 +1,24 @@
 # Dhizuku 工具箱
 
-一个安装器 APK：把 **Shizuku / Dhizuku / 幻·实验室 / 遥测组件清理** 四个组件打包在一起，并提供一键安装、一键下发设备所有者、阻塞项清理、撤销激活。
+一个安装器 APK：把 **X Labs 幻实验室 / Dhizuku / Shizuku / 遥测组件清理** 四个组件打包在一起，并提供一键安装、一键下发设备所有者、阻塞项清理、撤销激活。
 
 > **仅适配 vivo（OriginOS / Funtouch OS）**。清理步骤按 vivo 的原子隐私系统、vivo 账号结构设计，其它品牌请换成自己的多用户/账号入口，命令本身通用。
 
 面向 Android 8.0+，无需 Root。
+
+## 下载
+
+**[DhizukuToolbox-v3.2.apk](https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.2/DhizukuToolbox-v3.2.apk)**（11 MB）　·　[全部版本](https://github.com/arthur1573/dhizuku-toolbox/releases)　·　[更新日志](docs/CHANGELOG.md)
+
+直链，可粘进手机浏览器或下载器：
+
+```
+https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.2/DhizukuToolbox-v3.2.apk
+```
+
+SHA-256：`86bee352e41b464d56cd2b551f078913facec0d7af61d4b2bd960990fecac501`
+
+装机前请允许「安装未知应用」；同签名升级，可直接覆盖旧版。
 
 ## 四个组件
 
@@ -54,17 +68,6 @@ https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/TelemetryClean
 - **Shizuku API 依赖**：`dev.rikka.shizuku:api` 只是壳，AIDL 接口体在 `:aidl` 与 `:shared` 两个坐标里，手搓构建链时三者都要进 d8，否则运行时 `NoClassDefFoundError`。
 - **包名**：Shizuku 是 `moe.shizuku.privileged.api`，`moe.shizuku.manager` 是它的权限前缀，写错会同时导致「查不到包」和安装会话返回结果码 4。
 - **撤销设备所有者**：`dpm remove-active-admin` 在厂商正式版常返回 `Attempt to remove non-test admin`，只能由所有者应用自己调 `clearDeviceOwnerApp()`，因此失败时拉起 Dhizuku 界面。
-
-## 构建
-
-无需 Gradle。需要 Android build-tools 34、platform android-34、JDK 17。
-
-```bash
-export ANDROID_SDK_ROOT=/path/to/sdk   # 需含 bt/android-14 与 plat/android-34
-bash build.sh
-```
-
-产物输出到 `../Dhizuku工具箱.apk`。签名使用仓库外的 `keystore.jks`（不随仓库分发），口令由构建者自持；同名同签名覆盖安装，versionCode 只增不减。
 
 ## 版本
 
