@@ -2,6 +2,11 @@
 
 ### 仓库维护
 
+- 新增 Cloudflare Pages 下载页 `https://dhizuku-toolbox.pages.dev/`，页面含版本、体积、SHA-256 与三条下载线路。
+- README 下载章节改为「下载页 + 三条线路」表格。
+
+### 仓库维护
+
 - 新增 Cloudflare R2 镜像直链，与 GitHub Release 同一文件、同一哈希，供 GitHub 访问不畅时使用。
 - 修正 README 下载链接里残留的旧 tag 路径（文件名已指向 v3.4，路径还停在 v3.3）。
 
