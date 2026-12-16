@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dhizuku 工具箱 · vivo 免 Root 激活</title>
+<meta name="description" content="把 Shizuku、Dhizuku、X Labs 幻实验室、遥测组件清理打成一个安装器：一键安装、一键下发设备所有者、清理阻塞项、应用内更新。仅适配 vivo。">
+<style>
+  :root{
+    --bg:#111215; --card:#17191E; --line:#262A31;
+    --fg:#FFFFFF; --dim:#8E929A; --dimmer:#767B84;
+    --accent:#4CD07D; --btn:#2A2D33;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--bg); color:var(--fg); min-height:100%;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC","PingFang SC",sans-serif;
+    display:flex; align-items:center; justify-content:center;
+    padding:56px 20px; line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    background-image:radial-gradient(680px 340px at 50% -8%, rgba(76,208,125,.10), transparent 70%);
+  }
+  main{width:100%; max-width:520px}
+  .icon{width:72px;height:72px;border-radius:18px;display:block;margin:0 auto 22px}
+  h1{font-size:28px;font-weight:700;letter-spacing:.2px;text-align:center}
+  .tagline{color:var(--dim); font-size:14px; text-align:center; margin-top:10px}
+  .lede{color:var(--dim); font-size:14px; text-align:center; margin-top:14px}
+  .dl{
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    margin-top:28px; height:56px; border-radius:10px;
+    background:var(--accent); color:#0B130E; font-size:16px; font-weight:700;
+    text-decoration:none; transition:transform .12s ease, filter .12s ease;
+  }
+  .dl:hover{filter:brightness(1.06); transform:translateY(-1px)}
+  .dl:active{transform:translateY(0)}
+  .meta{
+    margin-top:14px; display:grid; grid-template-columns:auto 1fr; gap:6px 14px;
+    font-size:12.5px; color:var(--dim);
+    background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px;
+  }
+  .meta dt{color:var(--dimmer)}
+  .meta dd{color:#B9BEC7; word-break:break-all; font-variant-numeric:tabular-nums}
+  .meta code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px}
+  .links{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:22px}
+  .links a{
+    color:#B9BEC7; text-decoration:none; font-size:13px;
+    padding:8px 14px; border:1px solid var(--line); border-radius:999px; background:var(--card);
+  }
+  .links a:hover{border-color:#3A3F47; color:#fff}
+  .note{
+    margin-top:26px; padding-top:20px; border-top:1px solid var(--line);
+    color:var(--dimmer); font-size:12.5px;
+  }
+  .note b{color:#B9BEC7; font-weight:600}
+  .note li{margin-left:18px; margin-top:6px}
+  footer{margin-top:22px; text-align:center; color:#5F646D; font-size:12px}
+  @media (prefers-color-scheme:light){ /* 保持深色，和 app 界面一致 */ }
+</style>
+</head>
+<body>
+<main>
+  <svg class="icon" viewBox="0 0 108 108" aria-hidden="true">
+    <rect width="108" height="108" rx="24" fill="#17191E"/>
+    <path d="M49 26h10v22h13L54 72 36 48h13z" fill="#FFFFFF"/>
+    <rect x="30" y="78" width="48" height="9" rx="4.5" fill="#4CD07D"/>
+  </svg>
+
+  <h1>Dhizuku 工具箱</h1>
+  <p class="tagline">vivo 免 Root 激活 Dhizuku · 四个组件一个安装器</p>
+  <p class="lede">先把 Shizuku 用无线调试拉起来，再清掉账号与原子隐私系统，最后一键下发设备所有者。</p>
+
+  <a class="dl" href="{{APK_NAME}}" download>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 4v10m0 0l-4-4m4 4l4-4M5 19h14" stroke="#0B130E" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    下载 {{VERSION}}
+  </a>
+
+  <dl class="meta">
+    <dt>版本</dt><dd>{{VERSION}}（versionCode {{VERSION_CODE}}）</dd>
+    <dt>大小</dt><dd>{{SIZE}}</dd>
+    <dt>SHA-256</dt><dd><code>{{SHA256}}</code></dd>
+  </dl>
+
+  <div class="links">
+    <a href="{{GITHUB}}">GitHub 仓库</a>
+    <a href="{{GITHUB}}/releases">全部版本</a>
+    <a href="{{GITHUB}}/blob/main/THIRD-PARTY-NOTICES.md">第三方声明</a>
+  </div>
+
+  <div class="note">
+    <b>装之前请确认</b>
+    <ul>
+      <li>仅适配 vivo（OriginOS / Funtouch OS），其它品牌请换用自己的账号与用户入口。</li>
+      <li>需要允许「安装未知应用」；同签名覆盖安装，数据不受影响。</li>
+      <li>四组件均为上游原版未修改，版权归各自作者，见仓库的第三方声明。</li>
+    </ul>
+  </div>
+
+  <footer>MIT · 由 GitHub Actions 自动部署到 Cloudflare Pages</footer>
+</main>
+</body>
+</html>
