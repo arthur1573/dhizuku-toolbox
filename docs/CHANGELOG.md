@@ -1,5 +1,10 @@
 # Dhizuku 工具箱 v3.2 交付说明
 
+### 仓库维护
+
+- 新增 Cloudflare R2 镜像直链，与 GitHub Release 同一文件、同一哈希，供 GitHub 访问不畅时使用。
+- 修正 README 下载链接里残留的旧 tag 路径（文件名已指向 v3.4，路径还停在 v3.3）。
+
 ## v3.4（versionCode 25）
 
 - **应用内更新**：安装区新增「检查更新」按钮。查询 GitHub Release 最新 tag（API 失败自动改读 `releases/latest` 跳转），比版本号、显示体积，确认后直接下载到应用缓存并用 PackageInstaller 会话覆盖安装，不再需要去网页手动下载。会话被拒时退回系统安装器，包走已有的 ApkProvider 通道。

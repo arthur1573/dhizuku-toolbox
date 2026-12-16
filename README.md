@@ -14,10 +14,16 @@
 
 ## 下载
 
-**[DhizukuToolbox-v3.4.apk](https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.3/DhizukuToolbox-v3.4.apk)**（11 MB）　·　[全部版本](https://github.com/arthur1573/dhizuku-toolbox/releases)　·　[更新日志](docs/CHANGELOG.md)
+**[DhizukuToolbox-v3.4.apk](https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.4/DhizukuToolbox-v3.4.apk)**（11 MB）　·　[全部版本](https://github.com/arthur1573/dhizuku-toolbox/releases)　·　[更新日志](docs/CHANGELOG.md)
 
 ```
-https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.3/DhizukuToolbox-v3.4.apk
+https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.4/DhizukuToolbox-v3.4.apk
+```
+
+国内更快的 **Cloudflare 直连**（同一个文件、哈希一致，GitHub 打不开时用这个）：
+
+```
+https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.4.apk
 ```
 
 SHA-256 `5a52c67b2177d799c0e85240b0220f93b44b7fda27f5d2b68d244597324d283f`
