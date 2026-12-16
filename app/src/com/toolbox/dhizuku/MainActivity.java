@@ -4,6 +4,14 @@ import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -100,6 +108,13 @@ public class MainActivity extends Activity {
     private Button debugButton;
     private int currentIndex = -1;
 
+    /** 自更新：仓库地址、当前查询/下载状态 */
+    private static final String UPDATE_REPO = "arthur1573/dhizuku-toolbox";
+    private Button updateButton;
+    private TextView updateView;
+    private volatile boolean checkingUpdate = false;
+    private volatile boolean updatingSelf = false;
+
     private final List<Integer> extraUsers = new ArrayList<>();
     private final Set<String> accountPackages = new LinkedHashSet<>();
     private final List<String[]> targets = new ArrayList<>();
@@ -114,6 +129,24 @@ public class MainActivity extends Activity {
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
+                        if (updatingSelf) {
+                            if (status == InstallReceiver.STATUS_NEED_USER_ACTION) {
+                                updateView.setText("系统安装界面已拉起，点「安装」即可覆盖当前版本。");
+                                return;
+                            }
+                            if (status == PackageInstaller.STATUS_SUCCESS) {
+                                updateView.setText("已更新，重启本应用后生效。");
+                                updateButton.setText("检查更新");
+                                updateButton.setEnabled(true);
+                                updatingSelf = false;
+                                return;
+                            }
+                            updatingSelf = false;
+                            updateButton.setText("检查更新");
+                            updateButton.setEnabled(true);
+                            updateView.setText("更新未完成：" + statusText(status) + "，可再点一次「检查更新」。");
+                            return;
+                        }
                         if (status == PackageInstaller.STATUS_SUCCESS) {
                             return;
                         }
@@ -249,6 +282,22 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(restartButton);
+
+        updateView = new TextView(this);
+        updateView.setTextColor(Color.parseColor("#8E929A"));
+        updateView.setTextSize(12);
+        updateView.setPadding(0, dp(10), 0, 0);
+        updateView.setText("当前版本 v" + versionName() + "，可在这里直接检查更新并覆盖安装。");
+        root.addView(updateView);
+
+        updateButton = buildButton("检查更新", false);
+        updateButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                checkUpdate();
+            }
+        });
+        root.addView(updateButton);
 
         root.addView(buildDivider());
 
@@ -532,6 +581,293 @@ public class MainActivity extends Activity {
 
         scroll.addView(root);
         setContentView(scroll);
+    }
+
+    // ===== 应用内更新：查 GitHub Release → 下载 → 覆盖安装 =====
+
+    /** 当前应用版本名，取不到返回 "?"。 */
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
+    /** 只比数字段，3.10 大于 3.9。 */
+    private static int cmpVersion(String a, String b) {
+        int[] x = versionNums(a);
+        int[] y = versionNums(b);
+        int n = Math.max(x.length, y.length);
+        for (int i = 0; i < n; i++) {
+            int p = i < x.length ? x[i] : 0;
+            int q = i < y.length ? y[i] : 0;
+            if (p != q) return p > q ? 1 : -1;
+        }
+        return 0;
+    }
+
+    private static int[] versionNums(String v) {
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        if (v != null) {
+            StringBuilder cur = new StringBuilder();
+            for (int i = 0; i < v.length(); i++) {
+                char c = v.charAt(i);
+                if (c >= '0' && c <= '9') {
+                    cur.append(c);
+                } else if (cur.length() > 0) {
+                    out.add(Integer.parseInt(cur.toString()));
+                    cur.setLength(0);
+                }
+            }
+            if (cur.length() > 0) out.add(Integer.parseInt(cur.toString()));
+        }
+        int[] r = new int[out.size()];
+        for (int i = 0; i < r.length; i++) r[i] = out.get(i);
+        return r;
+    }
+
+    private void checkUpdate() {
+        if (checkingUpdate || updatingSelf) return;
+        checkingUpdate = true;
+        updateButton.setEnabled(false);
+        updateButton.setText("检查中…");
+        updateView.setText("正在查询 GitHub 上的最新版本…");
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final String[] rel = fetchLatest();
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        checkingUpdate = false;
+                        updateButton.setEnabled(true);
+                        updateButton.setText("检查更新");
+                        if (rel == null) {
+                            updateView.setText("检查失败：网络不通或 GitHub 访问不了，可到 Release 页手动下载。");
+                            return;
+                        }
+                        final String tag = rel[0];
+                        final String url = rel[1];
+                        String latest = tag.startsWith("v") ? tag.substring(1) : tag;
+                        if (cmpVersion(latest, versionName()) <= 0) {
+                            updateView.setText("已是最新版本 v" + versionName() + "。");
+                            return;
+                        }
+                        confirmRun("发现新版本 " + tag,
+                                "当前 v" + versionName() + "，最新 " + tag + "（" + rel[2] + "）。\n\n"
+                                        + "下载后在本应用内直接覆盖安装，不用去网页重新下载；设备所有者与应用数据都不受影响。",
+                                new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        downloadUpdate(url, tag);
+                                    }
+                                });
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** 返回 {tag, 下载直链, 体积文本}，失败返回 null。 */
+    private String[] fetchLatest() {
+        String[] viaApi = fetchViaApi();
+        if (viaApi != null) return viaApi;
+        return fetchViaRedirect();
+    }
+
+    private String[] fetchViaApi() {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(
+                    "https://api.github.com/repos/" + UPDATE_REPO + "/releases/latest").openConnection();
+            c.setConnectTimeout(12000);
+            c.setReadTimeout(15000);
+            c.setRequestProperty("User-Agent", "DhizukuToolbox");
+            c.setRequestProperty("Accept", "application/vnd.github+json");
+            if (c.getResponseCode() != 200) return null;
+            org.json.JSONObject o = new org.json.JSONObject(readAll(c.getInputStream()));
+            String tag = o.optString("tag_name", "");
+            if (tag.length() == 0) return null;
+            String url = null;
+            long size = 0;
+            org.json.JSONArray arr = o.optJSONArray("assets");
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                    org.json.JSONObject a = arr.optJSONObject(i);
+                    if (a == null) continue;
+                    String u = a.optString("browser_download_url", "");
+                    if (u.endsWith(".apk")) {
+                        url = u;
+                        size = a.optLong("size", 0);
+                        break;
+                    }
+                }
+            }
+            if (url == null) url = assetUrl(tag);
+            return new String[]{tag, url, size > 0 ? (size / 1048576) + " MB" : "未知大小"};
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    private String assetUrl(String tag) {
+        return "https://github.com/" + UPDATE_REPO + "/releases/download/" + tag
+                + "/DhizukuToolbox-" + tag + ".apk";
+    }
+
+    /** API 限流时兜底：读 releases/latest 的跳转地址拿 tag。 */
+    private String[] fetchViaRedirect() {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(
+                    "https://github.com/" + UPDATE_REPO + "/releases/latest").openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(12000);
+            c.setReadTimeout(15000);
+            c.setRequestProperty("User-Agent", "DhizukuToolbox");
+            c.getResponseCode();
+            String loc = c.getHeaderField("Location");
+            if (loc == null) return null;
+            int idx = loc.lastIndexOf("/tag/");
+            if (idx < 0) return null;
+            String tag = loc.substring(idx + 5).trim();
+            if (tag.length() == 0) return null;
+            return new String[]{tag, assetUrl(tag), "约 11 MB"};
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
+
+    private void downloadUpdate(final String url, final String tag) {
+        updatingSelf = true;
+        updateButton.setEnabled(false);
+        updateButton.setText("下载中 0%");
+        updateView.setText("正在下载 " + tag + "…");
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                HttpURLConnection c = null;
+                try {
+                    File dir = new File(getCacheDir(), "apk");
+                    if (!dir.exists() && !dir.mkdirs()) throw new RuntimeException("无法创建缓存目录");
+                    final File target = new File(dir, "DhizukuToolbox-" + tag + ".apk");
+                    c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setInstanceFollowRedirects(true);
+                    c.setConnectTimeout(12000);
+                    c.setReadTimeout(30000);
+                    c.setRequestProperty("User-Agent", "DhizukuToolbox");
+                    int code = c.getResponseCode();
+                    if (code / 100 != 2 && code / 100 != 3) throw new RuntimeException("HTTP " + code);
+                    long total = c.getContentLength();
+                    InputStream in = c.getInputStream();
+                    OutputStream out = new FileOutputStream(target);
+                    byte[] buf = new byte[65536];
+                    long done = 0;
+                    int lastPct = -1;
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        done += n;
+                        if (total > 0) {
+                            final int pct = (int) (done * 100 / total);
+                            if (pct != lastPct && pct % 2 == 0) {
+                                lastPct = pct;
+                                handler.post(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        updateButton.setText("下载中 " + pct + "%");
+                                    }
+                                });
+                            }
+                        }
+                    }
+                    out.flush();
+                    out.close();
+                    in.close();
+                    if (target.length() < 1024 * 1024) throw new RuntimeException("下载内容过小，可能被网关拦截");
+                    installUpdate(target);
+                } catch (final Throwable t) {
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            updatingSelf = false;
+                            updateButton.setEnabled(true);
+                            updateButton.setText("检查更新");
+                            updateView.setText("下载失败：" + t.getClass().getSimpleName()
+                                    + (t.getMessage() == null ? "" : "（" + t.getMessage() + "）")
+                                    + "，可重试，或到 Release 页手动下载。");
+                        }
+                    });
+                } finally {
+                    if (c != null) c.disconnect();
+                }
+            }
+        }).start();
+    }
+
+    private void installUpdate(final File apk) {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                updateButton.setText("安装中…");
+                updateView.setText("下载完成，正在拉起系统安装界面…");
+            }
+        });
+        try {
+            PackageInstaller installer = getPackageManager().getPackageInstaller();
+            PackageInstaller.SessionParams params =
+                    new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            params.setAppPackageName(getPackageName());
+            int sessionId = installer.createSession(params);
+            PackageInstaller.Session session = installer.openSession(sessionId);
+            InputStream in = new FileInputStream(apk);
+            OutputStream out = session.openWrite("base.apk", 0, -1);
+            byte[] buffer = new byte[65536];
+            int read;
+            while ((read = in.read(buffer)) > 0) {
+                out.write(buffer, 0, read);
+            }
+            out.flush();
+            session.fsync(out);
+            out.close();
+            in.close();
+            Intent resultIntent = new Intent(this, InstallReceiver.class);
+            resultIntent.setAction("com.toolbox.dhizuku.UPDATE_RESULT");
+            android.app.PendingIntent pending = android.app.PendingIntent.getBroadcast(
+                    this, sessionId, resultIntent,
+                    android.app.PendingIntent.FLAG_UPDATE_CURRENT
+                            | android.app.PendingIntent.FLAG_MUTABLE);
+            session.commit(pending.getIntentSender());
+            session.close();
+        } catch (Throwable t) {
+            // 会话不可用时退回系统安装器，包已经落在 ApkProvider 能读到的同名路径上
+            try {
+                Uri uri = Uri.parse("content://" + ApkProvider.AUTHORITY + "/" + apk.getName());
+                Intent intent = new Intent(Intent.ACTION_VIEW);
+                intent.setDataAndType(uri, "application/vnd.android.package-archive");
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(intent);
+                return;
+            } catch (Throwable ignored) {
+            }
+            updatingSelf = false;
+            updateButton.setEnabled(true);
+            updateButton.setText("检查更新");
+            updateView.setText("安装失败：" + t.getClass().getSimpleName());
+        }
+    }
+
+    private static String readAll(InputStream in) throws Exception {
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+        return new String(bo.toByteArray(), "UTF-8");
     }
 
     private Button buildButton(String text, boolean primary) {

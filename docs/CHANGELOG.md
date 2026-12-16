@@ -1,5 +1,10 @@
 # Dhizuku 工具箱 v3.2 交付说明
 
+## v3.4（versionCode 25）
+
+- **应用内更新**：安装区新增「检查更新」按钮。查询 GitHub Release 最新 tag（API 失败自动改读 `releases/latest` 跳转），比版本号、显示体积，确认后直接下载到应用缓存并用 PackageInstaller 会话覆盖安装，不再需要去网页手动下载。会话被拒时退回系统安装器，包走已有的 ApkProvider 通道。
+- 包内新增 `INTERNET`、`ACCESS_NETWORK_STATE` 权限。
+
 ## v3.3（versionCode 24）
 
 - **自适应图标**：补齐 mdpi→xxxhdpi 五档位图，新增 `mipmap-anydpi-v26` 自适应图标与 `roundIcon`，此前只有一张 192×192，桌面缩放会发虚。

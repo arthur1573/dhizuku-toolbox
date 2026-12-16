@@ -10,19 +10,19 @@
   <img src="docs/images/ui-3.png" width="248">
 </p>
 
-<p align="center"><sub>界面示意（按 v3.3 布局绘制）：安装区 / 激活与清障 / 遥测清理与停用</sub></p>
+<p align="center"><sub>界面示意（按 v3.4 布局绘制）：安装区 / 激活与清障 / 遥测清理与停用</sub></p>
 
 ## 下载
 
-**[DhizukuToolbox-v3.3.apk](https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.3/DhizukuToolbox-v3.3.apk)**（11 MB）　·　[全部版本](https://github.com/arthur1573/dhizuku-toolbox/releases)　·　[更新日志](docs/CHANGELOG.md)
+**[DhizukuToolbox-v3.4.apk](https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.3/DhizukuToolbox-v3.4.apk)**（11 MB）　·　[全部版本](https://github.com/arthur1573/dhizuku-toolbox/releases)　·　[更新日志](docs/CHANGELOG.md)
 
 ```
-https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.3/DhizukuToolbox-v3.3.apk
+https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.3/DhizukuToolbox-v3.4.apk
 ```
 
-SHA-256 `399ffc1615ce9a506b7197be7b060cc7bb566cc94552eabbd222e36d4bb69953`
+SHA-256 `5a52c67b2177d799c0e85240b0220f93b44b7fda27f5d2b68d244597324d283f`
 
-需允许「安装未知应用」；同签名升级，可直接覆盖旧版，不必卸载。
+需允许「安装未知应用」；同签名升级，可直接覆盖旧版，不必卸载。装好后也能在应用内点「检查更新」自行升级，无需回网页下载。
 
 ## 使用流程
 
@@ -48,6 +48,7 @@ SHA-256 `399ffc1615ce9a506b7197be7b060cc7bb566cc94552eabbd222e36d4bb69953`
 | 取消激活时报 `Attempt to remove non-test admin` | 厂商正式版不允许外部移除管理员 | 只能在 Dhizuku 应用内取消激活，工具箱会自动拉起它的设置页 |
 | 安装会话返回结果码 4，或装完仍显示「待安装」 | 系统限制或包状态没刷新 | 点「刷新安装状态」，仍不对就点「重启本应用（刷新包信息）」 |
 | 清理遥测后 vivo 账号、推送异常 | 动到了设备注册类组件 | 点「恢复已清理的组件」，会按扫描记录逐个还原 |
+| 应用内「检查更新」提示检查失败 | 网络不通，或 GitHub API 被限流、被墙 | API 走不通会自动退到读 releases/latest 跳转，仍失败就去 Release 页手动下载 |
 
 反馈问题时点页内「复制日志（反馈问题用）」，日志里包含包状态、账号、用户与 dpm 结果。
 
@@ -79,4 +80,4 @@ SHA-256 `399ffc1615ce9a506b7197be7b060cc7bb566cc94552eabbd222e36d4bb69953`
 
 ---
 
-MIT © arthur1573　·　构建见 [docs/BUILD.md](docs/BUILD.md)　·　版本历史见 [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　当前 v3.3（versionCode 24）
+MIT © arthur1573　·　构建见 [docs/BUILD.md](docs/BUILD.md)　·　版本历史见 [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　当前 v3.4（versionCode 25）
