@@ -1,0 +1,59 @@
+# Dhizuku 工具箱
+
+一个安装器 APK：把 **Shizuku / Dhizuku / 幻·实验室 / 遥测组件清理** 四个组件打包在一起，并提供一键安装、一键下发设备所有者、阻塞项清理、撤销激活。
+
+面向 Android 8.0+，无需 Root。
+
+## 四个组件
+
+| 组件 | 作用 | 包名 |
+|---|---|---|
+| Shizuku | 权限桥，无线调试启动 | `moe.shizuku.privileged.api` |
+| Dhizuku | 设备所有者共享工具 | `com.rosan.dhizuku` |
+| 幻·实验室 | 执行 shell 命令 | `com.itos.shellbox` |
+| 遥测组件清理 | 清理预装遥测组件 | `com.eynnzerr.telemetrycleaner` |
+
+## 使用流程（从上往下做，别跳步）
+
+1. 四个组件逐个装好，四行都显示「已安装」。
+2. 「一键配对并启动 Shizuku」：开无线调试 → 在 Shizuku 里配对、启动 → 回到本页状态行变绿，并在弹窗里允许授权。
+3. 「清理阻塞项」按顺序：① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包。每步都带手动指引。
+4. 点「一键激活 Dhizuku」，等日志跑完。
+5. 看激活区第一行：变绿显示「已激活运行中（设备所有者）」即成功。
+6. 之后可把豆包装回来；页尾「取消 Dhizuku 激活」只在需要回退时用。
+
+## 为什么做不到真正的"一键"
+
+- **配对码无法代填。** Shizuku 非 Root 启动走 ADB 无线调试，配对是 SPAKE2 握手，6 位码由系统生成、只在系统弹窗显示，读取需要 `MANAGE_DEBUGGING` 系统权限。官方无 starter 库（Maven 上 `dev.rikka.shizuku` 只有 `api` / `provider` / `aidl` / `shared`）。
+- **账号与多用户无法绕过。** `dpm set-device-owner` 要求设备上没有任何账号、除机主外没有其他用户。vivo 原子隐私系统本质是额外用户，vivo 账号是系统账号，只能走厂商 UI 清除。
+
+工具把配对前后的动作串成一条链，只剩「输 6 位码」和两次系统菜单点击需要人工。
+
+## 实现要点
+
+- **安装会话**：收到 `STATUS_PENDING_USER_ACTION` 时必须自己 `startActivity(EXTRA_INTENT)`，否则系统不会弹安装界面；25 秒兜底切 `content://` + `ACTION_VIEW` 通道。
+- **Shizuku API 依赖**：`dev.rikka.shizuku:api` 只是壳，AIDL 接口体在 `:aidl` 与 `:shared` 两个坐标里，手搓构建链时三者都要进 d8，否则运行时 `NoClassDefFoundError`。
+- **包名**：Shizuku 是 `moe.shizuku.privileged.api`，`moe.shizuku.manager` 是它的权限前缀，写错会同时导致「查不到包」和安装会话返回结果码 4。
+- **撤销设备所有者**：`dpm remove-active-admin` 在厂商正式版常返回 `Attempt to remove non-test admin`，只能由所有者应用自己调 `clearDeviceOwnerApp()`，因此失败时拉起 Dhizuku 界面。
+
+## 构建
+
+无需 Gradle。需要 Android build-tools 34、platform android-34、JDK 17。
+
+```bash
+export ANDROID_SDK_ROOT=/path/to/sdk   # 需含 bt/android-14 与 plat/android-34
+bash build.sh
+```
+
+产物输出到 `../Dhizuku工具箱.apk`。签名使用仓库外的 `keystore.jks`（不随仓库分发），口令由构建者自持；同名同签名覆盖安装，versionCode 只增不减。
+
+## 版本
+
+见 [docs/CHANGELOG.md](docs/CHANGELOG.md)，当前 **v2.6（versionCode 17）**。
+
+## 风险说明
+
+- 设备所有者权限接近系统级，激活后 Dhizuku 可调用的接口很多，自行评估。
+- 遥测清理会动 `com.vivo.devicereg` 等设备注册组件，可能影响 vivo 账号的设备校验。
+- 卸载豆包会中断当前对话，激活完成后可重新安装。
+- 四个组件均为原版，未做修改。

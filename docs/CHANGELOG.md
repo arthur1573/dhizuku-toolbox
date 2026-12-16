@@ -1,0 +1,253 @@
+# Dhizuku 工具箱 v2.6 交付说明
+
+## 交付物
+
+`Dhizuku工具箱.apk`：11 MB，包名 `com.toolbox.dhizuku`，versionCode 17，versionName 2.6，签名 SHA-256 `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`，与前几版同一签名库，可直接覆盖安装。
+
+源码在 `工具箱源码/`，`keystore.jks` 口令 `toolbox2024`、别名 `toolbox`。
+
+## v2.6：页面顶部加了从上往下的流程卡
+
+按钮多了以后容易跳步、也容易不知道下一步该点哪。顶上新增一块灰底流程卡，六步讲清整条路径：
+
+1. 四个组件装齐
+2. 配对并启动 Shizuku + 授权
+3. 清理阻塞项三步（删账户 → 重置原子隐私 → 卸载豆包）
+4. 回顶部一键激活
+5. 看状态行转绿即成功
+6. 装回豆包；页尾停用按钮只在回退时用
+
+## v2.5：删账户与重置原子隐私，都带手动指引
+
+`pm clear` 能清掉第三方应用挂的账号，但 vivo 账号这类系统账号清不掉；`pm remove-user` 能移除额外用户，但原子隐私系统有守护，常会重建。所以这两个按钮改成「先给步骤，再给自动尝试」。
+
+点开即弹出编号步骤：
+
+- **① 删除账户**：设置→账户与同步 → 逐个账户 → ⋮ 移除账户；App 自带账号（豆包、微信）必须清数据或卸载；清完回来自动复查。
+- **② 重置原子隐私系统**：设置→原子隐私系统 → ⋮ → 重置；找不到入口就走「桌面长按图标 → 应用信息 → 清除数据 → 关闭功能」；清完自动复查用户列表。
+
+弹窗里的「自动尝试删除 / 自动移除该用户」按钮才执行 shell，之前能用的自动清理逻辑一条没少。
+
+## v2.4：停用 Dhizuku 挪到页面最末
+
+「取消 Dhizuku 激活」原来跟在①删账户②重置原子隐私③卸载豆包后面当第④步，位置有诱导性——它和那三步不是一类事：前三步是激活前的清障，它是激活后的回退。现在独立成页尾的「停用 Dhizuku」小节，按钮文案改为「取消 Dhizuku 激活（停止运行）」，避免误点和误以为要先做这一步。
+
+清理阻塞项现在就是干净的三步：删账户 → 重置原子隐私系统 → 卸载豆包。
+
+## v2.3：Dhizuku 运行状态行
+
+激活区顶部现在有两行状态：Dhizuku 在上，Shizuku 在下，回到本页自动刷新。
+
+Dhizuku 那行用系统 API 直接判定，不依赖 Shizuku 是否在跑：
+
+- `DevicePolicyManager.isDeviceOwnerApp("com.rosan.dhizuku")` → 设备所有者
+- `DevicePolicyManager.isAdminActive(...DhizukuDAReceiver)` → 已注册管理员但未拿到所有者
+
+三态显示：**已激活运行中（设备所有者）**绿色 / **已注册为设备管理员，但还不是设备所有者**橙色 / **已安装，未激活**橙色，另带当前版本号。激活、撤销、切回本页都会即时刷新，不用再靠 `dpm list owners` 猜。
+
+## v2.2：④ 取消 Dhizuku 激活
+
+加在清理阻塞项最后一项，用来撤销 Dhizuku 的设备所有者身份（不卸载应用）。
+
+两条路：
+
+1. 先走 `dpm remove-active-admin com.rosan.dhizuku/.server.DhizukuDAReceiver`，之后用 `dpm list owners` 复查。
+2. 厂商正式版系统常常只允许所有者自己移除自己（dpm 会报 `Attempt to remove non-test admin`），这时自动拉起 Dhizuku 的 `SettingsActivity`，在界面里点「取消激活 / 停用」——Dhizuku 作为所有者调用 `clearDeviceOwnerApp()` 是唯一一定成功的路径。
+
+撤销成功后，Dhizuku 变成普通应用，可以把别的管理端设为所有者，也可以重新走一遍激活。
+
+## v2.1：把三个阻塞项做成按钮（删账户 / 重置原子隐私 / 卸载豆包）
+
+系统拒绝 `dpm set-device-owner` 的判定很死：**只要设备上存在任何账号，或除机主之外还有用户，就直接拒**。所以这三步不是可选优化，是必经流程。
+
+1. **① 删除账户**——`dumpsys account` 列出全部账号，按账号 type（通常就是宿主包名）逐个 `pm clear` 连带清掉账号，再复查一遍。type 不对应已装应用的，日志会点名让你去「设置→账号」手动删。
+2. **② 重置原子隐私系统**——它本质是额外用户。`pm list users` 找非机主用户，逐个 `pm remove-user`，复查看是否清干净；有残留再走 设置→原子隐私系统→重置。
+3. **③ 卸载豆包**——豆包（`com.larus.nova`）自己挂着一个账号，不卸载无法激活。走 `pm uninstall --user 0`，识别 `Success` 判定是否真卸掉。
+
+三个按钮都带二次确认弹窗。**卸载豆包会让你当前这个对话直接中断**，所以顺序建议：① → ② → ③ → 立刻回工具箱点「一键激活」，激活成功后再把豆包装回来。
+
+## v2.0：激活失败先给证据
+
+「一键激活」跑不通时，最常见的是这四种：Shizuku 没运行、Shizuku 没授权、系统里已有别的设备所有者、还有额外用户/账号没清。之前日志只在界面里滚动，看不清也带不出来。
+
+改动：
+
+1. 日志区可长按选中，并新增「复制日志（反馈问题用）」按钮，一键拷走全文。
+2. 激活前新增 `dpm list owners` 预检：系统里已有设备所有者会直接点明「一个设备只能有一个」，而不是等 dpm 报一串英文。
+3. 每步的原始命令输出照原样打印，不再只写字面结论。
+
+排查顺序（对着日志看）：
+
+| 日志里出现 | 含义 | 处理 |
+|---|---|---|
+| Shizuku 未运行 | Shizuku 服务没起来 | 先「一键配对并启动 Shizuku」 |
+| 本应用还没有授权 | Shizuku 权限没给 | 弹窗点「允许」 |
+| 已有设备所有者 | 被别的管理端占位 | 先撤销原所有者 |
+| 发现额外用户 | 双开/隐私空间用户存在 | 点「删除非机主用户」 |
+| 系统账号 | vivo/应用账号未清 | 点「卸载账号所属应用」 |
+| `unknown admin` | Dhizuku 没装或包名不符 | 重新安装 Dhizuku |
+
+## v1.9：一键配对（能自动的都自动了）
+
+「配对」是 ADB 的 SPAKE2 握手，配对码由系统生成、只在系统弹窗里显示，第三方应用读不到也代填不了——这是 Android 11+ 的硬限制，不是实现偷懒。所以 v1.9 把配对前后能自动化的部分全串起来，只剩「填 6 位码」：
+
+1. 点「一键配对并启动 Shizuku」，先读 `Settings.Global.adb_wifi_enabled` 判断无线调试开没开。
+2. 没开 → 直接跳到无线调试页面，提示打开开关后回来再点一次。
+3. 已开 → 直接拉起 Shizuku 的配对页（`AdbPairingTutorialActivity`，失败退启动页 `StarterActivity`，再退主界面）。
+4. 配对完回本页，Shizuku 状态行自动变绿，接着点「一键激活 Dhizuku」。
+
+全程只有一次配对码要手输，之后 Shizuku 开机自启，不用再配。
+
+### 如果配对实在过不去，用电脑 adb 一次性启动
+
+USB 连电脑，开发者选项里开「USB 调试」，执行：
+
+```
+adb shell sh /storage/emulated/0/Android/data/moe.shizuku.privileged.api/start.sh
+```
+
+Shizuku 起来后拔线即可，工具箱会自己识别。
+
+## v1.8：一键激活前先把 Shizuku 拉起来
+
+四个组件装齐后卡在「Shizuku 未运行」。非 root 启动 Shizuku 必须走无线调试：Shizuku 自己用 `AdbPairingService` 完成配对再拉起服务，这一步**没有第三方 API 可以代劳**（官方没有 starter 库，我查过 Maven 只有 api / provider / aidl / shared 四个坐标）。
+
+所以「一键」做到能做的极限：
+
+1. 「一键激活」检测到 Shizuku 未运行时，自动打开 Shizuku 并提示「用无线调试启动后回来再点一次」，不再是干等。
+2. 激活区上方新增 Shizuku 状态行（已运行 / 未运行 / 未安装），每次回到本页自动复查。
+3. 「启动 Shizuku」按钮先尝试直接进 Shizuku 的 `moe.shizuku.manager.starter.StarterActivity` 启动页，被导出限制拦住就退回 Shizuku 主界面。
+4. 「无线调试设置」按钮直达开发者选项，省得自己翻。
+
+完整启动路径：开「无线调试」→ 回 Shizuku 点「启动」→ 输入弹出的配对码 → 回到本工具箱，状态行变绿即可点「一键激活 Dhizuku」。
+
+## v1.7：修两处真凶（系统不弹安装界面 + shell 一调用就崩）
+
+10:54 的诊断日志把两件事钉死了。
+
+### 一、点安装后系统毫无反应
+
+`PackageInstaller` 的会话在需要用户确认时，只发 `STATUS_PENDING_USER_ACTION`，并且把安装界面塞在 `EXTRA_INTENT` 里——**必须由应用自己 `startActivity` 那个 Intent，系统不会自己弹**。原代码把这个状态当成“返回成功”直接略过，于是界面停在“安装中”，屏幕上什么都没有。
+
+现在的处理：收到 `STATUS_PENDING_USER_ACTION` 就取 `EXTRA_INTENT` 加 `FLAG_ACTIVITY_NEW_TASK` 拉起安装界面，界面提示改为「系统安装界面已拉起，点「安装」即可」。另外加 25 秒兜底：一直等不到安装界面（后台启动 Activity 被系统拦），自动改走 `content://` + `ACTION_VIEW` 的系统安装器通道。
+
+### 二、`NoClassDefFoundError: moe/shizuku/server/IShizukuApplication$Stub`
+
+`dev.rikka.shizuku:api` 只是个壳，AIDL 接口体（`IShizukuService`、`IShizukuApplication` 等）在另外两个坐标里：`dev.rikka.shizuku:aidl:12.1.0` 与 `dev.rikka.shizuku:shared:12.1.0`。之前只喂了 api 与 provider，dex 里只剩引用、没有类，运行时一碰就崩。v1.7 把这两个 aar 的 classes.jar 一并打进 dex（已核验 `classes.dex` 内 `IShizukuService$Stub` 等 8 处符号齐全）。
+
+这一处崩掉的后果不止诊断：一键激活里的 `pm list users`、遥测清理里的 `pm uninstall` 全都走 `Shizuku.newProcess`，同一个坑。
+
+## v1.6：把“检测不到”变成可诊断、且不再阻断操作
+
+现象：v1.4 自检显示 `queryAllPackages=已授予，可见包数=474`，但四个目标全部 `NameNotFoundException`，连包名本来正确的 `com.rosan.dhizuku` 也查不到。可见性没问题，问题在别处。
+
+三处改动：
+
+1. 「刷新安装状态」的诊断扩成一份完整体检：可见包数与权限、四个包的逐个查询结果、**按关键词（shizuku / dhizuku / shellbox / telemetry / labs）列出真实存在的相近包名**——包名再对不上会直接暴露；Shizuku 已授权时再用 `pm list packages | grep` 与 `pm path` 走 shell 核一遍，这条路不受包可见性影响。诊断跑在后台线程，不卡界面。
+2. 新增「重启本应用（刷新包信息）」按钮。用 AlarmManager 延时拉起自己再 kill 当前进程，用来排除“包管理器缓存未刷新”这种可能。
+3. 一键激活不再被包检测拦住。检测不到 Dhizuku 时只打一句提示就继续下发 `dpm set-device-owner`——如果确实没装，系统会直接报 unknown admin，反而是最直接的证据。
+
+## v1.5 修复：包名写错（结果码 4 与状态误判同源）
+
+真凶找到了。Shizuku 的实际包名是 `moe.shizuku.privileged.api`，之前代码里写的是 `moe.shizuku.manager`（那是它的权限前缀，不是包名）。后果有两个：
+
+1. `getPackageInfo("moe.shizuku.manager")` 永远抛 `NameNotFoundException`，界面一直显示待安装。
+2. 安装会话里 `setAppPackageName()` 填的包名和 APK 真实包名不一致，系统判为 `STATUS_FAILURE_INVALID`，也就是结果码 4。
+
+四个包的真实包名已逐个用 aapt2 核对：
+
+| 显示名 | 真实包名 | 版本 |
+|---|---|---|
+| Shizuku | moe.shizuku.privileged.api | 13.6.0 |
+| Dhizuku | com.rosan.dhizuku | 2.13.1 |
+| 幻·实验室 | com.itos.shellbox | 5.0 |
+| 遥测组件清理 | com.eynnzerr.telemetrycleaner | 1.6 |
+
+另外两个包名本来就是对的，只有 Shizuku 写错。清单里的 `<package>` 声明同步改正。
+
+注意 `moe.shizuku.manager.permission.API_V23` 这个权限名没改，它确实是 Shizuku 用签名保护的权限，和包名不同。
+
+## v1.4 修复：装完了还显示待安装
+
+原因有两层，都改成兜底：
+
+1. **包可见性**。Android 11 起应用默认只能看到自己声明的包，`getPackageInfo` 查不到其他应用会抛 `NameNotFoundException`，代码把它当成“未安装”。清单里除了四个 `<package>`，新增按 `MAIN`/`LAUNCHER` 的 `<intent>` 声明，凡有启动图标的包一律可见，不再依赖系统是否真的落实 `QUERY_ALL_PACKAGES`。
+2. **状态刷新时机**。原来只在 `onResume` 刷新，从系统安装器返回时不一定会触发。现在补了 `onWindowFocusChanged`，焦点回到本页就刷新一次。
+
+界面改动：安装区多一个「刷新安装状态」按钮，点它会重扫四个包的版本号，并把自检结果写进日志——`QUERY_ALL_PACKAGES` 是否授予、当前可见包数量、每个包的查询结果。状态文字也变成「已安装 1.4」这种带版本号的形式，一眼能看出装的是哪个版本。
+
+如果日志里显示某个包「查不到（NameNotFoundException）」但系统设置里确实装了，那就是系统仍在限制可见性，把那段日志发我，我换用 Shizuku 的 `pm list packages` 做检测。
+
+## v1.3 修复：安装返回结果码 4
+
+现象：v1.1 上点安装后 Shizuku 一直停在「安装中」，提示「系统返回结果码 4」。4 是 `STATUS_FAILURE_INVALID`，即系统认为会话里的 APK 无效。
+
+排查结论：打包进 assets 的 APK 与原始文件 MD5 完全一致，包本身没问题。问题在会话写入——写完只 `flush()` 就提交，未调用 `Session.fsync()`，系统解析时可能读到尚未落盘的半截文件。
+
+改动两处：
+
+1. 写入后先 `session.fsync(out)` 再 close，补齐落盘。
+2. 加备用通道：会话被拒时自动改用 `content://` 把同一个包交给系统安装器（新增 `ApkProvider`，authority `com.toolbox.dhizuku.apk`）。界面上会显示「改用系统安装器」并直接跳转，装完返回自动继续下一个。
+
+另外把结果码翻成人话：2 被拦截、3 已取消、4 无效或解析失败、5 签名冲突、6 空间不足、7 不兼容、8 超时。
+
+## v1.2 新增：一键清理遥测组件
+
+内置 21 个候选包名，覆盖 vivo / 小米 / 华为 / 荣耀 / OPPO 一加 / 魅族 / 努比亚的设备注册与遥测上报组件，vivo 上主要是 `com.vivo.devicereg`（设备注册）和 `com.vivo.abe`（行为分析）。参考的清单来源是捆装 Telemetry Cleaner 里的包名族与业界常见项。
+
+点「扫描并一键清理」：
+
+1. `pm list packages` 取当前已装集合，`pm list packages -u` 取含已卸载的用户空间集合。
+2. 两个集合交叉判断每项状态：待清理 / 已清理 / 本机没有。清单先显示在卡片里，本机没有的直接不列。
+3. 对「待清理」逐项跑 `pm uninstall --user 0`；返回不是 Success 时退到 `pm disable-user --user 0`，两边都失败算失败项。
+4. 收尾统计成功与失败数，失败项单独提示需要 Root 或设备所有者。
+
+「恢复已清理的组件」对已卸载项跑 `cmd package install-existing`，失败则试 `pm enable`。
+
+底部输入框可临时加一个不在清单里的包名，加入后立刻扫描，不动手。
+
+## 已知边界
+
+- `pm uninstall --user 0` 只是当前用户的卸载，`install-existing` 可以完全恢复，不是真删系统分区。
+- 受系统保护的组件（部分设备的 regservice 会挂设备管理）会两项都失败，日志里有原始返回。
+- 清理 `com.vivo.devicereg` 后，vivo 账号相关的设备注册、部分云服务校验可能异常；这是它的实际作用，不是 bug。介意就只清 `com.vivo.abe`。
+- 仍然需要 Shizuku 在运行并已授权，理由同上一节。
+
+## v1.1 新增：一键激活
+
+点「一键激活 Dhizuku」后按顺序跑：
+
+1. `Shizuku.pingBinder()` 判断 Shizuku 是否在运行；未运行直接提示去启动。
+2. `checkSelfPermission()` 判断授权；未授权就弹 Shizuku 授权框，允许后再点一次。
+3. `pm list users` 解析 UserInfo，列出非 0 的用户（应用分身、原子隐私系统留下的用户）。
+4. `dumpsys account` 解析 `Account {name=..., type=...}`，列出 type 对应的包名。
+5. 两项都干净时执行 `dpm set-device-owner com.rosan.dhizuku/.server.DhizukuDAReceiver`，再用 `dumpsys device_policy` 复查是否出现 Dhizuku。
+6. 有任何阻塞项时给出两个补充按钮：`pm remove-user <id>` 逐个删非机主用户；或对账号所属包拉起系统卸载页（应用内账号只能靠卸载消失）。
+
+全过程输出打在页面底部的黑底等宽日志里，包括每条命令的原始返回。
+
+## 做不到的部分
+
+- **Shizuku 启动无法自动化。** 无线调试配对必须由人输入六位码，且重启后要重来。所以「一键」的起点是 Shizuku 已运行。
+- **账号不能由命令删除。** `dumpsys account` 没有对应的 remove 子命令，只能卸载注册该账号的应用。
+- **vivo 可能拦 `pm remove-user`。** 原子隐私系统的用户如果被系统保护，命令会返回失败，日志里能直接看到错误码。
+
+## 技术要点
+
+- Shizuku 走的是 `dev.rikka.shizuku:api:12.1.0` + `provider:12.1.0`。13.x 移除了 `Shizuku.newProcess`，要用 13.x 就得自己写 AIDL 对接服务端，所以这里锁 12.1.0；Shizuku 13.6.0 服务端向下兼容 12 客户端。
+- 清单里声明了 `rikka.shizuku.ShizukuProvider`，authority `com.toolbox.dhizuku.shizuku`，权限 `INTERACT_ACROSS_USERS_FULL`，并申请 `moe.shizuku.manager.permission.API_V23`。
+- 用 aapt2 + javac + d8 + apksigner 直接构建，不联网、不需要 Gradle。工具链在 `/home/user/.cache/android-build/sdk`。
+
+## 已验证与未验证
+
+已验证：编译通过，d8 把 Shizuku 两个 jar 一起打进了 dex（`rikka/shizuku/ShizukuProvider`、`newProcess` 均在），provider 与权限正确写进二进制清单，v2/v3 签名通过，versionCode 2 可覆盖 1。
+
+未验证：没有真机，`dpm`、`pm remove-user`、Shizuku 授权弹窗的实际行为都没跑过。已知两个风险：vivo 上 Shizuku 授权弹窗可能被后台限制吞掉；`dumpsys device_policy` 的字符串格式在部分定制系统不同，导致第 6 步复查误判（此时以 Dhizuku 应用内状态为准）。
+
+## 构建
+
+```bash
+cd 工具箱源码 && bash build.sh
+```
+
+依赖 `ANDROID_SDK_ROOT`（默认 `/home/user/.cache/android-build/sdk`）。
