@@ -1,4 +1,4 @@
 build/
-*.apk
 keystore.jks
 libs/*.aar
+*.idsig
