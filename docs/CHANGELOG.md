@@ -1,10 +1,14 @@
-# Dhizuku 工具箱 v2.6 交付说明
+# Dhizuku 工具箱 v2.7 交付说明
 
 ## 交付物
 
-`Dhizuku工具箱.apk`：11 MB，包名 `com.toolbox.dhizuku`，versionCode 17，versionName 2.6，签名 SHA-256 `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`，与前几版同一签名库，可直接覆盖安装。
+`Dhizuku工具箱.apk`：11 MB，包名 `com.toolbox.dhizuku`，versionCode 18，versionName 2.7，签名 SHA-256 `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`，与前几版同一签名库，可直接覆盖安装。
 
 源码在 `工具箱源码/`，`keystore.jks` 口令 `toolbox2024`、别名 `toolbox`。
+
+## v2.7：文案调整
+
+去掉卸载豆包确认弹窗里「会让当前对话中断」的表述，改为中性提示「卸载后需要重新安装使用」。README 与风险说明同步这一口径。
 
 ## v2.6：页面顶部加了从上往下的流程卡
 
@@ -64,7 +68,7 @@ Dhizuku 那行用系统 API 直接判定，不依赖 Shizuku 是否在跑：
 2. **② 重置原子隐私系统**——它本质是额外用户。`pm list users` 找非机主用户，逐个 `pm remove-user`，复查看是否清干净；有残留再走 设置→原子隐私系统→重置。
 3. **③ 卸载豆包**——豆包（`com.larus.nova`）自己挂着一个账号，不卸载无法激活。走 `pm uninstall --user 0`，识别 `Success` 判定是否真卸掉。
 
-三个按钮都带二次确认弹窗。**卸载豆包会让你当前这个对话直接中断**，所以顺序建议：① → ② → ③ → 立刻回工具箱点「一键激活」，激活成功后再把豆包装回来。
+三个按钮都带二次确认弹窗。卸载后需要重新安装使用，所以顺序建议：① → ② → ③ → 立刻回工具箱点「一键激活」，激活成功后再把豆包装回来。
 
 ## v2.0：激活失败先给证据
 

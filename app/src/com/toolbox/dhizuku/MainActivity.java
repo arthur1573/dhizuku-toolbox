@@ -378,7 +378,7 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 confirmRun("卸载豆包",
-                        "豆包自己就挂着一个账号，不卸载无法激活。注意：卸载会让你当前这个对话中断，激活完再装回来即可。确定继续？",
+                        "豆包自己就挂着一个账号，不卸载无法激活。卸载后需要重新安装使用。确定继续？",
                         new Runnable() {
                             @Override
                             public void run() {

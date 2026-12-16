@@ -49,11 +49,11 @@ bash build.sh
 
 ## 版本
 
-见 [docs/CHANGELOG.md](docs/CHANGELOG.md)，当前 **v2.6（versionCode 17）**。
+见 [docs/CHANGELOG.md](docs/CHANGELOG.md)，当前 **v2.7（versionCode 18）**。
 
 ## 风险说明
 
 - 设备所有者权限接近系统级，激活后 Dhizuku 可调用的接口很多，自行评估。
 - 遥测清理会动 `com.vivo.devicereg` 等设备注册组件，可能影响 vivo 账号的设备校验。
-- 卸载豆包会中断当前对话，激活完成后可重新安装。
+- 卸载豆包会清除其账号与本地数据，激活完成后需重新安装使用。
 - 四个组件均为原版，未做修改。
