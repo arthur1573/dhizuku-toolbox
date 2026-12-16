@@ -50,7 +50,7 @@ bash build.sh
 
 ## 版本
 
-见 [docs/CHANGELOG.md](docs/CHANGELOG.md)，当前 **v2.9（versionCode 20）**。
+见 [docs/CHANGELOG.md](docs/CHANGELOG.md)，当前 **v3.0（versionCode 21）**。
 
 ## 风险说明
 

@@ -334,14 +334,6 @@ public class MainActivity extends Activity {
         });
         root.addView(dhizukuOpenButton);
 
-        Button openDhizuku = buildButton("打开 Dhizuku（查看设备所有者状态）", false);
-        openDhizuku.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                launchDhizuku();
-            }
-        });
-        root.addView(openDhizuku);
 
         root.addView(buildDivider());
 
@@ -1086,26 +1078,6 @@ public class MainActivity extends Activity {
             return;
         }
         Toast.makeText(this, "打不开遥测组件清理", Toast.LENGTH_SHORT).show();
-    }
-
-    /** 打开 Dhizuku。设备所有者激活后必须手动打开一次，它的 binder 服务才会起来。 */
-    private void launchDhizuku() {
-        if (!isInstalled(DHIZUKU_PKG)) {
-            Toast.makeText(this, "Dhizuku 还没装，先点上面的安装", Toast.LENGTH_LONG).show();
-            return;
-        }
-        Intent it = new Intent();
-        it.setComponent(new ComponentName(DHIZUKU_PKG, "com.rosan.dhizuku.ui.activity.SettingsActivity"));
-        if (startActivityQuiet(it)) {
-            installHint.setText("Dhizuku 已打开。停在它的界面上几秒，服务起来后就能给别的应用授权了。");
-            return;
-        }
-        Intent main = getPackageManager().getLaunchIntentForPackage(DHIZUKU_PKG);
-        if (main != null && startActivityQuiet(main)) {
-            installHint.setText("Dhizuku 已打开。停在它的界面上几秒，服务起来后就能给别的应用授权了。");
-            return;
-        }
-        Toast.makeText(this, "打不开 Dhizuku，可能未安装", Toast.LENGTH_SHORT).show();
     }
 
     private void openWirelessDebugSettings() {

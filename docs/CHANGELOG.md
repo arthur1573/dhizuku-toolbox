@@ -1,10 +1,14 @@
-# Dhizuku 工具箱 v2.9 交付说明
+# Dhizuku 工具箱 v3.0 交付说明
 
 ## 交付物
 
-`Dhizuku工具箱.apk`：11 MB，包名 `com.toolbox.dhizuku`，versionCode 20，versionName 2.9，签名 SHA-256 `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`，与前几版同一签名库，可直接覆盖安装。
+`Dhizuku工具箱.apk`：11 MB，包名 `com.toolbox.dhizuku`，versionCode 21，versionName 3.0，签名 SHA-256 `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`，与前几版同一签名库，可直接覆盖安装。
 
 源码在 `工具箱源码/`，`keystore.jks` 口令 `toolbox2024`、别名 `toolbox`。
+
+## v3.0：去掉"打开 Dhizuku"按钮
+
+激活区只留一个入口——「打开遥测组件清理（设置里启动增强版）」。Dhizuku 自身的状态在激活区第一行已经实时显示（已激活 / 仅管理员 / 未激活），再放一个"打开 Dhizuku"按钮属于重复入口，容易和真正的下一步混淆，已删除。
 
 ## v2.9：第 6 步改成"在遥测清理里启动增强版"
 
