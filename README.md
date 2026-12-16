@@ -69,6 +69,8 @@ https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/TelemetryClean
 - **包名**：Shizuku 是 `moe.shizuku.privileged.api`，`moe.shizuku.manager` 是它的权限前缀，写错会同时导致「查不到包」和安装会话返回结果码 4。
 - **撤销设备所有者**：`dpm remove-active-admin` 在厂商正式版常返回 `Attempt to remove non-test admin`，只能由所有者应用自己调 `clearDeviceOwnerApp()`，因此失败时拉起 Dhizuku 界面。
 
+从源码构建见 [docs/BUILD.md](docs/BUILD.md)：无 Gradle，`bash build.sh` 一条命令出包。
+
 ## 版本
 
 见 [docs/CHANGELOG.md](docs/CHANGELOG.md)，当前 **v3.2（versionCode 23）**。

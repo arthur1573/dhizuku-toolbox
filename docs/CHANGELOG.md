@@ -1,10 +1,15 @@
 # Dhizuku 工具箱 v3.2 交付说明
 
+### 仓库维护
+
+- 构建说明从 README 移到 `docs/BUILD.md`。
+- 修正仓库里的 `app/AndroidManifest.xml` 版本号（仍停留在 v2.6 / versionCode 17，与已发布包不一致）。
+
 ## 交付物
 
 `Dhizuku工具箱.apk`：11 MB，包名 `com.toolbox.dhizuku`，versionCode 23，versionName 3.2，签名 SHA-256 `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`，与前几版同一签名库，可直接覆盖安装。
 
-源码在 `工具箱源码/`，`keystore.jks` 口令 `toolbox2024`、别名 `toolbox`。
+源码在本仓库 `app/`、`libs/`、`build.sh`；`keystore.jks` 不入库，签名口令由构建者自持。
 
 ## v3.2：补上配对码藏在通知里的坑 + 统一组件名
 

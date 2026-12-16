@@ -1,0 +1,66 @@
+# 从源码构建
+
+仓库不使用 Gradle，`build.sh` 直接用 build-tools 走完整链路：`aapt2 compile` → `aapt2 link` → `javac` → `d8` → `zipalign` → `apksigner`。全程一条命令。
+
+## 环境要求
+
+| 项 | 版本 / 位置 |
+|---|---|
+| JDK | 17（`JAVA_HOME` 指向它） |
+| Android build-tools | 34，目录内容需有 `aapt2` / `d8` / `zipalign` / `apksigner` |
+| Android platform | android-34 的 `android.jar` |
+| 环境变量 | `ANDROID_SDK_ROOT`；脚本按 `$SDK/bt/android-14`、`$SDK/plat/android-34/android.jar`、`$SDK/jdk-17.0.21.1+2` 的相对位置查找，与本地布局不同时改脚本头部变量即可 |
+
+`ANDROID_SDK_ROOT` 不设时脚本会回退到作者机器上的 `/home/user/.cache/android-build/sdk`，别人构建请显式传入。
+
+## 构建
+
+```bash
+export ANDROID_SDK_ROOT=/path/to/sdk   # 需含 bt/android-14 与 plat/android-34
+bash build.sh
+```
+
+产物固定输出到仓库上一级目录的 `Dhizuku工具箱.apk`（`OUT="$ROOT/../Dhizuku工具箱.apk"`）。脚本最后会打印签名证书摘要与 `badging` 前三行，用来确认包名、版本号、签名没跑偏。
+
+## 签名
+
+- 签名用仓库外的 `keystore.jks`，`.gitignore` 已排除，不随仓库分发。仓库里没有 keystore 时脚本会自动 `keytool -genkeypair` 生成一个（口令写在脚本里），**仅够本机自测**；要发布必须用自己的 keystore。
+- 已发布版本签名证书 SHA-256：`178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`。换签名会导致无法覆盖安装，用户必须先卸载。
+- 升级规则：**同名同签名，`versionCode` 只增不减**。每次发版前改 `app/AndroidManifest.xml` 里的 `versionCode` / `versionName`，再同步 README 与 `docs/CHANGELOG.md`。
+
+## 目录
+
+```
+app/AndroidManifest.xml   版本号、权限、两个 provider 声明
+app/src/                  MainActivity（UI 与全部逻辑）、InstallReceiver、ApkProvider
+app/res/                  图标与布局资源
+app/assets/               四个组件的原始 APK，构建时用 aapt2 -A 打进包里
+libs/{api,provider,aidl,shared}/classes.jar   Shizuku AIDL 依赖
+build.sh                  构建脚本
+```
+
+`libs/*.aar` 被 `.gitignore` 排除，只提交解包出来的 `classes.jar`，避免仓库里同时存在两种形态。
+
+## Shizuku 依赖的来历
+
+`dev.rikka.shizuku:api` 只是接口壳，AIDL 的接口体在 `:aidl` 与 `:shared` 两个坐标里。手工构建时四个 jar 都要进 `javac -classpath` 和 `d8`，漏掉后两个能编译通过，但运行到 shell 相关代码会崩在 `NoClassDefFoundError: moe/shizuku/server/IShizukuApplication$Stub`。
+
+需要重新取依赖时，从 Maven Central 拉 aar 再解包：
+
+```bash
+for a in api provider aidl shared; do
+  curl -LO "https://repo1.maven.org/maven2/dev/rikka/shizuku/$a/13.1.5/$a-13.1.5.aar"
+  unzip -o -j "$a-13.1.5.aar" classes.jar -d "libs/$a/"
+done
+```
+
+`libs/` 下不要放 aar，`d8` 只吃 jar；混放会让 `find` 出来的输入重复。
+
+## 常见失败
+
+| 现象 | 原因 |
+|---|---|
+| 运行时 `NoClassDefFoundError: moe/shizuku/...` | `d8` 少传 `aidl` 或 `shared` 的 `classes.jar` |
+| 生成的 APK 装不上、提示与已安装版本冲突 | 签名不是同一套 keystore，或 `versionCode` 没递增 |
+| `aapt2 link` 报找不到资源 | `build/res/res.zip` 没先生成，或 `app/res` 路径写错 |
+| 安装界面不弹（改代码后调试） | 这是应用内逻辑问题，不是构建问题，见 README「实现要点」里 `STATUS_PENDING_USER_ACTION` 一条 |
