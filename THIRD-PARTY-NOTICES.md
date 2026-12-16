@@ -2,6 +2,8 @@
 
 本仓库 `app/assets/` 下的四个 APK、以及打包进 `DhizukuToolbox-*.apk` 的同一批文件，均为**上游原版、未做任何修改**的直接再分发。版权归各自作者，本仓库不声明任何权利。
 
+本仓库自有代码（`app/src`、`build.sh`、文档）以 MIT 发布，见 [LICENSE](../LICENSE)。
+
 | 组件 | 版本 | 上游 | 许可证 | 许可证全文 |
 |---|---|---|---|---|
 | Shizuku | 13.6.0 | https://github.com/RikkaApps/Shizuku | Apache-2.0 | [Shizuku-Apache-2.0.txt](licenses/Shizuku-Apache-2.0.txt) |
