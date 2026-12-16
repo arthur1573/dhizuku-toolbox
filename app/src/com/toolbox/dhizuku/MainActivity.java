@@ -110,6 +110,15 @@ public class MainActivity extends Activity {
 
     /** 自更新：仓库地址、当前查询/下载状态 */
     private static final String UPDATE_REPO = "arthur1573/dhizuku-toolbox";
+
+    /**
+     * 更新清单的镜像地址（国内直连，不必先连 GitHub）。清单格式：
+     * {"version":"3.5","url":"...apk","size":11429143,"sha256":"..."}
+     */
+    private static final String[] MIRROR_MANIFESTS = {
+            "https://dhizuku-toolbox.pages.dev/latest.json",
+            "https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-latest.json"
+    };
     private Button updateButton;
     private TextView updateView;
     private volatile boolean checkingUpdate = false;
@@ -660,7 +669,7 @@ public class MainActivity extends Activity {
                                 new Runnable() {
                                     @Override
                                     public void run() {
-                                        downloadUpdate(url, tag);
+                                        downloadUpdate(url, tag, rel[3]);
                                     }
                                 });
                     }
@@ -671,6 +680,8 @@ public class MainActivity extends Activity {
 
     /** 返回 {tag, 下载直链, 体积文本}，失败返回 null。 */
     private String[] fetchLatest() {
+        String[] viaMirror = fetchFromMirror();
+        if (viaMirror != null) return viaMirror;
         String[] viaApi = fetchViaApi();
         if (viaApi != null) return viaApi;
         return fetchViaRedirect();
@@ -705,11 +716,56 @@ public class MainActivity extends Activity {
                 }
             }
             if (url == null) url = assetUrl(tag);
-            return new String[]{tag, url, size > 0 ? (size / 1048576) + " MB" : "未知大小"};
+            return new String[]{tag, url, size > 0 ? (size / 1048576) + " MB" : "未知大小", ""};
         } catch (Throwable t) {
             return null;
         } finally {
             if (c != null) c.disconnect();
+        }
+    }
+
+    /** 从镜像清单拿版本，成功返回 {tag, apk 地址, 体积文本, sha256}。 */
+    private String[] fetchFromMirror() {
+        for (String manifest : MIRROR_MANIFESTS) {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(manifest).openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(8000);
+                c.setRequestProperty("User-Agent", "DhizukuToolbox");
+                c.setRequestProperty("Cache-Control", "no-cache");
+                if (c.getResponseCode() != 200) continue;
+                org.json.JSONObject o = new org.json.JSONObject(readAll(c.getInputStream()));
+                String ver = o.optString("version", "").trim();
+                String url = o.optString("url", "").trim();
+                if (ver.length() == 0 || url.length() == 0) continue;
+                String tag = ver.startsWith("v") ? ver : "v" + ver;
+                long size = o.optLong("size", 0);
+                String sha = o.optString("sha256", "").trim();
+                return new String[]{tag, url, size > 0 ? (size / 1048576) + " MB" : "未知大小", sha};
+            } catch (Throwable ignored) {
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        }
+        return null;
+    }
+
+    private static String sha256Of(File f) {
+        java.io.FileInputStream in = null;
+        try {
+            in = new java.io.FileInputStream(f);
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+            StringBuilder sb = new StringBuilder();
+            for (byte b : md.digest()) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Throwable t) {
+            return "";
+        } finally {
+            try { if (in != null) in.close(); } catch (Throwable ignored) { }
         }
     }
 
@@ -735,7 +791,7 @@ public class MainActivity extends Activity {
             if (idx < 0) return null;
             String tag = loc.substring(idx + 5).trim();
             if (tag.length() == 0) return null;
-            return new String[]{tag, assetUrl(tag), "约 11 MB"};
+            return new String[]{tag, assetUrl(tag), "约 11 MB", ""};
         } catch (Throwable t) {
             return null;
         } finally {
@@ -743,54 +799,44 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void downloadUpdate(final String url, final String tag) {
+    private void downloadUpdate(final String url, final String tag, final String expectSha) {
         updatingSelf = true;
         updateButton.setEnabled(false);
         updateButton.setText("下载中 0%");
         updateView.setText("正在下载 " + tag + "…");
+        // 候选：先镜像给的地址，再试 GitHub Release，任何一条通就够
+        final java.util.List<String> candidates = new java.util.ArrayList<>();
+        if (url != null && url.length() > 0) candidates.add(url);
+        String gh = assetUrl(tag);
+        if (!candidates.contains(gh)) candidates.add(gh);
         new Thread(new Runnable() {
             @Override
             public void run() {
-                HttpURLConnection c = null;
                 try {
                     File dir = new File(getCacheDir(), "apk");
                     if (!dir.exists() && !dir.mkdirs()) throw new RuntimeException("无法创建缓存目录");
                     final File target = new File(dir, "DhizukuToolbox-" + tag + ".apk");
-                    c = (HttpURLConnection) new URL(url).openConnection();
-                    c.setInstanceFollowRedirects(true);
-                    c.setConnectTimeout(12000);
-                    c.setReadTimeout(30000);
-                    c.setRequestProperty("User-Agent", "DhizukuToolbox");
-                    int code = c.getResponseCode();
-                    if (code / 100 != 2 && code / 100 != 3) throw new RuntimeException("HTTP " + code);
-                    long total = c.getContentLength();
-                    InputStream in = c.getInputStream();
-                    OutputStream out = new FileOutputStream(target);
-                    byte[] buf = new byte[65536];
-                    long done = 0;
-                    int lastPct = -1;
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n);
-                        done += n;
-                        if (total > 0) {
-                            final int pct = (int) (done * 100 / total);
-                            if (pct != lastPct && pct % 2 == 0) {
-                                lastPct = pct;
-                                handler.post(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        updateButton.setText("下载中 " + pct + "%");
-                                    }
-                                });
-                            }
+                    String src = null;
+                    for (String cand : candidates) {
+                        try {
+                            downloadTo(cand, target);
+                            src = cand;
+                            break;
+                        } catch (Throwable ignored) {
+                            // 换下一条线路
                         }
                     }
-                    out.flush();
-                    out.close();
-                    in.close();
+                    if (src == null) throw new RuntimeException("所有下载线路都不通");
                     if (target.length() < 1024 * 1024) throw new RuntimeException("下载内容过小，可能被网关拦截");
+                    if (expectSha != null && expectSha.length() == 64) {
+                        String got = sha256Of(target);
+                        if (!expectSha.equalsIgnoreCase(got)) {
+                            target.delete();
+                            throw new RuntimeException("校验不通过，文件可能被损坏或被替换");
+                        }
+                    }
                     installUpdate(target);
+                    return;
                 } catch (final Throwable t) {
                     handler.post(new Runnable() {
                         @Override
@@ -800,14 +846,54 @@ public class MainActivity extends Activity {
                             updateButton.setText("检查更新");
                             updateView.setText("下载失败：" + t.getClass().getSimpleName()
                                     + (t.getMessage() == null ? "" : "（" + t.getMessage() + "）")
-                                    + "，可重试，或到 Release 页手动下载。");
+                                    + "，可重试，或到 dhizuku-toolbox.pages.dev 手动下载。");
                         }
                     });
-                } finally {
-                    if (c != null) c.disconnect();
                 }
             }
         }).start();
+    }
+
+    /** 单条线路下载到目标文件，失败抛异常。 */
+    private void downloadTo(String url, File target) throws Exception {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setInstanceFollowRedirects(true);
+            c.setConnectTimeout(12000);
+            c.setReadTimeout(30000);
+            c.setRequestProperty("User-Agent", "DhizukuToolbox");
+            int code = c.getResponseCode();
+            if (code / 100 != 2 && code / 100 != 3) throw new RuntimeException("HTTP " + code);
+            long total = c.getContentLength();
+            InputStream in = c.getInputStream();
+            OutputStream out = new FileOutputStream(target);
+            byte[] buf = new byte[65536];
+            long done = 0;
+            int lastPct = -1;
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                done += n;
+                if (total > 0) {
+                    final int pct = (int) (done * 100 / total);
+                    if (pct != lastPct && pct % 2 == 0) {
+                        lastPct = pct;
+                        handler.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                updateButton.setText("下载中 " + pct + "%");
+                            }
+                        });
+                    }
+                }
+            }
+            out.flush();
+            out.close();
+            in.close();
+        } finally {
+            if (c != null) c.disconnect();
+        }
     }
 
     private void installUpdate(final File apk) {

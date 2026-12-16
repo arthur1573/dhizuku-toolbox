@@ -10,7 +10,7 @@
   <img src="docs/images/ui-3.png" width="248">
 </p>
 
-<p align="center"><sub>界面示意（按 v3.4 布局绘制）：安装区 / 激活与清障 / 遥测清理与停用</sub></p>
+<p align="center"><sub>界面示意（按 v3.5 布局绘制）：安装区 / 激活与清障 / 遥测清理与停用</sub></p>
 
 ## 下载
 
@@ -20,13 +20,13 @@
 
 | 线路 | 地址 |
 |---|---|
-| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.4.apk |
-| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.4.apk |
-| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.4/DhizukuToolbox-v3.4.apk |
+| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.5.apk |
+| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.5.apk |
+| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.5/DhizukuToolbox-v3.5.apk |
 
-SHA-256 `5a52c67b2177d799c0e85240b0220f93b44b7fda27f5d2b68d244597324d283f`（11 MB）
+SHA-256 `02c6bee04ae4f9c61cb26abc123da61185c7c20c24d39b372e3dd286cff48193`（11 MB）
 
-需允许「安装未知应用」；同签名升级，可直接覆盖旧版，不必卸载。装好后也能在应用内点「检查更新」自行升级，无需回网页下载。
+需允许「安装未知应用」；同签名升级，可直接覆盖旧版，不必卸载。装好后也能在应用内点「检查更新」自行升级：它先读 `https://dhizuku-toolbox.pages.dev/latest.json`（读不到再读 R2 的同名清单），比版本、下包、校验 SHA-256，全程不依赖 GitHub。
 
 ## 使用流程
 
@@ -84,4 +84,4 @@ SHA-256 `5a52c67b2177d799c0e85240b0220f93b44b7fda27f5d2b68d244597324d283f`（11 
 
 ---
 
-MIT © arthur1573　·　构建见 [docs/BUILD.md](docs/BUILD.md)　·　版本历史见 [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　当前 v3.4（versionCode 25）
+MIT © arthur1573　·　构建见 [docs/BUILD.md](docs/BUILD.md)　·　版本历史见 [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　当前 v3.5（versionCode 26）

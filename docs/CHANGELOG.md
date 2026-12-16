@@ -1,5 +1,12 @@
 # Dhizuku 工具箱 v3.2 交付说明
 
+## v3.5（versionCode 26）
+
+- **检查更新改走国内镜像**：优先读 `https://dhizuku-toolbox.pages.dev/latest.json`，失败再读 R2 的 `dhizuku-toolbox-latest.json`，两者都没有才回落到 GitHub API / Release 跳转。清单里有版本号、APK 地址、字节数与 SHA-256。
+- **下载按线路依次重试**：清单地址 → GitHub Release，任意一条通即可；全部失败才报错。
+- **下载后校验 SHA-256**：与清单比对不一致直接删包报错，避免装到被网关替换的文件。
+- 下载失败提示改为指向 `dhizuku-toolbox.pages.dev`。
+
 ### 仓库维护
 
 - 新增 Cloudflare Pages 下载页 `https://dhizuku-toolbox.pages.dev/`，页面含版本、体积、SHA-256 与三条下载线路。
