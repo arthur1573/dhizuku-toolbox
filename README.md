@@ -8,12 +8,25 @@
 
 ## 四个组件
 
-| 组件 | 作用 | 包名 |
-|---|---|---|
-| Shizuku | 权限桥，无线调试启动 | `moe.shizuku.privileged.api` |
-| Dhizuku | 设备所有者共享工具 | `com.rosan.dhizuku` |
-| X Labs 幻实验室 | 执行 shell 命令 | `com.itos.shellbox` |
-| 遥测组件清理 | 清理预装遥测组件 | `com.eynnzerr.telemetrycleaner` |
+四个组件都已打包在 APK 内，正常使用**不需要单独下载**。下表只是给想单独安装、或想核对版本的人用。
+
+| 组件 | 包名 | 版本 | 官方下载 | 本仓库内置副本 |
+|---|---|---|---|---|
+| Shizuku | `moe.shizuku.privileged.api` | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) | [Shizuku-v13.6.0.apk](app/assets/Shizuku-v13.6.0.apk) |
+| Dhizuku | `com.rosan.dhizuku` | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) | [Dhizuku_v2.13.1.apk](app/assets/Dhizuku_v2.13.1.apk) |
+| X Labs 幻实验室 | `com.itos.shellbox` | 5.0 | 无公开仓库，酷安发布 | [幻实验室_5.0.apk](app/assets/%E5%B9%BB%E5%AE%9E%E9%AA%8C%E5%AE%A4_5.0.apk) |
+| 遥测组件清理 | `com.eynnzerr.telemetrycleaner` | 1.6 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) | [TelemetryCleaner-v1.6.apk](app/assets/TelemetryCleaner-v1.6.apk) |
+
+直链形式（可粘到剪贴板/下载器）：
+
+```
+https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/Shizuku-v13.6.0.apk
+https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/Dhizuku_v2.13.1.apk
+https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/%E5%B9%BB%E5%AE%9E%E9%AA%8C%E5%AE%A4_5.0.apk
+https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/TelemetryCleaner-v1.6.apk
+```
+
+> X Labs 幻实验室没有公开仓库，官方渠道是酷安发布页；仓库里的副本是从安装包原样保存，未做修改。
 
 ## 使用流程（从上往下做，别跳步）
 
