@@ -1,18 +1,28 @@
 # Dhizuku 工具箱
 
-把 **Shizuku / Dhizuku / X Labs 幻实验室 / 遥测组件清理** 四个组件打成一个安装器，提供一键安装、一键下发设备所有者、阻塞项清理与撤销激活。无需 Root，Android 8.0+。
+把 **Shizuku / Dhizuku / X Labs 幻实验室 / 遥测组件清理** 四个组件打成一个安装器：一键安装、一键下发设备所有者、清理阻塞项、随时撤销。无需 Root，Android 8.0+。
 
-> **仅适配 vivo（OriginOS / Funtouch OS）**：清障步骤按 vivo 的原子隐私系统与账号结构设计。
+> **仅适配 vivo（OriginOS / Funtouch OS）**：清障步骤按 vivo 的原子隐私系统与账号结构设计，其它品牌请换用自己的入口。
+
+<p align="center">
+  <img src="docs/images/ui-1.png" width="248">
+  <img src="docs/images/ui-2.png" width="248">
+  <img src="docs/images/ui-3.png" width="248">
+</p>
+
+<p align="center"><sub>界面示意（按 v3.3 布局绘制）：安装区 / 激活与清障 / 遥测清理与停用</sub></p>
 
 ## 下载
 
-**[DhizukuToolbox-v3.2.apk](https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.2/DhizukuToolbox-v3.2.apk)**（11 MB）　·　[全部版本](https://github.com/arthur1573/dhizuku-toolbox/releases)
+**[DhizukuToolbox-v3.3.apk](https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.3/DhizukuToolbox-v3.3.apk)**（11 MB）　·　[全部版本](https://github.com/arthur1573/dhizuku-toolbox/releases)　·　[更新日志](docs/CHANGELOG.md)
 
 ```
-https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.2/DhizukuToolbox-v3.2.apk
+https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.3/DhizukuToolbox-v3.3.apk
 ```
 
-SHA-256 `86bee352e41b464d56cd2b551f078913facec0d7af61d4b2bd960990fecac501`。需允许「安装未知应用」，同签名可直接覆盖旧版。
+SHA-256 `399ffc1615ce9a506b7197be7b060cc7bb566cc94552eabbd222e36d4bb69953`
+
+需允许「安装未知应用」；同签名升级，可直接覆盖旧版，不必卸载。
 
 ## 使用流程
 
@@ -28,18 +38,31 @@ SHA-256 `86bee352e41b464d56cd2b551f078913facec0d7af61d4b2bd960990fecac501`。需
 6. 打开「遥测组件清理」，进设置启用「增强版」，否则只走 Shizuku 普通权限。
 7. 需要回退时用页尾「取消 Dhizuku 激活」。
 
+## 常见问题
+
+| 症状 | 原因 | 处理 |
+|---|---|---|
+| 配对弹窗里看不到输入框，或输入框一闪就没 | vivo 把 Shizuku 的配对通知折叠或静默了 | 给 Shizuku 开通知权限、关静默通知、开横幅；i管家放行自启动与后台高耗电；不要关系统弹窗，去通知栏展开那条通知输入 |
+| 激活时报 `already has accounts` | 还有账号没删干净 | 走「①删除账户」；App 自己挂的账号光删账户不行，要清数据或卸载该应用 |
+| 激活时报「除机主外还有其他用户」 | 原子隐私系统本质是一个额外用户 | 走「②重置原子隐私系统」，重置后确认用户列表只剩机主 |
+| 取消激活时报 `Attempt to remove non-test admin` | 厂商正式版不允许外部移除管理员 | 只能在 Dhizuku 应用内取消激活，工具箱会自动拉起它的设置页 |
+| 安装会话返回结果码 4，或装完仍显示「待安装」 | 系统限制或包状态没刷新 | 点「刷新安装状态」，仍不对就点「重启本应用（刷新包信息）」 |
+| 清理遥测后 vivo 账号、推送异常 | 动到了设备注册类组件 | 点「恢复已清理的组件」，会按扫描记录逐个还原 |
+
+反馈问题时点页内「复制日志（反馈问题用）」，日志里包含包状态、账号、用户与 dpm 结果。
+
 ## 四个组件
 
-已打包在 APK 内，正常使用无需单独下载。
+已打包在 APK 内，正常使用无需单独下载；下表给想单独安装或核对版本的人。
 
-| 组件 | 版本 | 官方来源 | 本仓库副本 |
+| 组件 | 版本 | 官方来源 | 本仓库直链 |
 |---|---|---|---|
-| Shizuku | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) | [apk](app/assets/Shizuku-v13.6.0.apk) |
-| Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) | [apk](app/assets/Dhizuku_v2.13.1.apk) |
-| X Labs 幻实验室 | 5.0 | 酷安发布，无公开仓库 | [apk](app/assets/%E5%B9%BB%E5%AE%9E%E9%AA%8C%E5%AE%A4_5.0.apk) |
-| 遥测组件清理 | 1.6 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) | [apk](app/assets/TelemetryCleaner-v1.6.apk) |
+| Shizuku | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/Shizuku-v13.6.0.apk) |
+| Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/Dhizuku_v2.13.1.apk) |
+| X Labs 幻实验室 | 5.0 | 酷安发布，无公开仓库 | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/%E5%B9%BB%E5%AE%9E%E9%AA%8C%E5%AE%A4_5.0.apk) |
+| 遥测组件清理 | 1.6 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/TelemetryCleaner-v1.6.apk) |
 
-组件均为原版未修改。第二个包名 `com.itos.shellbox`，APK label 是 `X Labs`，本文档统一写作 X Labs 幻实验室。
+组件均为上游原版未修改，版权归各自作者。第二个包名 `com.itos.shellbox`，APK label 是 `X Labs`，本文档统一写作 X Labs 幻实验室。许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
 ## 为什么不能真一键
 
@@ -56,4 +79,4 @@ SHA-256 `86bee352e41b464d56cd2b551f078913facec0d7af61d4b2bd960990fecac501`。需
 
 ---
 
-构建见 [docs/BUILD.md](docs/BUILD.md)　·　版本历史见 [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　当前 v3.2（versionCode 23）
+MIT © arthur1573　·　构建见 [docs/BUILD.md](docs/BUILD.md)　·　版本历史见 [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　当前 v3.3（versionCode 24）

@@ -1,5 +1,12 @@
 # Dhizuku 工具箱 v3.2 交付说明
 
+## v3.3（versionCode 24）
+
+- **自适应图标**：补齐 mdpi→xxxhdpi 五档位图，新增 `mipmap-anydpi-v26` 自适应图标与 `roundIcon`，此前只有一张 192×192，桌面缩放会发虚。
+- **构建脚本**：签名口令改为从环境变量 `KS_PASS` 读取，不再写死在脚本里；缺 keystore 时直接报错退出，不再自动生成一次性密钥。产物路径、密钥库路径、别名均可通过 `KS` / `OUT` / `KS_ALIAS` 覆盖。
+- **仓库合规**：新增 `LICENSE`（MIT）与 `THIRD-PARTY-NOTICES.md`，附 Shizuku（Apache-2.0）、Dhizuku（GPL-3.0）、TelemetryCleaner（MIT）许可证全文。
+- **文档**：README 加入界面示意图与「常见问题」对照表；组件下载改为 raw 直链；构建说明独立到 `docs/BUILD.md`。
+
 ### 仓库维护
 
 - 构建说明从 README 移到 `docs/BUILD.md`。

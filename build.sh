@@ -4,8 +4,10 @@ set -e
 cd "$(dirname "$0")"
 
 ROOT="$(pwd)"
-KS="$ROOT/keystore.jks"
-OUT="$ROOT/../Dhizuku工具箱.apk"
+# 可用环境变量覆盖：KS=自定义密钥库路径，OUT=输出路径，KS_PASS=密钥库口令（必填）
+KS="${KS:-$ROOT/keystore.jks}"
+OUT="${OUT:-$ROOT/../Dhizuku工具箱.apk}"
+: "${KS_PASS:?请先设置签名口令 KS_PASS，例如 KS_PASS=xxxx bash build.sh}"
 SDK="${ANDROID_SDK_ROOT:-/home/user/.cache/android-build/sdk}"
 BT="$SDK/bt/android-14"
 PLAT="$SDK/plat/android-34/android.jar"
@@ -45,13 +47,15 @@ cp base.apk unsigned.apk
 "$BT/zipalign" -f -p 4 unsigned.apk aligned.apk
 
 if [ ! -f "$KS" ]; then
-  keytool -genkeypair -v -keystore "$KS" -storepass toolbox2024 \
-    -keypass toolbox2024 -alias toolbox -keyalg RSA -keysize 2048 \
-    -validity 10000 -dname "CN=Dhizuku Toolbox, OU=Dev, O=Toolbox, L=Baoding, ST=Hebei, C=CN" >/dev/null 2>&1
+  echo "找不到密钥库：$KS" >&2
+  echo "自测可先生成一个：keytool -genkeypair -keystore keystore.jks -alias toolbox -keyalg RSA -keysize 2048 -validity 10000 -dname \"CN=Dhizuku Toolbox\"" >&2
+  echo "注意：换签名会导致已安装用户无法覆盖升级。" >&2
+  exit 1
 fi
 
-"$BT/apksigner" sign --ks "$KS" --ks-pass pass:toolbox2024 \
-  --key-pass pass:toolbox2024 --ks-key-alias toolbox \
+KS_ALIAS="${KS_ALIAS:-toolbox}"
+"$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$KS_PASS" \
+  --key-pass "pass:$KS_PASS" --ks-key-alias "$KS_ALIAS" \
   --out "$OUT" aligned.apk
 
 "$BT/apksigner" verify --print-certs "$OUT" | head -2

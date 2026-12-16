@@ -9,7 +9,7 @@
 | JDK | 17（`JAVA_HOME` 指向它） |
 | Android build-tools | 34，目录内容需有 `aapt2` / `d8` / `zipalign` / `apksigner` |
 | Android platform | android-34 的 `android.jar` |
-| 环境变量 | `ANDROID_SDK_ROOT`；脚本按 `$SDK/bt/android-14`、`$SDK/plat/android-34/android.jar`、`$SDK/jdk-17.0.21.1+2` 的相对位置查找，与本地布局不同时改脚本头部变量即可 |
+| 环境变量 | `KS_PASS`（签名口令，必填）、`ANDROID_SDK_ROOT`；脚本按 `$SDK/bt/android-14`、`$SDK/plat/android-34/android.jar`、`$SDK/jdk-17.0.21.1+2` 的相对位置查找，与本地布局不同时改脚本头部变量即可 |
 
 `ANDROID_SDK_ROOT` 不设时脚本会回退到作者机器上的 `/home/user/.cache/android-build/sdk`，别人构建请显式传入。
 
@@ -17,14 +17,16 @@
 
 ```bash
 export ANDROID_SDK_ROOT=/path/to/sdk   # 需含 bt/android-14 与 plat/android-34
-bash build.sh
+KS_PASS=你的口令 bash build.sh
 ```
+
+可用环境变量覆盖默认值：`KS`（密钥库路径，默认 `./keystore.jks`）、`KS_ALIAS`（默认 `toolbox`）、`OUT`（产物路径，默认仓库上一级的 `Dhizuku工具箱.apk`）。
 
 产物固定输出到仓库上一级目录的 `Dhizuku工具箱.apk`（`OUT="$ROOT/../Dhizuku工具箱.apk"`）。脚本最后会打印签名证书摘要与 `badging` 前三行，用来确认包名、版本号、签名没跑偏。
 
 ## 签名
 
-- 签名用仓库外的 `keystore.jks`，`.gitignore` 已排除，不随仓库分发。仓库里没有 keystore 时脚本会自动 `keytool -genkeypair` 生成一个（口令写在脚本里），**仅够本机自测**；要发布必须用自己的 keystore。
+- 签名用仓库外的 `keystore.jks`，`.gitignore` 已排除，不随仓库分发。口令只从环境变量 `KS_PASS` 读取，脚本里不再落明文；没有 keystore 时脚本直接报错退出，不会自动生成，避免有人拿一次性密钥签了发布包。
 - 已发布版本签名证书 SHA-256：`178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`。换签名会导致无法覆盖安装，用户必须先卸载。
 - 升级规则：**同名同签名，`versionCode` 只增不减**。每次发版前改 `app/AndroidManifest.xml` 里的 `versionCode` / `versionName`，再同步 README 与 `docs/CHANGELOG.md`。
 
@@ -56,11 +58,14 @@ done
 
 `libs/` 下不要放 aar，`d8` 只吃 jar；混放会让 `find` 出来的输入重复。
 
+注意 jar 版本与随包的 Shizuku APK 版本是两回事：APK 是 13.6.0，接口 jar 不一定同号。上面的 13.1.5 只是示例坐标，仓库里提交的是当前实测可用的那份，升级以「能编过、运行不崩」为准，不必强行对齐。
+
 ## 常见失败
 
 | 现象 | 原因 |
 |---|---|
 | 运行时 `NoClassDefFoundError: moe/shizuku/...` | `d8` 少传 `aidl` 或 `shared` 的 `classes.jar` |
 | 生成的 APK 装不上、提示与已安装版本冲突 | 签名不是同一套 keystore，或 `versionCode` 没递增 |
+| 构建直接退出并提示「请先设置签名口令」 | 没传 `KS_PASS` |
 | `aapt2 link` 报找不到资源 | `build/res/res.zip` 没先生成，或 `app/res` 路径写错 |
 | 安装界面不弹（改代码后调试） | 这是应用内逻辑问题，不是构建问题，见 README「实现要点」里 `STATUS_PENDING_USER_ACTION` 一条 |
