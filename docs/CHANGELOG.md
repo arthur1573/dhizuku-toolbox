@@ -1,10 +1,16 @@
-# Dhizuku 工具箱 v3.1 交付说明
+# Dhizuku 工具箱 v3.2 交付说明
 
 ## 交付物
 
-`Dhizuku工具箱.apk`：11 MB，包名 `com.toolbox.dhizuku`，versionCode 22，versionName 3.1，签名 SHA-256 `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`，与前几版同一签名库，可直接覆盖安装。
+`Dhizuku工具箱.apk`：11 MB，包名 `com.toolbox.dhizuku`，versionCode 23，versionName 3.2，签名 SHA-256 `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`，与前几版同一签名库，可直接覆盖安装。
 
 源码在 `工具箱源码/`，`keystore.jks` 口令 `toolbox2024`、别名 `toolbox`。
+
+## v3.2：补上配对码藏在通知里的坑 + 统一组件名
+
+**配对码的坑。** vivo 上 Shizuku 弹「使用配对码配对设备」时看起来没有输入框，实际上输入框是一条被折叠的通知。流程卡第 2 步现在写明：给 Shizuku 开通知权限、关「静默通知」、开横幅，i管家放行自启动与后台高耗电；六位码出现后不要关系统弹窗，下拉通知栏展开 Shizuku 通知输入配对码，再回弹窗点「配对」。按钮提示文案同步改。
+
+**组件名统一。** 该 APK 的实际 label 是 `X Labs`，此前界面写「幻·实验室」、文章写「X Labs 幻实验室」，三处不一致。现在统一为 **X Labs 幻实验室**（界面、README、文档一律如此）。
 
 ## v3.1：标明 vivo 专用
 

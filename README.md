@@ -12,13 +12,16 @@
 |---|---|---|
 | Shizuku | 权限桥，无线调试启动 | `moe.shizuku.privileged.api` |
 | Dhizuku | 设备所有者共享工具 | `com.rosan.dhizuku` |
-| 幻·实验室 | 执行 shell 命令 | `com.itos.shellbox` |
+| X Labs 幻实验室 | 执行 shell 命令 | `com.itos.shellbox` |
 | 遥测组件清理 | 清理预装遥测组件 | `com.eynnzerr.telemetrycleaner` |
 
 ## 使用流程（从上往下做，别跳步）
 
 1. 四个组件逐个装好，四行都显示「已安装」。
-2. 「一键配对并启动 Shizuku」：开无线调试 → 在 Shizuku 里配对、启动 → 回到本页状态行变绿，并在弹窗里允许授权。
+2. 「一键配对并启动 Shizuku」：开无线调试 → 在 Shizuku 里点「通过无线调试启动」。
+   - 配对输入框其实是一条通知，常被 vivo 折叠：先给 Shizuku 开通知权限、关「静默通知」、开横幅，i管家放行自启动与后台高耗电。
+   - 六位码出现后不要关系统弹窗，下拉通知栏展开 Shizuku 通知输入配对码，再回弹窗点「配对」。
+   - 回到本页状态行变绿，并在弹窗里允许授权。
 3. 「清理阻塞项」按顺序：① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包。每步都带手动指引。
 4. 点「一键激活 Dhizuku」，等日志跑完。
 5. 看激活区第一行：变绿显示「已激活运行中（设备所有者）」即成功。
@@ -52,7 +55,7 @@ bash build.sh
 
 ## 版本
 
-见 [docs/CHANGELOG.md](docs/CHANGELOG.md)，当前 **v3.1（versionCode 22）**。
+见 [docs/CHANGELOG.md](docs/CHANGELOG.md)，当前 **v3.2（versionCode 23）**。
 
 ## 风险说明
 
@@ -61,3 +64,7 @@ bash build.sh
 - 卸载豆包会清除其账号与本地数据，激活完成后需重新安装使用。
 - 激活成功后需在「遥测组件清理」的设置里手动打开「增强版」，否则只走 Shizuku 普通权限。
 - 四个组件均为原版，未做修改。
+
+## 命名
+
+第二个组件的 APK label 为 `X Labs`，本文档与界面统一写作 **X Labs 幻实验室**。

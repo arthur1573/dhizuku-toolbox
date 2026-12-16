@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
     private static final String[][] APPS = {
             {"Shizuku", "moe.shizuku.privileged.api", "Shizuku-v13.6.0.apk", "权限桥，无线调试启动"},
             {"Dhizuku", "com.rosan.dhizuku", "Dhizuku_v2.13.1.apk", "设备所有者共享工具"},
-            {"幻·实验室", "com.itos.shellbox", "幻实验室_5.0.apk", "执行 shell 命令"},
+            {"X Labs 幻实验室", "com.itos.shellbox", "幻实验室_5.0.apk", "执行 shell 命令"},
             {"遥测组件清理", "com.eynnzerr.telemetrycleaner", "TelemetryCleaner-v1.6.apk", "清理预装遥测组件"}
     };
 
@@ -1049,13 +1049,13 @@ public class MainActivity extends Activity {
         Intent pair = new Intent();
         pair.setComponent(new ComponentName(SHIZUKU_PKG, "moe.shizuku.manager.adb.AdbPairingTutorialActivity"));
         if (startActivityQuiet(pair)) {
-            installHint.setText("在 Shizuku 里点「配对」，填系统弹窗给的 6 位码；配对完点「启动」，回本页状态会变绿。");
+            installHint.setText("配对输入框在通知栏里。下拉通知找 Shizuku 那条，输 6 位码后回弹窗点「配对」。");
             return;
         }
         Intent starter = new Intent();
         starter.setComponent(new ComponentName(SHIZUKU_PKG, "moe.shizuku.manager.starter.StarterActivity"));
         if (startActivityQuiet(starter)) {
-            installHint.setText("在 Shizuku 里点「开始配对」，填 6 位配对码，再点「启动」。回去本页状态会变绿。");
+            installHint.setText("点「通过无线调试启动」，配对码输入框在通知栏里；填完点「配对」，再回本页。");
             return;
         }
         Intent main = getPackageManager().getLaunchIntentForPackage(SHIZUKU_PKG);
@@ -1249,7 +1249,10 @@ public class MainActivity extends Activity {
             + "清理步骤是按 vivo 的原子隐私系统、vivo 账号结构写的，其它品牌请换成对应入口。\n\n"
             + "操作流程（从上往下做，别跳步）\n\n"
             + "1. 四个组件逐个装好，四行都显示「已安装」才算完。\n\n"
-            + "2. 「一键配对并启动 Shizuku」：开无线调试 → 在 Shizuku 里配对、启动，\n"
+            + "2. 「一键配对并启动 Shizuku」：开无线调试 → 在 Shizuku 里点「通过无线调试启动」。\n"
+            + "    配对输入框其实是一条通知，常被系统折叠：先给 Shizuku 开通知权限、关「静默通知」、\n"
+            + "    开横幅，并在 i管家放行自启动与后台高耗电；六位码出现后别关弹窗，\n"
+            + "    下拉通知栏展开 Shizuku 通知输入配对码，再回系统弹窗点「配对」。\n"
             + "    回到本页 Shizuku 状态行变绿，并在弹窗里点「允许」授权。\n\n"
             + "3. 「清理阻塞项」三步按顺序做：\n"
             + "    ① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包。\n"
