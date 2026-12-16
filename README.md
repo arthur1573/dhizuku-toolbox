@@ -83,6 +83,3 @@ https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/TelemetryClean
 - 激活成功后需在「遥测组件清理」的设置里手动打开「增强版」，否则只走 Shizuku 普通权限。
 - 四个组件均为原版，未做修改。
 
-## 命名
-
-第二个组件的 APK label 为 `X Labs`，本文档与界面统一写作 **X Labs 幻实验室**。
