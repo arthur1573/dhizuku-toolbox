@@ -1,5 +1,12 @@
 # Dhizuku 工具箱 v3.2 交付说明
 
+## v3.6（versionCode 27）
+
+- **中英双语界面**：右上角 `EN` / `中文` 一键切换，选择写入偏好，重启后保持；系统语言非中文时默认英文。全部界面文案、日志、对话框、Toast 都做了英文版。
+- **四份长指引配英文版**：操作流程、删除账户、原子隐私系统、开发者选项。
+- **新增「开启开发者选项（含步骤）」按钮**：直接给到「关于手机 → 软件版本号连点 7 次 → 开发者选项 → 无线调试」的路径，并能跳到关于手机页。
+- **Shizuku 状态行识别开发者选项**：读 `Settings.Global development_settings_enabled`，未开且 Dhizuku 尚未成为设备所有者时，直接提示「开发者选项未开，无线调试在它里面」；已激活则不提示（设备所有者不看开发者选项）。
+
 ## v3.5（versionCode 26）
 
 - **检查更新改走国内镜像**：优先读 `https://dhizuku-toolbox.pages.dev/latest.json`，失败再读 R2 的 `dhizuku-toolbox-latest.json`，两者都没有才回落到 GitHub API / Release 跳转。清单里有版本号、APK 地址、字节数与 SHA-256。

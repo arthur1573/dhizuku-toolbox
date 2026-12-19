@@ -12,7 +12,7 @@ One installer that bundles four tools — **Shizuku / Dhizuku / X Labs (幻实�
   <img src="docs/images/ui-3.png" width="248">
 </p>
 
-<p align="center"><sub>UI mockups (redrawn to the v3.5 layout): install / activation &amp; cleanup / telemetry &amp; deactivation</sub></p>
+<p align="center"><sub>UI mockups (redrawn to the v3.6 layout): install / activation &amp; cleanup / telemetry &amp; deactivation</sub></p>
 
 ## Download
 
@@ -22,13 +22,17 @@ Three mirrors serve the exact same file with the same hash. Use whichever one re
 
 | Mirror | URL |
 |---|---|
-| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.5.apk |
-| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.5.apk |
-| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.5/DhizukuToolbox-v3.5.apk |
+| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.6.apk |
+| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.6.apk |
+| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.5/DhizukuToolbox-v3.6.apk |
 
-SHA-256 `02c6bee04ae4f9c61cb26abc123da61185c7c20c24d39b372e3dd286cff48193` (11 MB)
+SHA-256 `28c6c3b966aa98a6aeab29a8580ee12ababacdca29f07d778c4487b8060ade5a` (11 MB)
 
 You need to allow "install unknown apps". Every build is signed with the same key, so new versions install over the old one — no uninstall step. Once installed, **Check for updates** inside the app reads `https://dhizuku-toolbox.pages.dev/latest.json` (falling back to the same manifest on R2), compares versions, downloads and verifies SHA-256 — GitHub is not required.
+
+## Interface language
+
+The app ships both Chinese and English copy. The button in the top right switches between `EN` and `中文` and the choice is remembered; an English system locale starts in English. All four long walkthroughs (workflow, accounts, Atomic Privacy System, Developer options) have English versions too.
 
 ## How to use
 
@@ -38,11 +42,12 @@ Do these in order. Do not skip steps.
 2. Tap **Pair and start Shizuku**, then follow the prompts to enable wireless debugging and start Shizuku.
    - **The pairing code hides in the notification.** Before pairing, grant Shizuku notification permission, turn off silent notifications, enable heads-up (banner) notifications, and in iManager allow Shizuku to auto-start and run in the background.
    - When the six-digit code appears, do **not** close the system dialog. Pull down the notification shade, expand the Shizuku notification, type the code there, then return to the dialog and tap **Pair**.
-3. In **Clear blocking issues**, run ① Delete accounts → ② Reset Atomic Privacy System → ③ Uninstall Doubao. Each step carries its own manual walkthrough.
-4. Tap **Activate Dhizuku** and let the log finish.
-5. Success looks like the first line of the activation panel turning green: **Active — device owner**.
-6. Open **Telemetry Cleaner**, go to Settings and enable **Enhanced mode**; otherwise it only runs with plain Shizuku permissions.
-7. To roll back, use **Revoke Dhizuku** at the bottom of the page.
+3. If Developer options are off, tap **Enable Developer options** and follow the dialog: tap the software version seven times, then turn on **Wireless debugging**. Without it Shizuku cannot start.
+4. In **Clear blocking issues**, run ① Delete accounts → ② Reset Atomic Privacy System → ③ Uninstall Doubao. Each step carries its own manual walkthrough.
+5. Tap **Activate Dhizuku** and let the log finish.
+6. Success looks like the first line of the activation panel turning green: **Active — device owner**.
+7. Open **Telemetry Cleaner**, go to Settings and enable **Enhanced mode**; otherwise it only runs with plain Shizuku permissions.
+8. To roll back, use **Revoke Dhizuku** at the bottom of the page.
 
 ## FAQ
 
@@ -86,4 +91,4 @@ The toolbox chains the steps before and after pairing. What is left for a human 
 
 ---
 
-MIT © arthur1573　·　Build from source: [docs/BUILD.md](docs/BUILD.md)　·　Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　Current v3.5 (versionCode 26)
+MIT © arthur1573　·　Build from source: [docs/BUILD.md](docs/BUILD.md)　·　Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　Current v3.6 (versionCode 27)

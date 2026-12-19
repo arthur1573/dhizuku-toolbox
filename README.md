@@ -12,7 +12,7 @@
   <img src="docs/images/ui-3.png" width="248">
 </p>
 
-<p align="center"><sub>界面示意（按 v3.5 布局绘制）：安装区 / 激活与清障 / 遥测清理与停用</sub></p>
+<p align="center"><sub>界面示意（按 v3.6 布局绘制）：安装区 / 激活与清障 / 遥测清理与停用</sub></p>
 
 ## 下载
 
@@ -22,13 +22,17 @@
 
 | 线路 | 地址 |
 |---|---|
-| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.5.apk |
-| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.5.apk |
-| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.5/DhizukuToolbox-v3.5.apk |
+| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.6.apk |
+| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.6.apk |
+| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.5/DhizukuToolbox-v3.6.apk |
 
-SHA-256 `02c6bee04ae4f9c61cb26abc123da61185c7c20c24d39b372e3dd286cff48193`（11 MB）
+SHA-256 `28c6c3b966aa98a6aeab29a8580ee12ababacdca29f07d778c4487b8060ade5a`（11 MB）
 
 需允许「安装未知应用」；同签名升级，可直接覆盖旧版，不必卸载。装好后也能在应用内点「检查更新」自行升级：它先读 `https://dhizuku-toolbox.pages.dev/latest.json`（读不到再读 R2 的同名清单），比版本、下包、校验 SHA-256，全程不依赖 GitHub。
+
+## 界面语言
+
+应用内置中文与英文两套文案，右上角按钮一键切换（`EN` / `中文`），选择会记住；系统语言是英文时默认英文。四份长指引（操作流程、删除账户、原子隐私系统、开发者选项）都做了对应英文版。
 
 ## 使用流程
 
@@ -38,11 +42,12 @@ SHA-256 `02c6bee04ae4f9c61cb26abc123da61185c7c20c24d39b372e3dd286cff48193`（11 
 2. 点「一键配对并启动 Shizuku」，按提示开无线调试并在 Shizuku 里启动。
    - **配对码藏在通知里**：先给 Shizuku 开通知权限、关静默、开横幅，i管家放行自启动与后台高耗电。
    - 六位码出现后不要关系统弹窗，下拉通知栏展开 Shizuku 通知输入，再回弹窗点「配对」。
-3. 「清理阻塞项」按 ①删除账户 → ②重置原子隐私系统 → ③卸载豆包，每步都有手动指引。
-4. 点「一键激活 Dhizuku」，等日志跑完。
-5. 激活区第一行变绿「已激活运行中（设备所有者）」即成功。
-6. 打开「遥测组件清理」，进设置启用「增强版」，否则只走 Shizuku 普通权限。
-7. 需要回退时用页尾「取消 Dhizuku 激活」。
+3. 开发者选项没开时，点「开启开发者选项（含步骤）」，按弹窗里的路径连点软件版本号七次，再打开「无线调试」。没有开发者选项就没有无线调试，Shizuku 起不来。
+4. 「清理阻塞项」按 ①删除账户 → ②重置原子隐私系统 → ③卸载豆包，每步都有手动指引。
+5. 点「一键激活 Dhizuku」，等日志跑完。
+6. 激活区第一行变绿「已激活运行中（设备所有者）」即成功。
+7. 打开「遥测组件清理」，进设置启用「增强版」，否则只走 Shizuku 普通权限。
+8. 需要回退时用页尾「取消 Dhizuku 激活」。
 
 ## 常见问题
 
@@ -86,4 +91,4 @@ SHA-256 `02c6bee04ae4f9c61cb26abc123da61185c7c20c24d39b372e3dd286cff48193`（11 
 
 ---
 
-MIT © arthur1573　·　构建见 [docs/BUILD.md](docs/BUILD.md)　·　版本历史见 [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　当前 v3.5（versionCode 26）
+MIT © arthur1573　·　构建见 [docs/BUILD.md](docs/BUILD.md)　·　版本历史见 [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　当前 v3.6（versionCode 27）
