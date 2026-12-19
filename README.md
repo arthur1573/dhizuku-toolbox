@@ -1,5 +1,7 @@
 # Dhizuku 工具箱
 
+[English](README.en.md)　·　**简体中文**
+
 把 **Shizuku / Dhizuku / X Labs 幻实验室 / 遥测组件清理** 四个组件打成一个安装器：一键安装、一键下发设备所有者、清理阻塞项、随时撤销。无需 Root，Android 8.0+。
 
 > **仅适配 vivo（OriginOS / Funtouch OS）**：清障步骤按 vivo 的原子隐私系统与账号结构设计，其它品牌请换用自己的入口。
