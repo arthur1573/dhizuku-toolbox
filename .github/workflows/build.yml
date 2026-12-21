@@ -27,6 +27,8 @@ jobs:
     env:
       # 发布契约：证书指纹变了，老用户就必须先卸载才能装新版
       EXPECTED_CERT_SHA256: 178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc
+      # 仓库里配了 CF_API_TOKEN 才同步 Cloudflare 镜像；没配就跳过，不影响 GitHub Release
+      CF_TOKEN_SET: ${{ secrets.CF_API_TOKEN != '' }}
 
     steps:
       - name: Checkout
@@ -174,3 +176,87 @@ jobs:
               --repo "$GITHUB_REPOSITORY" --title "Dhizuku 工具箱 ${TAG#v}" \
               --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" --latest
           fi
+
+      # Cloudflare 镜像：本仓库自己的 secret，不再跨仓库派发 younote 的工作流
+      - name: Publish to Cloudflare (R2 + Pages)
+        if: env.CF_TOKEN_SET == 'true'
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VC: ${{ steps.meta.outputs.versionCode }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          APK="$RUNNER_TEMP/DhizukuToolbox-$TAG.apk"
+          SHA256=$(sha256sum "$APK" | cut -d' ' -f1)
+          SIZE_BYTES=$(stat -c%s "$APK")
+          export APK_PATH="$APK" SIZE_BYTES SHA256 VERSION VC
+
+          ACCOUNT=$(curl -sS -H "Authorization: Bearer $CF_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts" \
+            | python3 -c "import json,sys;print(json.load(sys.stdin)['result'][0]['id'])")
+          echo "Cloudflare account: $ACCOUNT"
+
+          # 站点目录：模板填值 + APK + latest.json，一次提交给 Pages
+          rm -rf "$RUNNER_TEMP/site" && mkdir -p "$RUNNER_TEMP/site"
+          python3 - <<'PY'
+          import json, os, shutil
+          version = os.environ["VERSION"]
+          vc = int(os.environ["VC"])
+          size = int(os.environ["SIZE_BYTES"])
+          sha = os.environ["SHA256"]
+          apk_name = f"DhizukuToolbox-v{version}.apk"
+          out = os.path.join(os.environ["RUNNER_TEMP"], "site")
+
+          html = open("docs/site/index.html", encoding="utf-8").read()
+          for key, val in {
+              "{{APK_NAME}}": apk_name,
+              "{{VERSION}}": version,
+              "{{VERSION_CODE}}": str(vc),
+              "{{SIZE}}": f"{size / 1048576:.1f} MB",
+              "{{SHA256}}": sha,
+              "{{GITHUB}}": f"https://github.com/{os.environ['GITHUB_REPOSITORY']}",
+          }.items():
+              html = html.replace(key, val)
+          open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(html)
+
+          shutil.copy(os.environ["APK_PATH"], os.path.join(out, apk_name))
+          manifest = {
+              "version": version,
+              "versionCode": vc,
+              "file": apk_name,
+              "url": f"https://dhizuku-toolbox.pages.dev/{apk_name}",
+              "size": size,
+              "sha256": sha,
+          }
+          with open(os.path.join(out, "latest.json"), "w", encoding="utf-8") as fh:
+              json.dump(manifest, fh, indent=2)
+              fh.write("\n")
+          print("site ready:", sorted(os.listdir(out)))
+          PY
+
+          echo "→ R2 objects"
+          for pair in "dhizuku-toolbox-$VERSION.apk:$APK" "dhizuku-toolbox-latest.json:$RUNNER_TEMP/site/latest.json"; do
+            key="${pair%%:*}"; file="${pair#*:}"
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
+              "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/r2/buckets/yournote-apk/objects/$key" \
+              -H "Authorization: Bearer $CF_API_TOKEN" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary @"$file")
+            echo "  $key -> $code"
+            [ "$code" = "200" ] || { echo "::error::R2 上传失败：$key ($code)"; exit 1; }
+          done
+
+          echo "→ Pages 部署"
+          export CLOUDFLARE_API_TOKEN="$CF_API_TOKEN" CLOUDFLARE_ACCOUNT_ID="$ACCOUNT"
+          npx --yes wrangler@3 pages deploy "$RUNNER_TEMP/site" \
+            --project-name=dhizuku-toolbox --branch=main --commit-dirty=true
+
+          echo "→ 回读校验"
+          for i in 1 2 3 4 5; do
+            got=$(curl -sS -L "https://dhizuku-toolbox.pages.dev/latest.json?cb=$RANDOM" \
+              | python3 -c "import json,sys;print(json.load(sys.stdin)['sha256'])" 2>/dev/null || echo none)
+            [ "$got" = "$SHA256" ] && { echo "Pages latest.json 已是 $SHA256"; break; }
+            sleep 3
+          done
+          [ "${got:-}" = "$SHA256" ] || echo "::warning::Pages 边缘缓存未刷新，稍后会自动生效（线上仍为 $got）"

@@ -87,6 +87,20 @@ done
 
 发完 Release 还要更新 Pages / R2 的 `latest.json`（yournote 仓库的 `r2-put.yml`、`pages-deploy.yml`），以及 README 的下载链接与版本号。SHA-256 只出现在 Release 说明和 `latest.json` 里，README 不写死——构建不可复现，写进文档每次都得改。
 
+### Cloudflare 镜像（可选）
+
+`Publish to Cloudflare (R2 + Pages)` 这一步只用**本仓库自己的** `CF_API_TOKEN`，不再跨仓库派发 yournote 的工作流：
+
+| 项 | 说明 |
+|---|---|
+| Secret 名 | `CF_API_TOKEN`（仓库级） |
+| Token 权限 | Account → R2 Storage:Edit、Cloudflare Pages:Edit（Cloudflare 的 token 本身是账号级的，一把能用遍所有仓库） |
+| 缺失时 | 整步跳过，只留 warning，GitHub Release 照常发布 |
+| 做什么 | 上传 `dhizuku-toolbox-<版本>.apk` 与 `dhizuku-toolbox-latest.json` 到 R2 桶 `yournote-apk`，再把 `docs/site/index.html` 填值后连同 APK、`latest.json` 一起 `wrangler pages deploy` |
+| 账号 ID | 不另存，运行时用 token 查 `/accounts` 得到 |
+
+GitHub 个人账号**没有**「用户级 Actions Secrets」（只有 Codespaces 有 user secrets），能跨仓库共享的只有 **Organization secret**。所以「一把钥匙所有仓库都能用」的现实做法是：Cloudflare 侧那一把 token 通用，各仓库各存一份同名 `CF_API_TOKEN`。真要集中管理，得把仓库放进自己创建的组织，改用 org secret。
+
 ## 分支约定
 
 - 默认分支即主线（现在是 `3.9`），版本号与分支名对齐：分支 `3.9` 对应 `versionName 3.9`。
