@@ -26,7 +26,7 @@ Three mirrors serve the exact same file with the same hash. Use whichever one re
 | Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.9.apk |
 | GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.9/DhizukuToolbox-v3.9.apk |
 
-SHA-256 `bea3031d413efad9a5e7940a5c1b109fbb00b562ad74eb4e0e646d7815b11329` (11 MB)
+SHA-256 `8e3459dd4952888c9b4daa7f18d8a0209d4e8adc93dc5913fd35815dea00502f` (11.0 MB)
 
 You need to allow "install unknown apps". Every build is signed with the same key, so new versions install over the old one — no uninstall step. Once installed, **Check for updates** inside the app reads `https://dhizuku-toolbox.pages.dev/latest.json` (falling back to the same manifest on R2), compares versions, downloads and verifies SHA-256 — GitHub is not required.
 
