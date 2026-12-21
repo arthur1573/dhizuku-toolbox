@@ -62,15 +62,14 @@ done
 
 ## 用 GitHub Actions 构建与发布
 
-`.github/workflows/build.yml` 的触发方式：
+`.github/workflows/build.yml`（`Android CI`）与 yournote 的 `android-build.yml` 同一套骨架：**推当前主线分支就构建并发版**，分支名即版本名。
 
-| 触发 | 结果 |
+| 项 | 规则 |
 |---|---|
-| 向任意分支推送代码 | 构建 + 三道闸校验，APK 作为 artifact 挂在 run 页面（30 天），**不发版** |
-| 推 tag `v*` | 构建 + 校验 + 创建 / 覆盖同名 Release，附 APK 与 `latest.json` |
-| 手动 workflow_dispatch | 填 `version` 决定 tag 名，`publish=true` 才发版 |
-
-产物与本地构建的包**同包名、同签名**，可直接覆盖安装。同一 ref 连续推送会取消上一轮未完成的构建，只保留最新一次。
+| 触发 | push 到 `3.9`（改 README / docs 不触发）、手动 Run workflow |
+| Release 名 / tag | 分支名 `3.9` → tag `v3.9`、标题 `Dhizuku 工具箱 3.9` |
+| 发版方式 | tag 已存在就 `gh release upload --clobber` 覆盖资产，不存在则 `gh release create` |
+| 并发 | 同一 ref 连续推送取消上一轮，只留最新 |
 
 仓库需配置两个 Secret：
 
@@ -79,19 +78,20 @@ done
 | `KS_B64` | `keystore.jks` 的 base64：`base64 -w0 keystore.jks`（macOS 用 `base64 -i keystore.jks`） |
 | `KS_PASS` | 密钥库口令 |
 
-workflow 里有三道闸，任一不过都不会出包：
+构建后有一道「能不能覆盖安装」的合闸（`Verify installs over the previous build`），任一不过都不会发版：
 
-1. `apksigner verify --print-certs` 的证书 SHA-256 必须等于 `178ea311…4879cc`——防止 Action 悄悄用了 debug 签名，导致用户装不上；
-2. `v3` 签名方案必须为 `true`；`minSdk` 低于 28 时还要求 `v2` 为 `true`（`minSdk ≥ 28` 时 apksigner 只出 v3，v3 自 Android 9 起支持，这是正常结果）；
-3. `versionCode` 必须大于上一个 Release 的包——允许等于会导致商店式「无法降级」报错。
+1. 包名必须还是 `com.toolbox.dhizuku`；
+2. `apksigner --print-certs` 的证书 SHA-256 必须等于 `178ea311…4879cc`；
+3. `v3` 签名方案必须为 `true`；`minSdk < 28` 时还要求 `v2`（`minSdk ≥ 28` 时 apksigner 只出 v3，v3 自 Android 9 起支持，属正常结果）；
+4. `versionCode` 不能小于同名 Release 里的包；相等只算警告（包会覆盖，但应用内「检查更新」不会提示这次发版）。
 
-手动发布：Actions → Build & Release APK → Run workflow，填 `version`（如 `v3.8`）、`publish` 选 true。`publish: false` 只构建并校验，产物在 run 页面底部可下载，适合发版前预检。
+发完 Release 还要更新 Pages / R2 的 `latest.json`（yournote 仓库的 `r2-put.yml`、`pages-deploy.yml`），以及 README 的下载链接与 SHA-256——应用内「检查更新」优先读 `dhizuku-toolbox.pages.dev` 的清单。
 
 ## 分支约定
 
-- 默认分支即当前主线（现在是 `3.8`），版本号与分支名对齐：分支 `3.8` 对应 `versionName 3.8`。
-- 新建分支时同步做三件事：分支名用下一个版本号（`versionName` / `versionCode` 各 +1）、设为仓库默认分支、打同名 tag 走一次发布。
-- 发布后把 Pages / R2 的 `latest.json` 与 README 里的下载链接、SHA-256 一起更新——应用内「检查更新」优先读这份清单，不更新的话老用户看不到新版。
+- 默认分支即主线（现在是 `3.9`），版本号与分支名对齐：分支 `3.9` 对应 `versionName 3.9`。
+- 分支只在你明确要求时才建：分支名取下一个版本号（`versionName` / `versionCode` 各 +1），建完设为默认分支，并把 `build.yml` 里的 `branches` 列表换成新分支。
+- 发版后同步 Pages / R2 清单与 README 下载链接、SHA-256。
 
 ## 常见失败
 
