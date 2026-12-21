@@ -85,13 +85,13 @@ done
 3. `v3` 签名方案必须为 `true`；`minSdk < 28` 时还要求 `v2`（`minSdk ≥ 28` 时 apksigner 只出 v3，v3 自 Android 9 起支持，属正常结果）；
 4. `versionCode` 不能小于同名 Release 里的包；相等只算警告（包会覆盖，但应用内「检查更新」不会提示这次发版）。
 
-发完 Release 还要更新 Pages / R2 的 `latest.json`（yournote 仓库的 `r2-put.yml`、`pages-deploy.yml`），以及 README 的下载链接与 SHA-256——应用内「检查更新」优先读 `dhizuku-toolbox.pages.dev` 的清单。
+发完 Release 还要更新 Pages / R2 的 `latest.json`（yournote 仓库的 `r2-put.yml`、`pages-deploy.yml`），以及 README 的下载链接与版本号。SHA-256 只出现在 Release 说明和 `latest.json` 里，README 不写死——构建不可复现，写进文档每次都得改。
 
 ## 分支约定
 
 - 默认分支即主线（现在是 `3.9`），版本号与分支名对齐：分支 `3.9` 对应 `versionName 3.9`。
 - 分支只在你明确要求时才建：分支名取下一个版本号（`versionName` / `versionCode` 各 +1），建完设为默认分支，并把 `build.yml` 里的 `branches` 列表换成新分支。
-- 发版后同步 Pages / R2 清单与 README 下载链接、SHA-256。
+- 发版后同步 Pages / R2 清单与 README 的下载链接、版本号（哈希不上 README）。
 
 ## 常见失败
 

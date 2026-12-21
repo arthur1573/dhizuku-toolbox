@@ -18,7 +18,7 @@ One installer that bundles four tools — **Shizuku / Dhizuku / X Labs (幻实�
 
 **Use the download page: [dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)** — version, size and SHA-256 are all on the page, and the button installs straight from a phone.
 
-Three mirrors serve the exact same file with the same hash. Use whichever one reaches you:
+Three mirrors serve the same build. Use whichever one reaches you:
 
 | Mirror | URL |
 |---|---|
@@ -26,7 +26,7 @@ Three mirrors serve the exact same file with the same hash. Use whichever one re
 | Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.9.apk |
 | GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.9/DhizukuToolbox-v3.9.apk |
 
-SHA-256 `8e3459dd4952888c9b4daa7f18d8a0209d4e8adc93dc5913fd35815dea00502f` (11.0 MB)
+11.0 MB. The SHA-256 is not pinned here (it changes on every build) — take it from the [`v3.9` release notes](https://github.com/arthur1573/dhizuku-toolbox/releases/tag/v3.9) or `latest.json`.
 
 You need to allow "install unknown apps". Every build is signed with the same key, so new versions install over the old one — no uninstall step. Once installed, **Check for updates** inside the app reads `https://dhizuku-toolbox.pages.dev/latest.json` (falling back to the same manifest on R2), compares versions, downloads and verifies SHA-256 — GitHub is not required.
 

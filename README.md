@@ -18,7 +18,7 @@
 
 **推荐打开网页下载页：[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)** —— 版本、体积、SHA-256 都在页面上，手机上点一下直接装。
 
-三条线路指向同一个文件，哈希一致，哪条通走哪条：
+三条线路指向同一个包，哪条通走哪条：
 
 | 线路 | 地址 |
 |---|---|
@@ -26,7 +26,7 @@
 | Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.9.apk |
 | GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.9/DhizukuToolbox-v3.9.apk |
 
-SHA-256 `8e3459dd4952888c9b4daa7f18d8a0209d4e8adc93dc5913fd35815dea00502f`（11.0 MB）
+体积 11.0 MB。SHA-256 不写进本文档（每次构建都会变），以 [`v3.9` Release](https://github.com/arthur1573/dhizuku-toolbox/releases/tag/v3.9) 的说明或 `latest.json` 为准。
 
 需允许「安装未知应用」；同签名升级，可直接覆盖旧版，不必卸载。**3.9 起最低 Android 9**，还在 8.x 的机器请留在 3.8。装好后也能在应用内点「检查更新」自行升级：它先读 `https://dhizuku-toolbox.pages.dev/latest.json`（读不到再读 R2 的同名清单），比版本、下包、校验 SHA-256，全程不依赖 GitHub。
 
