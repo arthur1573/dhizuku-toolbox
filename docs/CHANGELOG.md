@@ -1,5 +1,12 @@
 # Dhizuku 工具箱 v3.2 交付说明
 
+## v3.8（versionCode 29）
+
+- **主线迁到 `3.8` 分支**：分支名与版本号对齐，仓库默认分支指向它。
+- **推送即出包**：向任意分支推送都会构建并跑三道闸，APK 挂在 Actions run 的 artifact 里，不发版；只在推 tag（或手动 `publish=true`）时才创建 Release，避免分支提交污染发布记录。
+- **同 ref 并发合并**：连续推送自动取消上一轮，只留最新一次构建结果。
+- 应用界面与 3.7 一致，本版是分支基线包。
+
 ## v3.7（versionCode 28）
 
 - **组件版本检查**：首页安装区会读 Shizuku（RikkaApps/Shizuku）、Dhizuku（iamr0s/Dhizuku）、遥测组件清理（eynnzerr/TelemetryCleaner）三个上游仓库的 `releases/latest`，与 assets 里内置的版本比大小；任一落后就显示一行「组件有新版本：遥测组件清理 1.6 → 1.7」，全是最新则不占位。先读跳转地址、失败再打 API，6 小时最多查一轮，结果写进偏好；没网时沿用上次结论。X Labs 幻实验室无公开仓库，不检查。

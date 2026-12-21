@@ -2,6 +2,7 @@ name: Build & Release APK
 
 on:
   push:
+    branches: ["**"]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -15,6 +16,11 @@ on:
 
 permissions:
   contents: write
+
+# 同一分支连续推送只保留最新一次构建；tag 发布另算
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -122,10 +128,15 @@ jobs:
           SIZE=$(stat -c%s "$APK")
           echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
           echo "size=$SIZE" >> "$GITHUB_OUTPUT"
-          printf '{"version":"%s","versionCode":%s,"file":"%s","url":"%s","size":%s,"sha256":"%s"}\n' \
-            "${VERSION_NAME}" "${VC}" "DhizukuToolbox-${{ steps.meta.outputs.version }}.apk" \
-            "$DOWNLOAD_URL" "$SIZE" "$SHA256" > "$RUNNER_TEMP/latest.json"
-          cat "$RUNNER_TEMP/latest.json"
+          # 清单只给发版用；分支推送只出包，不生成指向 Release 的地址
+          if [[ "$GITHUB_REF" == refs/tags/* ]] || [ "${{ inputs.publish }}" = "true" ]; then
+            printf '{"version":"%s","versionCode":%s,"file":"%s","url":"%s","size":%s,"sha256":"%s"}\n' \
+              "${VERSION_NAME}" "${VC}" "DhizukuToolbox-${{ steps.meta.outputs.version }}.apk" \
+              "$DOWNLOAD_URL" "$SIZE" "$SHA256" > "$RUNNER_TEMP/latest.json"
+            cat "$RUNNER_TEMP/latest.json"
+          else
+            echo "分支构建：仅出包，APK SHA-256=$SHA256，$SIZE 字节"
+          fi
         env:
           VERSION_NAME: ${{ steps.meta.outputs.versionName }}
           VC: ${{ steps.meta.outputs.versionCode }}
@@ -134,10 +145,8 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DhizukuToolbox-${{ steps.meta.outputs.version }}
-          path: |
-            ${{ runner.temp }}/DhizukuToolbox-${{ steps.meta.outputs.version }}.apk
-            ${{ runner.temp }}/latest.json
+          name: DhizukuToolbox-${{ steps.meta.outputs.version }}-${{ github.run_number }}
+          path: ${{ runner.temp }}/DhizukuToolbox-${{ steps.meta.outputs.version }}.apk
           retention-days: 30
 
       - name: Publish release
