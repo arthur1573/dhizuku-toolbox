@@ -82,7 +82,7 @@ done
 workflow 里有三道闸，任一不过都不会出包：
 
 1. `apksigner verify --print-certs` 的证书 SHA-256 必须等于 `178ea311…4879cc`——防止 Action 悄悄用了 debug 签名，导致用户装不上；
-2. `v2` / `v3` 签名方案必须为 `true`——只有 v1 的话 Android 7+ 拒绝覆盖安装；
+2. `v3` 签名方案必须为 `true`；`minSdk` 低于 28 时还要求 `v2` 为 `true`（`minSdk ≥ 28` 时 apksigner 只出 v3，v3 自 Android 9 起支持，这是正常结果）；
 3. `versionCode` 必须大于上一个 Release 的包——允许等于会导致商店式「无法降级」报错。
 
 手动发布：Actions → Build & Release APK → Run workflow，填 `version`（如 `v3.8`）、`publish` 选 true。`publish: false` 只构建并校验，产物在 run 页面底部可下载，适合发版前预检。

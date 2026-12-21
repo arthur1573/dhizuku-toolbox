@@ -97,8 +97,13 @@ jobs:
           echo "== 签名方案 =="
           VERIFY=$("$BT/apksigner" verify -v "$APK")
           echo "$VERIFY" | grep -E 'v2 scheme|v3 scheme'
-          echo "$VERIFY" | grep -q 'v2 scheme (APK Signature Scheme v2): true' || { echo "::error::缺少 v2 签名，Android 7+ 覆盖安装会被拒"; exit 1; }
+          MIN=$("$BT/aapt2" dump badging "$APK" | grep -oP "sdkVersion:'\K[0-9]+" | head -1)
+          echo "minSdkVersion=$MIN"
           echo "$VERIFY" | grep -q 'v3 scheme (APK Signature Scheme v3): true' || { echo "::error::缺少 v3 签名"; exit 1; }
+          # minSdk>=28 时 apksigner 只出 v3（v3 自 Android 9 起支持），低版本才需要 v2
+          if [ "$MIN" -lt 28 ]; then
+            echo "$VERIFY" | grep -q 'v2 scheme (APK Signature Scheme v2): true' || { echo "::error::minSdk=$MIN 需要 v2 签名，Android 7+ 覆盖安装会被拒"; exit 1; }
+          fi
 
       - name: Check versionCode against latest release
         if: ${{ inputs.publish || startsWith(github.ref, 'refs/tags/') }}
