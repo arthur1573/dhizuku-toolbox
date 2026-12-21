@@ -30,6 +30,20 @@
 
 需允许「安装未知应用」；同签名升级，可直接覆盖旧版，不必卸载。**3.9 起最低 Android 9**，还在 8.x 的机器请留在 3.8。装好后也能在应用内点「检查更新」自行升级：它先读 `https://dhizuku-toolbox.pages.dev/latest.json`（读不到再读 R2 的同名清单），比版本、下包、校验 SHA-256，全程不依赖 GitHub。
 
+## 系统要求
+
+工具箱本体要求 **Android 9.0（API 28）及以上**，这个门槛由内置的遥测组件清理 1.7 决定。四个组件各自的最低系统不同：
+
+| 项 | 最低系统 | 说明 |
+|---|---|---|
+| 工具箱本体 | **Android 9.0**（API 28） | 3.9 起。Android 8.x 会装不上，请留在 [3.8](https://github.com/arthur1573/dhizuku-toolbox/releases/tag/v3.8) |
+| Shizuku 13.6.0 | Android 7.0（API 24） | 能装，但「无线调试」配对要 Android 11+；更低版本得用电脑 `adb` 激活 |
+| Dhizuku 2.13.1 | Android 6.0（API 23） | — |
+| X Labs 幻实验室 5.0 | **Android 10.0**（API 29） | Android 9 上这一项会报 `INSTALL_FAILED_OLDER_SDK`，其余组件不受影响 |
+| 遥测组件清理 1.7 | **Android 9.0**（API 28） | 1.6 曾是 Android 8.0，升级后抬高了门槛 |
+
+查自己机器：设置 → 关于手机 → Android 版本；或 `adb shell getprop ro.build.version.sdk`（28 = 9.0，29 = 10，30 = 11）。
+
 ## 界面语言
 
 应用内置中文与英文两套文案，右上角按钮一键切换（`EN` / `中文`），选择会记住；系统语言是英文时默认英文。四份长指引（操作流程、删除账户、原子隐私系统、开发者选项）都做了对应英文版。

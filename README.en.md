@@ -30,6 +30,20 @@ Three mirrors serve the same build. Use whichever one reaches you:
 
 You need to allow "install unknown apps". Every build is signed with the same key, so new versions install over the old one — no uninstall step. Once installed, **Check for updates** inside the app reads `https://dhizuku-toolbox.pages.dev/latest.json` (falling back to the same manifest on R2), compares versions, downloads and verifies SHA-256 — GitHub is not required.
 
+## System requirements
+
+The toolbox itself requires **Android 9.0 (API 28) or newer** — that floor comes from the bundled Telemetry Cleaner 1.7. Each component has its own minimum:
+
+| Item | Minimum | Notes |
+|---|---|---|
+| Toolbox | **Android 9.0** (API 28) | Since 3.9. Android 8.x cannot install it — stay on [3.8](https://github.com/arthur1573/dhizuku-toolbox/releases/tag/v3.8) |
+| Shizuku 13.6.0 | Android 7.0 (API 24) | Installs fine, but wireless-debugging pairing needs Android 11+; older versions must be activated over `adb` from a PC |
+| Dhizuku 2.13.1 | Android 6.0 (API 23) | — |
+| X Labs (幻实验室) 5.0 | **Android 10.0** (API 29) | On Android 9 this one fails with `INSTALL_FAILED_OLDER_SDK`; the others are unaffected |
+| Telemetry Cleaner 1.7 | **Android 9.0** (API 28) | 1.6 supported Android 8.0; the upgrade raised the floor |
+
+Check your device: Settings → About phone → Android version, or `adb shell getprop ro.build.version.sdk` (28 = 9.0, 29 = 10, 30 = 11).
+
 ## Interface language
 
 The app ships both Chinese and English copy. The button in the top right switches between `EN` and `中文` and the choice is remembered; an English system locale starts in English. All four long walkthroughs (workflow, accounts, Atomic Privacy System, Developer options) have English versions too.
