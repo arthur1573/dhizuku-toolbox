@@ -1,0 +1,159 @@
+name: Build & Release APK
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本标签，例如 v3.7"
+        required: true
+      publish:
+        description: "是否创建 Release 并上传产物（false 只构建并校验）"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      EXPECTED_CERT_SHA256: 178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install build-tools and platform
+        run: sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Read version from manifest
+        id: meta
+        run: |
+          VC=$(grep -oP 'android:versionCode="\K[0-9]+' app/AndroidManifest.xml | head -1)
+          VN=$(grep -oP 'android:versionName="\K[^"]+' app/AndroidManifest.xml | head -1)
+          VERSION="${{ inputs.version }}"
+          if [ -z "$VERSION" ]; then VERSION="${GITHUB_REF_NAME}"; fi
+          echo "versionCode=$VC" >> "$GITHUB_OUTPUT"
+          echo "versionName=$VN" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "manifest versionCode=$VC versionName=$VN, target=$VERSION"
+
+      - name: Restore keystore
+        env:
+          KS_B64: ${{ secrets.KS_B64 }}
+        run: |
+          if [ -z "$KS_B64" ]; then
+            echo "::error::缺少仓库 Secret KS_B64（keystore.jks 的 base64）"
+            exit 1
+          fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/keystore.jks"
+          keytool -list -keystore "$RUNNER_TEMP/keystore.jks" -storepass "${{ secrets.KS_PASS }}" 2>/dev/null \
+            | grep -q toolbox || { echo "::error::keystore 别名 toolbox 不存在或口令错误"; exit 1; }
+          echo "keystore 就绪"
+
+      - name: Build
+        env:
+          KS: ${{ runner.temp }}/keystore.jks
+          KS_PASS: ${{ secrets.KS_PASS }}
+          OUT: ${{ runner.temp }}/DhizukuToolbox-${{ steps.meta.outputs.version }}.apk
+        run: bash build.sh
+
+      - name: Verify signature and schemes
+        run: |
+          APK="$RUNNER_TEMP/DhizukuToolbox-${{ steps.meta.outputs.version }}.apk"
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -1)
+          echo "== 证书 =="
+          "$BT/apksigner" verify --print-certs "$APK" | head -3
+          SHA=$("$BT/apksigner" verify --print-certs "$APK" | grep -oP 'SHA-256 digest: \K[0-9a-f]+' | head -1)
+          if [ "$SHA" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::签名证书指纹不匹配，CI 出的包将无法覆盖安装（实际 $SHA）"
+            exit 1
+          fi
+          echo "证书指纹一致：$SHA"
+          echo "== 签名方案 =="
+          VERIFY=$("$BT/apksigner" verify -v "$APK")
+          echo "$VERIFY" | grep -E 'v2 scheme|v3 scheme'
+          echo "$VERIFY" | grep -q 'v2 scheme (APK Signature Scheme v2): true' || { echo "::error::缺少 v2 签名，Android 7+ 覆盖安装会被拒"; exit 1; }
+          echo "$VERIFY" | grep -q 'v3 scheme (APK Signature Scheme v3): true' || { echo "::error::缺少 v3 签名"; exit 1; }
+
+      - name: Check versionCode against latest release
+        if: ${{ inputs.publish || startsWith(github.ref, 'refs/tags/') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VC: ${{ steps.meta.outputs.versionCode }}
+        run: |
+          set +e
+          PREV_TAG=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName 2>/dev/null)
+          set -e
+          if [ -z "$PREV_TAG" ]; then echo "没有历史 Release，跳过比对"; exit 0; fi
+          PREV_APK_URL=$(gh release view "$PREV_TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[0].url')
+          curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/octet-stream" "$PREV_APK_URL" -o "$RUNNER_TEMP/prev.apk"
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -1)
+          PREV_VC=$("$BT/aapt2" dump badging "$RUNNER_TEMP/prev.apk" | grep -oP "versionCode='\K[0-9]+" | head -1)
+          echo "上一版 $PREV_TAG 的 versionCode=$PREV_VC，本次=$VC"
+          if [ "$VC" -le "$PREV_VC" ]; then
+            echo "::error::versionCode 必须大于上一版（$VC <= $PREV_VC），否则用户无法覆盖安装"
+            exit 1
+          fi
+
+      - name: Summarize artifact
+        id: artifact
+        run: |
+          APK="$RUNNER_TEMP/DhizukuToolbox-${{ steps.meta.outputs.version }}.apk"
+          SHA256=$(sha256sum "$APK" | cut -d' ' -f1)
+          SIZE=$(stat -c%s "$APK")
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
+          echo "size=$SIZE" >> "$GITHUB_OUTPUT"
+          printf '{"version":"%s","versionCode":%s,"file":"%s","url":"%s","size":%s,"sha256":"%s"}\n' \
+            "${VERSION_NAME}" "${VC}" "DhizukuToolbox-${{ steps.meta.outputs.version }}.apk" \
+            "$DOWNLOAD_URL" "$SIZE" "$SHA256" > "$RUNNER_TEMP/latest.json"
+          cat "$RUNNER_TEMP/latest.json"
+        env:
+          VERSION_NAME: ${{ steps.meta.outputs.versionName }}
+          VC: ${{ steps.meta.outputs.versionCode }}
+          DOWNLOAD_URL: https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.version }}/DhizukuToolbox-${{ steps.meta.outputs.version }}.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DhizukuToolbox-${{ steps.meta.outputs.version }}
+          path: |
+            ${{ runner.temp }}/DhizukuToolbox-${{ steps.meta.outputs.version }}.apk
+            ${{ runner.temp }}/latest.json
+          retention-days: 30
+
+      - name: Publish release
+        if: ${{ inputs.publish || startsWith(github.ref, 'refs/tags/') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          VC: ${{ steps.meta.outputs.versionCode }}
+          SHA256: ${{ steps.artifact.outputs.sha256 }}
+        run: |
+          APK="$RUNNER_TEMP/DhizukuToolbox-$VERSION.apk"
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          **v${VERSION#v}（versionCode $VC）**
+
+          - 由 GitHub Actions 构建，签名证书 SHA-256：\`$EXPECTED_CERT_SHA256\`
+          - APK SHA-256：\`$SHA256\`
+          - 可直接覆盖安装，无需卸载（同包名、同签名、versionCode 递增）
+
+          校验签名：\`apksigner verify --print-certs DhizukuToolbox-$VERSION.apk\`
+          EOF
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$VERSION" "$APK" "$RUNNER_TEMP/latest.json" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$VERSION" "$APK" "$RUNNER_TEMP/latest.json" \
+              --repo "$GITHUB_REPOSITORY" --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
