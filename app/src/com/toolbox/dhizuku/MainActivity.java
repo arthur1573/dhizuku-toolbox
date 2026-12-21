@@ -128,6 +128,11 @@ public class MainActivity extends Activity {
                     }
 
                     @Override
+                    public boolean needsUpgrade(int index) {
+                        return MainActivity.this.needsUpgrade(index);
+                    }
+
+                    @Override
                     public void refreshInstalled() {
                         MainActivity.this.refreshInstalled();
                     }
@@ -701,10 +706,68 @@ public class MainActivity extends Activity {
     private void refreshInstalled() {
         for (int i = 0; i < APPS.length; i++) {
             String version = installedVersion(APPS[i][1]);
-            boolean ok = version != null;
-            statusViews[i].setText(ok ? (T("已安装 ","Installed ") + version) : T("待安装","Not installed"));
-            statusViews[i].setTextColor(ok
-                    ? Color.parseColor("#4CD07D") : Color.parseColor("#8E929A"));
+            if (version == null) {
+                statusViews[i].setText(T("待安装","Not installed"));
+                statusViews[i].setTextColor(Color.parseColor("#8E929A"));
+                continue;
+            }
+            String bundled = bundledVersionName(i);
+            if (needsUpgrade(i) && bundled != null) {
+                statusViews[i].setText(T("已安装 ","Installed ") + version + T(" · 可升级到 "," · update to ") + bundled);
+                statusViews[i].setTextColor(Color.parseColor("#F2B33D"));
+            } else {
+                statusViews[i].setText(T("已安装 ","Installed ") + version);
+                statusViews[i].setTextColor(Color.parseColor("#4CD07D"));
+            }
+        }
+    }
+
+    /** 仓库里内置包的版本号缓存：assets 先落到 cacheDir，再交给 PackageManager 解析。 */
+    private final java.util.HashMap<String, android.content.pm.PackageInfo> bundledCache = new java.util.HashMap<>();
+
+    private android.content.pm.PackageInfo bundledInfo(int index) {
+        String asset = APPS[index][2];
+        if (bundledCache.containsKey(asset)) {
+            return bundledCache.get(asset);
+        }
+        android.content.pm.PackageInfo info = null;
+        try {
+            java.io.File f = new java.io.File(getCacheDir(), "bundle-" + asset);
+            if (!f.exists() || f.length() == 0) {
+                java.io.InputStream in = getAssets().open(asset);
+                java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+                byte[] buf = new byte[65536];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                }
+                out.close();
+                in.close();
+            }
+            info = getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), 0);
+        } catch (Throwable ignored) {
+        }
+        bundledCache.put(asset, info);
+        return info;
+    }
+
+    private String bundledVersionName(int index) {
+        android.content.pm.PackageInfo info = bundledInfo(index);
+        return info == null ? null : info.versionName;
+    }
+
+    /** 已装版本低于内置包时返回 true；解析失败一律当作不需要升级，避免误装。 */
+    private boolean needsUpgrade(int index) {
+        try {
+            android.content.pm.PackageInfo bundled = bundledInfo(index);
+            if (bundled == null) {
+                return false;
+            }
+            android.content.pm.PackageInfo installed =
+                    getPackageManager().getPackageInfo(APPS[index][1], 0);
+            return bundled.getLongVersionCode() > installed.getLongVersionCode();
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 

@@ -2,7 +2,7 @@
 
 [English](README.en.md)　·　**简体中文**
 
-把 **Shizuku / Dhizuku / X Labs 幻实验室 / 遥测组件清理** 四个组件打成一个安装器：一键安装、一键下发设备所有者、清理阻塞项、随时撤销。无需 Root，Android 9.0+（内置的遥测组件清理 1.7 起要求 Android 9）。
+把 **Shizuku / Dhizuku / X Labs 幻实验室 / 遥测组件清理** 四个组件打成一个安装器：一键安装、一键下发设备所有者、清理阻塞项、随时撤销。无需 Root，Android 9.0+（幻实验室 5.0 需 Android 10，见下表）。
 
 > **仅适配 vivo（OriginOS / Funtouch OS）**：清障步骤按 vivo 的原子隐私系统与账号结构设计，其它品牌请换用自己的入口。
 
@@ -32,7 +32,7 @@
 
 ## 系统要求
 
-工具箱本体要求 **Android 9.0（API 28）及以上**，这个门槛由内置的遥测组件清理 1.7 决定。四个组件各自的最低系统不同：
+工具箱本体要求 **Android 9.0（API 28）及以上**。四个组件各自的最低系统不同，最高的一项要 Android 10：
 
 | 项 | 最低系统 | 说明 |
 |---|---|---|
@@ -40,7 +40,7 @@
 | Shizuku 13.6.0 | Android 7.0（API 24） | 能装，但「无线调试」配对要 Android 11+；更低版本得用电脑 `adb` 激活 |
 | Dhizuku 2.13.1 | Android 6.0（API 23） | — |
 | X Labs 幻实验室 5.0 | **Android 10.0**（API 29） | Android 9 上这一项会报 `INSTALL_FAILED_OLDER_SDK`，其余组件不受影响 |
-| 遥测组件清理 1.7 | **Android 9.0**（API 28） | 1.6 曾是 Android 8.0，升级后抬高了门槛 |
+| 遥测组件清理 1.7 | **Android 9.0**（API 28） | 1.6 要求 Android 10，1.7 反而降到了 Android 9 |
 
 查自己机器：设置 → 关于手机 → Android 版本；或 `adb shell getprop ro.build.version.sdk`（28 = 9.0，29 = 10，30 = 11）。
 

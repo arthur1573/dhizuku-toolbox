@@ -32,7 +32,7 @@ You need to allow "install unknown apps". Every build is signed with the same ke
 
 ## System requirements
 
-The toolbox itself requires **Android 9.0 (API 28) or newer** — that floor comes from the bundled Telemetry Cleaner 1.7. Each component has its own minimum:
+The toolbox itself requires **Android 9.0 (API 28) or newer**. Each component has its own minimum, and the most demanding one needs Android 10:
 
 | Item | Minimum | Notes |
 |---|---|---|
@@ -40,7 +40,7 @@ The toolbox itself requires **Android 9.0 (API 28) or newer** — that floor com
 | Shizuku 13.6.0 | Android 7.0 (API 24) | Installs fine, but wireless-debugging pairing needs Android 11+; older versions must be activated over `adb` from a PC |
 | Dhizuku 2.13.1 | Android 6.0 (API 23) | — |
 | X Labs (幻实验室) 5.0 | **Android 10.0** (API 29) | On Android 9 this one fails with `INSTALL_FAILED_OLDER_SDK`; the others are unaffected |
-| Telemetry Cleaner 1.7 | **Android 9.0** (API 28) | 1.6 supported Android 8.0; the upgrade raised the floor |
+| Telemetry Cleaner 1.7 | **Android 9.0** (API 28) | 1.6 needed Android 10; 1.7 actually lowered it to Android 9 |
 
 Check your device: Settings → About phone → Android version, or `adb shell getprop ro.build.version.sdk` (28 = 9.0, 29 = 10, 30 = 11).
 

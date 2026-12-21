@@ -19,13 +19,16 @@ import java.io.OutputStream;
  *
  * <p>失败退路有两条，顺序固定：会话被拒 → 立刻切系统安装器；25 秒没等到确认界面 →
  * 同样切系统安装器（同一个包，ApkProvider 提供 content:// 地址）。
- * 组件清单由宿主传入，本类只管推进，不判断「已装什么」。
+ * 组件清单由宿主传入，本类只管推进；「装了没、要不要升级」由宿主判断。
  */
 final class Installer {
 
-    /** 宿主只需要回答两件事：某个包装了没、刷新一下四行状态。 */
+    /** 宿主需要回答三件事：某个包装了没、内置包里是不是更新、刷新四行状态。 */
     interface Host {
         boolean isInstalled(String pkg);
+
+        /** 已装版本低于内置包的 versionCode（需要覆盖升级）。未安装返回 false。 */
+        boolean needsUpgrade(int index);
 
         void refreshInstalled();
     }
@@ -78,20 +81,20 @@ final class Installer {
         }
         int next = -1;
         for (int i = 0; i < apps.length; i++) {
-            if (!host.isInstalled(apps[i][1])) {
+            if (!host.isInstalled(apps[i][1]) || host.needsUpgrade(i)) {
                 next = i;
                 break;
             }
         }
         if (next == -1) {
-            installHint.setText(Text.T("四个组件都已安装，可以点下面的「一键激活」。", "All four components are installed; you can activate below."));
+            installHint.setText(Text.T("四个组件都已是最新，可以点下面的「一键激活」。", "All four components are up to date; you can activate below."));
             return;
         }
         installAt(next);
     }
 
     void installAt(final int index) {
-        if (host.isInstalled(apps[index][1])) {
+        if (host.isInstalled(apps[index][1]) && !host.needsUpgrade(index)) {
             advanceFrom(index);
             return;
         }
@@ -199,7 +202,8 @@ final class Installer {
         handler.postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (host.isInstalled(apps[index][1])) {
+                // 升级场景下「已装旧版」也为真，必须等版本号真的变新才算装完
+                if (host.isInstalled(apps[index][1]) && !host.needsUpgrade(index)) {
                     host.refreshInstalled();
                     busy = false;
                     installButton.setEnabled(true);
@@ -230,7 +234,7 @@ final class Installer {
 
     private void advanceFrom(int index) {
         for (int i = index + 1; i < apps.length; i++) {
-            if (!host.isInstalled(apps[i][1])) {
+            if (!host.isInstalled(apps[i][1]) || host.needsUpgrade(i)) {
                 final int next = i;
                 handler.postDelayed(new Runnable() {
                     @Override
@@ -244,7 +248,7 @@ final class Installer {
         host.refreshInstalled();
         installButton.setEnabled(true);
         installButton.setText(Text.T("一键安装全部", "Install all"));
-        installHint.setText(Text.T("四个组件都已安装，可以点下面的「一键激活」。", "All four components are installed; you can activate below."));
+        installHint.setText(Text.T("四个组件都已是最新，可以点下面的「一键激活」。", "All four components are up to date; you can activate below."));
     }
 
     /**
@@ -266,7 +270,7 @@ final class Installer {
         }
         // 会话被拒时不要停在“安装中”，直接切备用通道
         int idx = currentIndex;
-        if (idx >= 0 && !host.isInstalled(apps[idx][1])) {
+        if (idx >= 0 && (!host.isInstalled(apps[idx][1]) || host.needsUpgrade(idx))) {
             statusViews[idx].setText(statusText(status));
             statusViews[idx].setTextColor(Color.parseColor("#F2B33D"));
             installHint.setText(Text.T("会话返回结果码 ", "Install session returned code ") + status + "（"

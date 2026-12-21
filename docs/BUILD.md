@@ -69,6 +69,7 @@ done
 | 触发 | push 到 `3.9`（改 README / docs 不触发）、手动 Run workflow |
 | Release 名 / tag | 分支名 `3.9` → tag `v3.9`、标题 `Dhizuku 工具箱 3.9` |
 | 发版方式 | tag 已存在就 `gh release upload --clobber` 覆盖资产，不存在则 `gh release create` |
+| versionCode | **CI 自动递增**：读同 tag 上一个包的 versionCode，取 `max(manifest, 上一版+1)` 改写进 `AndroidManifest.xml` 再构建；分支名与版本名固定不变也能区分每次发布 |
 | 并发 | 同一 ref 连续推送取消上一轮，只留最新 |
 
 仓库需配置两个 Secret：
@@ -83,7 +84,7 @@ done
 1. 包名必须还是 `com.toolbox.dhizuku`；
 2. `apksigner --print-certs` 的证书 SHA-256 必须等于 `178ea311…4879cc`；
 3. `v3` 签名方案必须为 `true`；`minSdk < 28` 时还要求 `v2`（`minSdk ≥ 28` 时 apksigner 只出 v3，v3 自 Android 9 起支持，属正常结果）；
-4. `versionCode` 不能小于同名 Release 里的包；相等只算警告（包会覆盖，但应用内「检查更新」不会提示这次发版）。
+4. `versionCode` 不能小于同名 Release 里的包。自动递增之后这条恒成立，留着当保险：万一前一步没读到旧包，会在这里拦住。
 
 发完 Release 还要更新 Pages / R2 的 `latest.json`（yournote 仓库的 `r2-put.yml`、`pages-deploy.yml`），以及 README 的下载链接与版本号。SHA-256 只出现在 Release 说明和 `latest.json` 里，README 不写死——构建不可复现，写进文档每次都得改。
 

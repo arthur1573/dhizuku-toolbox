@@ -78,6 +78,14 @@ final class UpdateManager {
     }
 
     /** 只比数字段，3.10 大于 3.9。 */
+    static int installedVersionCode(Activity act) {
+        try {
+            return (int) act.getPackageManager().getPackageInfo(act.getPackageName(), 0).getLongVersionCode();
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
     static int cmpVersion(String a, String b) {
         int[] x = versionNums(a);
         int[] y = versionNums(b);
@@ -134,12 +142,26 @@ final class UpdateManager {
                         final String tag = rel[0];
                         final String url = rel[1];
                         String latest = tag.startsWith("v") ? tag.substring(1) : tag;
-                        if (cmpVersion(latest, versionName(act)) <= 0) {
-                            view.setText(Text.T("已是最新版本 v", "Already up to date, v") + versionName(act) + Text.T("。", "."));
+                        int latestVc = 0;
+                        if (rel.length > 4 && rel[4] != null && rel[4].length() > 0) {
+                            try {
+                                latestVc = Integer.parseInt(rel[4].trim());
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                        // 分支线固定为 3.9、只有 versionCode 递增，所以先比 versionCode，拿不到再退回到版本名比较
+                        boolean newer = latestVc > 0
+                                ? latestVc > installedVersionCode(act)
+                                : cmpVersion(latest, versionName(act)) > 0;
+                        if (!newer) {
+                            view.setText(Text.T("已是最新版本 v", "Already up to date, v") + versionName(act)
+                                    + "（versionCode " + installedVersionCode(act) + "）。");
                             return;
                         }
                         host.confirm(Text.T("发现新版本 ", "New version ") + tag,
-                                Text.T("当前 v", "Current v") + versionName(act) + Text.T("，最新 ", ", latest ") + tag + Text.T("（", " (") + rel[2] + Text.T("）。\n\n", ").\n\n")
+                                Text.T("当前 v", "Current v") + versionName(act) + "（versionCode " + installedVersionCode(act) + "）"
+                                        + Text.T("，最新 ", ", latest ") + tag
+                                        + (latestVc > 0 ? "（versionCode " + latestVc + "，" : "（") + rel[2] + Text.T("）。\n\n", ").\n\n")
                                         + Text.T("下载后在本应用内直接覆盖安装，不用去网页重新下载；设备所有者与应用数据都不受影响。", "It downloads and installs over this build inside the app; no trip back to the website, and device owner plus app data stay intact."),
                                 new Runnable() {
                                     @Override
@@ -153,7 +175,7 @@ final class UpdateManager {
         }).start();
     }
 
-    /** 返回 {tag, 下载直链, 体积文本, sha256}，失败返回 null。 */
+    /** 返回 {tag, 下载直链, 体积文本, sha256, versionCode}，失败返回 null。 */
     private String[] fetchLatest() {
         String[] viaMirror = fetchFromMirror();
         if (viaMirror != null) return viaMirror;
@@ -191,7 +213,7 @@ final class UpdateManager {
                 }
             }
             if (url == null) url = assetUrl(tag);
-            return new String[]{tag, url, size > 0 ? (size / 1048576) + " MB" : Text.T("未知大小", "Unknown size"), ""};
+            return new String[]{tag, url, size > 0 ? (size / 1048576) + " MB" : Text.T("未知大小", "Unknown size"), "", ""};
         } catch (Throwable t) {
             return null;
         } finally {
@@ -199,7 +221,7 @@ final class UpdateManager {
         }
     }
 
-    /** 从镜像清单拿版本，成功返回 {tag, apk 地址, 体积文本, sha256}。 */
+    /** 从镜像清单拿版本，成功返回 {tag, apk 地址, 体积文本, sha256, versionCode}。 */
     private String[] fetchFromMirror() {
         for (String manifest : MIRROR_MANIFESTS) {
             HttpURLConnection c = null;
@@ -217,7 +239,8 @@ final class UpdateManager {
                 String tag = ver.startsWith("v") ? ver : "v" + ver;
                 long size = o.optLong("size", 0);
                 String sha = o.optString("sha256", "").trim();
-                return new String[]{tag, url, size > 0 ? (size / 1048576) + " MB" : Text.T("未知大小", "Unknown size"), sha};
+                String vc = o.has("versionCode") ? String.valueOf(o.optInt("versionCode", 0)) : "";
+                return new String[]{tag, url, size > 0 ? (size / 1048576) + " MB" : Text.T("未知大小", "Unknown size"), sha, vc};
             } catch (Throwable ignored) {
             } finally {
                 if (c != null) c.disconnect();

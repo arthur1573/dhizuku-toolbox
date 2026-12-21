@@ -70,6 +70,37 @@ jobs:
           echo "versionName=$VN" >> "$GITHUB_OUTPUT"
           echo "分支 $VERSION → tag v$VERSION，manifest versionCode=$VC versionName=$VN"
 
+      # 分支名固定（3.9）、版本名不改，靠 versionCode 单调递增来区分每次发布
+      - name: Bump versionCode
+        id: vc
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          MANIFEST_VC: ${{ steps.meta.outputs.versionCode }}
+        run: |
+          set -euo pipefail
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -1)
+          PREV=0
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            PREV_URL=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+              -q '.assets[] | select(.name | endswith(".apk")) | .url' | head -1)
+            if [ -n "$PREV_URL" ]; then
+              curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/octet-stream" \
+                "$PREV_URL" -o "$RUNNER_TEMP/prev.apk"
+              PREV=$("$BT/aapt2" dump badging "$RUNNER_TEMP/prev.apk" | grep -oP "versionCode='\K[0-9]+" | head -1)
+              PREV=${PREV:-0}
+            fi
+          fi
+          if [ "$PREV" -ge "$MANIFEST_VC" ]; then
+            VC=$((PREV + 1))
+          else
+            VC=$MANIFEST_VC
+          fi
+          echo "manifest=$MANIFEST_VC 上一版=$PREV → 本次=$VC"
+          sed -i "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$VC\"/" app/AndroidManifest.xml
+          grep -o 'android:versionCode="[0-9]*"' app/AndroidManifest.xml
+          echo "versionCode=$VC" >> "$GITHUB_OUTPUT"
+
       - name: Restore keystore
         env:
           KS_B64: ${{ secrets.KS_B64 }}
@@ -96,7 +127,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.meta.outputs.tag }}
-          VC: ${{ steps.meta.outputs.versionCode }}
+          VC: ${{ steps.vc.outputs.versionCode }}
         run: |
           set -euo pipefail
           APK="$RUNNER_TEMP/DhizukuToolbox-$TAG.apk"
@@ -147,7 +178,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.meta.outputs.tag }}
-          VC: ${{ steps.meta.outputs.versionCode }}
+          VC: ${{ steps.vc.outputs.versionCode }}
         run: |
           set -euo pipefail
           APK="$RUNNER_TEMP/DhizukuToolbox-$TAG.apk"
@@ -183,7 +214,7 @@ jobs:
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           TAG: ${{ steps.meta.outputs.tag }}
-          VC: ${{ steps.meta.outputs.versionCode }}
+          VC: ${{ steps.vc.outputs.versionCode }}
         run: |
           set -euo pipefail
           VERSION="${TAG#v}"
