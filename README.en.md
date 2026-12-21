@@ -12,7 +12,7 @@ One installer that bundles four tools — **Shizuku / Dhizuku / X Labs (幻实�
   <img src="docs/images/ui-3.png" width="248">
 </p>
 
-<p align="center"><sub>UI mockups (redrawn to the v3.6 layout): install / activation &amp; cleanup / telemetry &amp; deactivation</sub></p>
+<p align="center"><sub>UI mockups (redrawn to the v3.7 layout): install / activation &amp; cleanup / telemetry &amp; deactivation</sub></p>
 
 ## Download
 
@@ -22,11 +22,11 @@ Three mirrors serve the exact same file with the same hash. Use whichever one re
 
 | Mirror | URL |
 |---|---|
-| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.6.apk |
-| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.6.apk |
-| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.5/DhizukuToolbox-v3.6.apk |
+| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.7.apk |
+| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.7.apk |
+| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.7/DhizukuToolbox-v3.7.apk |
 
-SHA-256 `28c6c3b966aa98a6aeab29a8580ee12ababacdca29f07d778c4487b8060ade5a` (11 MB)
+SHA-256 `5305c5dc9a3e2d5fb7adc9a91daa713fa30216924cc2b394554a573c0d15da60` (11 MB)
 
 You need to allow "install unknown apps". Every build is signed with the same key, so new versions install over the old one — no uninstall step. Once installed, **Check for updates** inside the app reads `https://dhizuku-toolbox.pages.dev/latest.json` (falling back to the same manifest on R2), compares versions, downloads and verifies SHA-256 — GitHub is not required.
 
@@ -91,4 +91,4 @@ The toolbox chains the steps before and after pairing. What is left for a human 
 
 ---
 
-MIT © arthur1573　·　Build from source: [docs/BUILD.md](docs/BUILD.md)　·　Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　Current v3.6 (versionCode 27)
+MIT © arthur1573　·　Build from source: [docs/BUILD.md](docs/BUILD.md)　·　Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　Current v3.7 (versionCode 28)

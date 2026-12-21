@@ -88,6 +88,7 @@ public class MainActivity extends Activity {
     private Button cleanButton;
     private Button restoreButton;
     private TextView installHint;
+    private TextView compView;
     private TextView stateView;
     private TextView telemetryView;
     private EditText customInput;
@@ -138,6 +139,13 @@ public class MainActivity extends Activity {
                         confirmRun(title, message, onOk);
                     }
                 });
+        ComponentCheck.check(this, handler, new ComponentCheck.Callback() {
+            @Override
+            public void onResult(String line) {
+                compView.setText(line);
+                compView.setVisibility(line.length() > 0 ? View.VISIBLE : View.GONE);
+            }
+        });
         InstallReceiver.listener = new InstallReceiver.Listener() {
             @Override
             public void onInstallStatus(final int status) {
@@ -266,6 +274,13 @@ public class MainActivity extends Activity {
         installHint.setPadding(0, dp(10), 0, 0);
         installHint.setText(T("首次安装需允许本应用安装未知应用。","First install needs permission to install unknown apps for this app."));
         root.addView(installHint);
+
+        compView = new TextView(this);
+        compView.setTextColor(Color.parseColor("#F2B33D"));
+        compView.setTextSize(12);
+        compView.setPadding(0, dp(8), 0, 0);
+        compView.setVisibility(View.GONE);
+        root.addView(compView);
 
         Button refreshButton = buildButton(T("刷新安装状态","Refresh install state"), false);
         refreshButton.setOnClickListener(new View.OnClickListener() {

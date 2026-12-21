@@ -12,7 +12,7 @@
   <img src="docs/images/ui-3.png" width="248">
 </p>
 
-<p align="center"><sub>界面示意（按 v3.6 布局绘制）：安装区 / 激活与清障 / 遥测清理与停用</sub></p>
+<p align="center"><sub>界面示意（按 v3.7 布局绘制）：安装区 / 激活与清障 / 遥测清理与停用</sub></p>
 
 ## 下载
 
@@ -22,11 +22,11 @@
 
 | 线路 | 地址 |
 |---|---|
-| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.6.apk |
-| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.6.apk |
-| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.5/DhizukuToolbox-v3.6.apk |
+| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.7.apk |
+| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.7.apk |
+| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.7/DhizukuToolbox-v3.7.apk |
 
-SHA-256 `28c6c3b966aa98a6aeab29a8580ee12ababacdca29f07d778c4487b8060ade5a`（11 MB）
+SHA-256 `5305c5dc9a3e2d5fb7adc9a91daa713fa30216924cc2b394554a573c0d15da60`（11 MB）
 
 需允许「安装未知应用」；同签名升级，可直接覆盖旧版，不必卸载。装好后也能在应用内点「检查更新」自行升级：它先读 `https://dhizuku-toolbox.pages.dev/latest.json`（读不到再读 R2 的同名清单），比版本、下包、校验 SHA-256，全程不依赖 GitHub。
 
@@ -73,6 +73,8 @@ SHA-256 `28c6c3b966aa98a6aeab29a8580ee12ababacdca29f07d778c4487b8060ade5a`（11 
 | Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/Dhizuku_v2.13.1.apk) |
 | X Labs 幻实验室 | 5.0 | 酷安发布，无公开仓库 | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/%E5%B9%BB%E5%AE%9E%E9%AA%8C%E5%AE%A4_5.0.apk) |
 | 遥测组件清理 | 1.6 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/TelemetryCleaner-v1.6.apk) |
+
+工具箱首页会顺带查一下 Shizuku、Dhizuku、遥测组件清理这三个上游仓库的最新版本（`releases/latest`，6 小时最多一次），内置版本落后时在这一行直接提示「组件有新版本：1.6 → 1.7」。X Labs 幻实验室没有公开仓库，不参与检查。
 
 组件均为上游原版未修改，版权归各自作者。第二个包名 `com.itos.shellbox`，APK label 是 `X Labs`，本文档统一写作 X Labs 幻实验室。许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 

@@ -1,5 +1,10 @@
 # Dhizuku 工具箱 v3.2 交付说明
 
+## v3.7（versionCode 28）
+
+- **组件版本检查**：首页安装区会读 Shizuku（RikkaApps/Shizuku）、Dhizuku（iamr0s/Dhizuku）、遥测组件清理（eynnzerr/TelemetryCleaner）三个上游仓库的 `releases/latest`，与 assets 里内置的版本比大小；任一落后就显示一行「组件有新版本：遥测组件清理 1.6 → 1.7」，全是最新则不占位。先读跳转地址、失败再打 API，6 小时最多查一轮，结果写进偏好；没网时沿用上次结论。X Labs 幻实验室无公开仓库，不检查。
+- **代码拆分**：`MainActivity` 2485 行 → 1828 行。抽出 `Text`（双语表）、`ShellRunner`（Shizuku 执行命令）、`UpdateManager`（查版本/下载/覆盖安装）、`Installer`（四组件会话安装与轮询），`MainActivity` 只留界面与接线。
+
 ## v3.6（versionCode 27）
 
 - **中英双语界面**：右上角 `EN` / `中文` 一键切换，选择写入偏好，重启后保持；系统语言非中文时默认英文。全部界面文案、日志、对话框、Toast 都做了英文版。
