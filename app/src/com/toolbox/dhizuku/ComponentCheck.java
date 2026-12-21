@@ -27,7 +27,9 @@ final class ComponentCheck {
     private static final long TTL = 6L * 3600L * 1000L;
 
     private static final String KEY_AT = "comp_check_at";
-    private static final String KEY_LINE = "comp_check_line";
+    /** 缓存的是「组件名<tab>内置版本<tab>上游版本」这种中间数据，不是成句文案 ——
+     *  切换语言时要用当时的语言重新拼一次。 */
+    private static final String KEY_ITEMS = "comp_check_items";
 
     /** {显示名, 内置版本, 上游仓库}；显示名走 Text.N，英文界面自动换名。 */
     private static final String[][] REMOTE = {
@@ -41,16 +43,16 @@ final class ComponentCheck {
 
     static void check(final Activity act, final Handler handler, final Callback cb) {
         final SharedPreferences sp = act.getSharedPreferences("prefs", Activity.MODE_PRIVATE);
-        final String cached = sp.getString(KEY_LINE, "");
+        final String cachedItems = sp.getString(KEY_ITEMS, "");
         final long at = sp.getLong(KEY_AT, 0L);
         if (System.currentTimeMillis() - at < TTL) {
-            cb.onResult(cached);
+            cb.onResult(compose(cachedItems));
             return;
         }
         new Thread(new Runnable() {
             @Override
             public void run() {
-                StringBuilder sb = new StringBuilder();
+                StringBuilder items = new StringBuilder();
                 int ok = 0;
                 for (String[] c : REMOTE) {
                     String tag = latestTag(c[2]);
@@ -59,24 +61,16 @@ final class ComponentCheck {
                     }
                     ok++;
                     if (UpdateManager.cmpVersion(tag, c[1]) > 0) {
-                        if (sb.length() > 0) sb.append(Text.T("、", ", "));
-                        sb.append(Text.N(c[0])).append(' ').append(c[1]).append(" → ").append(tag);
+                        if (items.length() > 0) items.append('\n');
+                        items.append(c[0]).append('\t').append(c[1]).append('\t').append(tag);
                     }
                 }
-                String line;
-                if (ok == 0) {
-                    // 一条都没问到（没网 / 被限流），沿用上次结论，别把提示清掉
-                    line = cached;
-                } else if (sb.length() == 0) {
-                    line = "";
-                } else {
-                    line = Text.T("组件有新版本：", "Component updates: ") + sb
-                            + Text.T("（上游已发布，可到各自项目页下载新版）", " (newer builds published upstream; get them from their project pages)");
-                }
+                // 一条都没问到（没网 / 被限流）时沿用上次结论，别把提示清掉
+                final String finalItems = ok == 0 ? cachedItems : items.toString();
                 if (ok > 0) {
-                    sp.edit().putLong(KEY_AT, System.currentTimeMillis()).putString(KEY_LINE, line).apply();
+                    sp.edit().putLong(KEY_AT, System.currentTimeMillis()).putString(KEY_ITEMS, finalItems).apply();
                 }
-                final String result = line;
+                final String result = compose(finalItems);
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
@@ -85,6 +79,21 @@ final class ComponentCheck {
                 });
             }
         }).start();
+    }
+
+    /** 把中间数据拼成当前语言的一句话；没有条目返回空串。 */
+    private static String compose(String items) {
+        if (items == null || items.length() == 0) return "";
+        StringBuilder sb = new StringBuilder();
+        for (String row : items.split("\n")) {
+            String[] p = row.split("\t");
+            if (p.length < 3) continue;
+            if (sb.length() > 0) sb.append(Text.T("、", ", "));
+            sb.append(Text.N(p[0])).append(' ').append(p[1]).append(" → ").append(p[2]);
+        }
+        if (sb.length() == 0) return "";
+        return Text.T("组件有新版本：", "Component updates: ") + sb
+                + Text.T("（上游已发布，可到各自项目页下载新版）", " (newer builds published upstream; get them from their project pages)");
     }
 
     /** 取上游最新 release 的版本号（去掉 v 前缀），失败返回 null。 */
