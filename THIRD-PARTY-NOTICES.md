@@ -8,8 +8,8 @@
 |---|---|---|---|---|
 | Shizuku | 13.6.0 | https://github.com/RikkaApps/Shizuku | Apache-2.0 | [Shizuku-Apache-2.0.txt](licenses/Shizuku-Apache-2.0.txt) |
 | Dhizuku | 2.13.1 | https://github.com/iamr0s/Dhizuku | GPL-3.0 | [GPL-3.0.txt](licenses/GPL-3.0.txt) |
-| TelemetryCleaner | 1.6 | https://github.com/Eynnzerr/TelemetryCleaner | MIT | [TelemetryCleaner-MIT.txt](licenses/TelemetryCleaner-MIT.txt) |
-| X Labs 幻实验室 | 5.0 | 无公开仓库，作者在酷安发布 | 未公开声明 | — |
+| TelemetryCleaner | 1.7 | https://github.com/Eynnzerr/TelemetryCleaner | MIT | [TelemetryCleaner-MIT.txt](licenses/TelemetryCleaner-MIT.txt) |
+| X Labs 幻实验室 | 5.0 | 无公开仓库；作者 ItosEO，官方下载 https://down.itostar.com.cn/itos%E5%BC%80%E5%8F%91%E7%9A%84app/%E5%B9%BB%C2%B7%E5%AE%9E%E9%AA%8C%E5%AE%A4 | 未公开声明 | — |
 
 ## 各许可证对本仓库的要求
 

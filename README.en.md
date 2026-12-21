@@ -27,9 +27,9 @@ New versions install over the old one — no uninstall needed (same package name
 
 | Mirror | URL |
 |---|---|
-| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.9.apk |
-| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.9.apk |
-| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.9/DhizukuToolbox-v3.9.apk |
+| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v4.0.apk |
+| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-4.0.apk |
+| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v4.0/DhizukuToolbox-v4.0.apk |
 
 The app can also check for updates by itself.
 
@@ -90,7 +90,7 @@ All four are packed into the APK, unmodified. Copyright belongs to their authors
 |---|---|---|
 | Shizuku | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) |
 | Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) |
-| X Labs | 5.0 | Coolapk release, no public repo |
+| X Labs | 5.0 | [Official download](https://down.itostar.com.cn/itos%E5%BC%80%E5%8F%91%E7%9A%84app/%E5%B9%BB%C2%B7%E5%AE%9E%E9%AA%8C%E5%AE%A4) by ItosEO, no public repo |
 | Telemetry Cleaner | 1.7 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) |
 
 ---

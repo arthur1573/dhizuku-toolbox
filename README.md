@@ -27,9 +27,9 @@
 
 | 线路 | 地址 |
 |---|---|
-| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.9.apk |
-| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.9.apk |
-| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.9/DhizukuToolbox-v3.9.apk |
+| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v4.0.apk |
+| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-4.0.apk |
+| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v4.0/DhizukuToolbox-v4.0.apk |
 
 应用内也有「检查更新」，以后不用回来找网页。
 
@@ -93,7 +93,7 @@ Android 9 的机器上，幻实验室那一行会装失败并提示版本过低�
 |---|---|---|
 | Shizuku | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) |
 | Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) |
-| X Labs 幻实验室 | 5.0 | 酷安发布，无公开仓库 |
+| X Labs 幻实验室 | 5.0 | [官方下载页](https://down.itostar.com.cn/itos%E5%BC%80%E5%8F%91%E7%9A%84app/%E5%B9%BB%C2%B7%E5%AE%9E%E9%AA%8C%E5%AE%A4)（作者 ItosEO，无公开仓库） |
 | 遥测组件清理 | 1.7 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) |
 
 ---

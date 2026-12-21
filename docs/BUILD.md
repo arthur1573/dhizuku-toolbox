@@ -66,8 +66,8 @@ done
 
 | 项 | 规则 |
 |---|---|
-| 触发 | push 到 `3.9`（改 README / docs 不触发）、手动 Run workflow |
-| Release 名 / tag | 分支名 `3.9` → tag `v3.9`、标题 `Dhizuku 工具箱 3.9` |
+| 触发 | push 到 `4.0`（改 README / docs 不触发）、手动 Run workflow |
+| Release 名 / tag | 分支名 `4.0` → tag `v4.0`、标题 `Dhizuku 工具箱 4.0` |
 | 发版方式 | tag 已存在就 `gh release upload --clobber` 覆盖资产，不存在则 `gh release create` |
 | versionCode | **CI 自动递增**：读同 tag 上一个包的 versionCode，取 `max(manifest, 上一版+1)` 改写进 `AndroidManifest.xml` 再构建；分支名与版本名固定不变也能区分每次发布 |
 | 并发 | 同一 ref 连续推送取消上一轮，只留最新 |
@@ -104,7 +104,7 @@ GitHub 个人账号**没有**「用户级 Actions Secrets」（只有 Codespaces
 
 ## 分支约定
 
-- 默认分支即主线（现在是 `3.9`），版本号与分支名对齐：分支 `3.9` 对应 `versionName 3.9`。
+- 默认分支即主线（现在是 `4.0`），版本号与分支名对齐：分支 `4.0` 对应 `versionName 4.0`。
 - 分支只在你明确要求时才建：分支名取下一个版本号（`versionName` / `versionCode` 各 +1），建完设为默认分支，并把 `build.yml` 里的 `branches` 列表换成新分支。
 - 发版后同步 Pages / R2 清单与 README 的下载链接、版本号（哈希不上 README）。
 

@@ -129,6 +129,16 @@ final class UpdateManager {
             @Override
             public void run() {
                 final String[] rel = fetchLatest();
+                // 版本号相同不等于同一个包：同一 tag 反复重建时 versionCode 未必跳得够快，
+                // 所以顺手算一下自己这份 APK 的哈希，跟清单一比就能判断线上到底换没换文件
+                String ownSha = "";
+                if (rel != null) {
+                    try {
+                        ownSha = sha256Of(new File(act.getApplicationInfo().sourceDir));
+                    } catch (Throwable ignored) {
+                    }
+                }
+                final String selfSha = ownSha;
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
@@ -149,16 +159,21 @@ final class UpdateManager {
                             } catch (Throwable ignored) {
                             }
                         }
+                        String latestSha = rel.length > 3 && rel[3] != null ? rel[3].trim() : "";
                         // 分支线固定为 3.9、只有 versionCode 递增，所以先比 versionCode，拿不到再退回到版本名比较
                         boolean newer = latestVc > 0
                                 ? latestVc > installedVersionCode(act)
                                 : cmpVersion(latest, versionName(act)) > 0;
-                        if (!newer) {
+                        // 版本号一样但线上文件不是手机上这一份（重建包），同样提示可覆盖安装
+                        boolean rebuilt = !newer && latestSha.length() == 64 && selfSha.length() == 64
+                                && !latestSha.equalsIgnoreCase(selfSha);
+                        if (!newer && !rebuilt) {
                             view.setText(Text.T("已是最新版本 v", "Already up to date, v") + versionName(act)
-                                    + "（versionCode " + installedVersionCode(act) + "）。");
+                                    + "（versionCode " + installedVersionCode(act)
+                                    + Text.T("，与线上包一致", ", identical to the online build") + "）。");
                             return;
                         }
-                        host.confirm(Text.T("发现新版本 ", "New version ") + tag,
+                        host.confirm(Text.T(rebuilt ? "发现同一版本的新构建 " : "发现新版本 ", "New version ") + tag,
                                 Text.T("当前 v", "Current v") + versionName(act) + "（versionCode " + installedVersionCode(act) + "）"
                                         + Text.T("，最新 ", ", latest ") + tag
                                         + (latestVc > 0 ? "（versionCode " + latestVc + "，" : "（") + rel[2] + Text.T("）。\n\n", ").\n\n")

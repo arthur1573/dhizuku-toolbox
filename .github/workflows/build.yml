@@ -2,8 +2,8 @@ name: Android CI
 
 on:
   push:
-    # 只盯当前主线分支，分支名即版本名（3.9 → tag v3.9）
-    branches: [ '3.9' ]
+    # 只盯当前主线分支，分支名即版本名（4.0 → tag v4.0）
+    branches: [ '4.0' ]
     paths-ignore:
       - 'README.md'
       - 'README.en.md'
@@ -70,7 +70,7 @@ jobs:
           echo "versionName=$VN" >> "$GITHUB_OUTPUT"
           echo "分支 $VERSION → tag v$VERSION，manifest versionCode=$VC versionName=$VN"
 
-      # 分支名固定（3.9）、版本名不改，靠 versionCode 单调递增来区分每次发布
+      # 分支名固定（4.0）、版本名不改，靠 versionCode 单调递增来区分每次发布
       - name: Bump versionCode
         id: vc
         env:
