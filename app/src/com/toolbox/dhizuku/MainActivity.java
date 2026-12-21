@@ -3,15 +3,6 @@ package com.toolbox.dhizuku;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
-import android.content.pm.PackageInstaller;
-
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -30,10 +21,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -43,55 +30,13 @@ import java.util.regex.Pattern;
 
 public class MainActivity extends Activity {
 
-    // ===== 双语：EN=false 中文，EN=true English。改语言后 recreate() 重建界面 =====
-    private static boolean EN = false;
-    private static final String PREF_LANG = "en";
-
-    /** 取当前语言的文案：T("中文","English")。 */
+    /** 双语文案放在 Text 里，这里保留同名快捷方法，免得 200 多处调用都改一遍。 */
     private static String T(String zh, String en) {
-        return EN ? en : zh;
+        return Text.T(zh, en);
     }
 
-    /** 静态表里的中文名字按语言查表，避免静态初始化时就固定语言。 */
-    private static final java.util.HashMap<String, String> EN_NAMES = new java.util.HashMap<>();
-
-    static {
-        EN_NAMES.put("权限桥，无线调试启动", "Permission bridge, started over wireless debugging");
-        EN_NAMES.put("设备所有者共享工具", "Shares device-owner privileges");
-        EN_NAMES.put("X Labs 幻实验室", "X Labs");
-        EN_NAMES.put("执行 shell 命令", "Runs shell commands");
-        EN_NAMES.put("遥测组件清理", "Telemetry Cleaner");
-        EN_NAMES.put("清理预装遥测组件", "Removes preinstalled telemetry");
-        EN_NAMES.put("vivo 设备注册（遥测上报）", "vivo device registration (telemetry)");
-        EN_NAMES.put("vivo 行为分析", "vivo behavior analytics");
-        EN_NAMES.put("厂商设备注册（通用）", "Vendor device registration (generic)");
-        EN_NAMES.put("厂商遥测（通用）", "Vendor telemetry (generic)");
-        EN_NAMES.put("预装推广组件", "Preinstalled promo component");
-        EN_NAMES.put("小米统计", "Xiaomi analytics");
-        EN_NAMES.put("小米 MiSight 采集", "Xiaomi MiSight collection");
-        EN_NAMES.put("小米 OneTrack", "Xiaomi OneTrack");
-        EN_NAMES.put("小米设备注册", "Xiaomi device registration");
-        EN_NAMES.put("小米账号注册服务", "Xiaomi account registration");
-        EN_NAMES.put("华为设备注册", "Huawei device registration");
-        EN_NAMES.put("华为 UE 信息检查", "Huawei UE info check");
-        EN_NAMES.put("华为自动注册短信", "Huawei auto-registration SMS");
-        EN_NAMES.put("荣耀设备注册", "Honor device registration");
-        EN_NAMES.put("荣耀 UE 信息检查", "Honor UE info check");
-        EN_NAMES.put("荣耀自动注册短信", "Honor auto-registration SMS");
-        EN_NAMES.put("OPPO/一加设备注册", "OPPO/OnePlus device registration");
-        EN_NAMES.put("OPPO 自动注册", "OPPO auto registration");
-        EN_NAMES.put("OPPO 日志采集", "OPPO log collection");
-        EN_NAMES.put("魅族设备注册", "Meizu device registration");
-        EN_NAMES.put("努比亚设备注册", "Nubia device registration");
-    }
-
-    /** 静态表里的中文名按语言取，未收录的原样返回。 */
     private static String N(String zh) {
-        if (!EN) {
-            return zh;
-        }
-        String en = EN_NAMES.get(zh);
-        return en != null ? en : zh;
+        return Text.N(zh);
     }
 
     private static final String[][] APPS = {
@@ -148,33 +93,21 @@ public class MainActivity extends Activity {
     private EditText customInput;
     private TextView logView;
 
-    private volatile boolean busyInstall = false;
     private volatile boolean busyActivate = false;
     private volatile boolean busyClean = false;
-    private volatile boolean fallbackTried = false;
     private TextView dhizukuView;
     private Button dhizukuOpenButton;
     private TextView shizukuView;
     private Button shizukuButton;
     private Button debugButton;
     private Button devButton;
-    private int currentIndex = -1;
 
-    /** 自更新：仓库地址、当前查询/下载状态 */
-    private static final String UPDATE_REPO = "arthur1573/dhizuku-toolbox";
-
-    /**
-     * 更新清单的镜像地址（国内直连，不必先连 GitHub）。清单格式：
-     * {"version":"3.5","url":"...apk","size":11429143,"sha256":"..."}
-     */
-    private static final String[] MIRROR_MANIFESTS = {
-            "https://dhizuku-toolbox.pages.dev/latest.json",
-            "https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-latest.json"
-    };
     private Button updateButton;
     private TextView updateView;
-    private volatile boolean checkingUpdate = false;
-    private volatile boolean updatingSelf = false;
+
+    /** 组件安装、应用内更新：逻辑都在各自类里，这里只负责接线。 */
+    private Installer installer;
+    private UpdateManager update;
 
     private final List<Integer> extraUsers = new ArrayList<>();
     private final Set<String> accountPackages = new LinkedHashSet<>();
@@ -183,60 +116,39 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EN = getSharedPreferences("prefs", MODE_PRIVATE).getBoolean(PREF_LANG,
-                !java.util.Locale.getDefault().getLanguage().startsWith("zh"));
+        Text.setEnglish(getSharedPreferences("prefs", MODE_PRIVATE).getBoolean(Text.PREF_LANG,
+                !java.util.Locale.getDefault().getLanguage().startsWith("zh")));
         buildUi();
+        installer = new Installer(this, handler, APPS, statusViews, installButton, installHint,
+                new Installer.Host() {
+                    @Override
+                    public boolean isInstalled(String pkg) {
+                        return MainActivity.this.isInstalled(pkg);
+                    }
+
+                    @Override
+                    public void refreshInstalled() {
+                        MainActivity.this.refreshInstalled();
+                    }
+                });
+        update = new UpdateManager(this, handler, updateButton, updateView,
+                new UpdateManager.Host() {
+                    @Override
+                    public void confirm(String title, String message, Runnable onOk) {
+                        confirmRun(title, message, onOk);
+                    }
+                });
         InstallReceiver.listener = new InstallReceiver.Listener() {
             @Override
             public void onInstallStatus(final int status) {
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
-                        if (updatingSelf) {
-                            if (status == InstallReceiver.STATUS_NEED_USER_ACTION) {
-                                updateView.setText(T("系统安装界面已拉起，点「安装」即可覆盖当前版本。","The system installer is open; tap Install to update over this version."));
-                                return;
-                            }
-                            if (status == PackageInstaller.STATUS_SUCCESS) {
-                                updateView.setText(T("已更新，重启本应用后生效。","Updated. Restart this app to apply."));
-                                updateButton.setText(T("检查更新","Check for updates"));
-                                updateButton.setEnabled(true);
-                                updatingSelf = false;
-                                return;
-                            }
-                            updatingSelf = false;
-                            updateButton.setText(T("检查更新","Check for updates"));
-                            updateButton.setEnabled(true);
-                            updateView.setText(T("更新未完成：","Update not finished: ") + statusText(status) + T("，可再点一次「检查更新」。",". Tap Check for updates again."));
+                        // 自身更新优先认领，剩下的才是四组件安装
+                        if (update.handleInstallStatus(status)) {
                             return;
                         }
-                        if (status == PackageInstaller.STATUS_SUCCESS) {
-                            return;
-                        }
-                        if (status == InstallReceiver.STATUS_NEED_USER_ACTION) {
-                            int idx0 = currentIndex;
-                            if (idx0 >= 0) {
-                                statusViews[idx0].setText(T("等待确认","Waiting for confirmation"));
-                                statusViews[idx0].setTextColor(Color.parseColor("#F2B33D"));
-                            }
-                            installHint.setText(T("系统安装界面已拉起，点「安装」即可，装完返回本页自动继续。","The system installer is open; tap Install, then come back and it continues."));
-                            return;
-                        }
-                        // 会话被拒时不要停在“安装中”，直接切备用通道
-                        int idx = currentIndex;
-                        if (idx >= 0 && !isInstalled(APPS[idx][1])) {
-                            statusViews[idx].setText(statusText(status));
-                            statusViews[idx].setTextColor(Color.parseColor("#F2B33D"));
-                            installHint.setText(T("会话返回结果码 ","Install session returned code ") + status + "（"
-                                    + statusText(status) + T("），改用系统安装器重试。",", retrying with the system installer."));
-                            busyInstall = false;
-                            fallbackInstall(idx);
-                            return;
-                        }
-                        busyInstall = false;
-                        installButton.setEnabled(true);
-                        installButton.setText(T("一键安装全部","Install all"));
-                        installHint.setText(T("系统返回结果码 ","System returned code ") + status + T("，可再点一次继续。",". Tap again to continue."));
+                        installer.handleInstallStatus(status);
                     }
                 });
             }
@@ -294,7 +206,7 @@ public class MainActivity extends Activity {
 
         // 语言开关：中文界面时显示 EN，英文界面时显示 中文
         Button langButton = new Button(this);
-        langButton.setText(EN ? "中文" : "EN");
+        langButton.setText(Text.isEnglish() ? "中文" : "EN");
         langButton.setTextSize(12);
         langButton.setAllCaps(false);
         langButton.setTextColor(Color.parseColor("#B9BEC7"));
@@ -305,8 +217,9 @@ public class MainActivity extends Activity {
         langButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                EN = !EN;
-                getSharedPreferences("prefs", MODE_PRIVATE).edit().putBoolean(PREF_LANG, EN).apply();
+                boolean next = !Text.isEnglish();
+                Text.setEnglish(next);
+                getSharedPreferences("prefs", MODE_PRIVATE).edit().putBoolean(Text.PREF_LANG, next).apply();
                 recreate();
             }
         });
@@ -488,7 +401,6 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(dhizukuOpenButton);
-
 
         root.addView(buildDivider());
 
@@ -691,366 +603,12 @@ public class MainActivity extends Activity {
 
     // ===== 应用内更新：查 GitHub Release → 下载 → 覆盖安装 =====
 
-    /** 当前应用版本名，取不到返回 "?"。 */
     private String versionName() {
-        try {
-            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (Throwable t) {
-            return "?";
-        }
-    }
-
-    /** 只比数字段，3.10 大于 3.9。 */
-    private static int cmpVersion(String a, String b) {
-        int[] x = versionNums(a);
-        int[] y = versionNums(b);
-        int n = Math.max(x.length, y.length);
-        for (int i = 0; i < n; i++) {
-            int p = i < x.length ? x[i] : 0;
-            int q = i < y.length ? y[i] : 0;
-            if (p != q) return p > q ? 1 : -1;
-        }
-        return 0;
-    }
-
-    private static int[] versionNums(String v) {
-        java.util.List<Integer> out = new java.util.ArrayList<>();
-        if (v != null) {
-            StringBuilder cur = new StringBuilder();
-            for (int i = 0; i < v.length(); i++) {
-                char c = v.charAt(i);
-                if (c >= '0' && c <= '9') {
-                    cur.append(c);
-                } else if (cur.length() > 0) {
-                    out.add(Integer.parseInt(cur.toString()));
-                    cur.setLength(0);
-                }
-            }
-            if (cur.length() > 0) out.add(Integer.parseInt(cur.toString()));
-        }
-        int[] r = new int[out.size()];
-        for (int i = 0; i < r.length; i++) r[i] = out.get(i);
-        return r;
+        return UpdateManager.versionName(this);
     }
 
     private void checkUpdate() {
-        if (checkingUpdate || updatingSelf) return;
-        checkingUpdate = true;
-        updateButton.setEnabled(false);
-        updateButton.setText(T("检查中…","Checking…"));
-        updateView.setText(T("正在查询 GitHub 上的最新版本…","Looking up the latest release…"));
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                final String[] rel = fetchLatest();
-                handler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        checkingUpdate = false;
-                        updateButton.setEnabled(true);
-                        updateButton.setText(T("检查更新","Check for updates"));
-                        if (rel == null) {
-                            updateView.setText(T("检查失败：网络不通或 GitHub 访问不了，可到 Release 页手动下载。","Check failed: no network, or GitHub and the mirrors are unreachable. You can download manually from the release page."));
-                            return;
-                        }
-                        final String tag = rel[0];
-                        final String url = rel[1];
-                        String latest = tag.startsWith("v") ? tag.substring(1) : tag;
-                        if (cmpVersion(latest, versionName()) <= 0) {
-                            updateView.setText(T("已是最新版本 v","Already up to date, v") + versionName() + T("。", "."));
-                            return;
-                        }
-                        confirmRun(T("发现新版本 ","New version ") + tag,
-                                T("当前 v","Current v") + versionName() + T("，最新 ",", latest ") + tag + T("（"," (") + rel[2] + T("）。\n\n", ").\n\n")
-                                        + T("下载后在本应用内直接覆盖安装，不用去网页重新下载；设备所有者与应用数据都不受影响。","It downloads and installs over this build inside the app; no trip back to the website, and device owner plus app data stay intact."),
-                                new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        downloadUpdate(url, tag, rel[3]);
-                                    }
-                                });
-                    }
-                });
-            }
-        }).start();
-    }
-
-    /** 返回 {tag, 下载直链, 体积文本}，失败返回 null。 */
-    private String[] fetchLatest() {
-        String[] viaMirror = fetchFromMirror();
-        if (viaMirror != null) return viaMirror;
-        String[] viaApi = fetchViaApi();
-        if (viaApi != null) return viaApi;
-        return fetchViaRedirect();
-    }
-
-    private String[] fetchViaApi() {
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL(
-                    "https://api.github.com/repos/" + UPDATE_REPO + "/releases/latest").openConnection();
-            c.setConnectTimeout(12000);
-            c.setReadTimeout(15000);
-            c.setRequestProperty("User-Agent", "DhizukuToolbox");
-            c.setRequestProperty("Accept", "application/vnd.github+json");
-            if (c.getResponseCode() != 200) return null;
-            org.json.JSONObject o = new org.json.JSONObject(readAll(c.getInputStream()));
-            String tag = o.optString("tag_name", "");
-            if (tag.length() == 0) return null;
-            String url = null;
-            long size = 0;
-            org.json.JSONArray arr = o.optJSONArray("assets");
-            if (arr != null) {
-                for (int i = 0; i < arr.length(); i++) {
-                    org.json.JSONObject a = arr.optJSONObject(i);
-                    if (a == null) continue;
-                    String u = a.optString("browser_download_url", "");
-                    if (u.endsWith(".apk")) {
-                        url = u;
-                        size = a.optLong("size", 0);
-                        break;
-                    }
-                }
-            }
-            if (url == null) url = assetUrl(tag);
-            return new String[]{tag, url, size > 0 ? (size / 1048576) + " MB" : T("未知大小","Unknown size"), ""};
-        } catch (Throwable t) {
-            return null;
-        } finally {
-            if (c != null) c.disconnect();
-        }
-    }
-
-    /** 从镜像清单拿版本，成功返回 {tag, apk 地址, 体积文本, sha256}。 */
-    private String[] fetchFromMirror() {
-        for (String manifest : MIRROR_MANIFESTS) {
-            HttpURLConnection c = null;
-            try {
-                c = (HttpURLConnection) new URL(manifest).openConnection();
-                c.setConnectTimeout(8000);
-                c.setReadTimeout(8000);
-                c.setRequestProperty("User-Agent", "DhizukuToolbox");
-                c.setRequestProperty("Cache-Control", "no-cache");
-                if (c.getResponseCode() != 200) continue;
-                org.json.JSONObject o = new org.json.JSONObject(readAll(c.getInputStream()));
-                String ver = o.optString("version", "").trim();
-                String url = o.optString("url", "").trim();
-                if (ver.length() == 0 || url.length() == 0) continue;
-                String tag = ver.startsWith("v") ? ver : "v" + ver;
-                long size = o.optLong("size", 0);
-                String sha = o.optString("sha256", "").trim();
-                return new String[]{tag, url, size > 0 ? (size / 1048576) + " MB" : T("未知大小","Unknown size"), sha};
-            } catch (Throwable ignored) {
-            } finally {
-                if (c != null) c.disconnect();
-            }
-        }
-        return null;
-    }
-
-    private static String sha256Of(File f) {
-        java.io.FileInputStream in = null;
-        try {
-            in = new java.io.FileInputStream(f);
-            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
-            StringBuilder sb = new StringBuilder();
-            for (byte b : md.digest()) sb.append(String.format("%02x", b));
-            return sb.toString();
-        } catch (Throwable t) {
-            return "";
-        } finally {
-            try { if (in != null) in.close(); } catch (Throwable ignored) { }
-        }
-    }
-
-    private String assetUrl(String tag) {
-        return "https://github.com/" + UPDATE_REPO + "/releases/download/" + tag
-                + "/DhizukuToolbox-" + tag + ".apk";
-    }
-
-    /** API 限流时兜底：读 releases/latest 的跳转地址拿 tag。 */
-    private String[] fetchViaRedirect() {
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL(
-                    "https://github.com/" + UPDATE_REPO + "/releases/latest").openConnection();
-            c.setInstanceFollowRedirects(false);
-            c.setConnectTimeout(12000);
-            c.setReadTimeout(15000);
-            c.setRequestProperty("User-Agent", "DhizukuToolbox");
-            c.getResponseCode();
-            String loc = c.getHeaderField("Location");
-            if (loc == null) return null;
-            int idx = loc.lastIndexOf("/tag/");
-            if (idx < 0) return null;
-            String tag = loc.substring(idx + 5).trim();
-            if (tag.length() == 0) return null;
-            return new String[]{tag, assetUrl(tag), T("约 11 MB","about 11 MB"), ""};
-        } catch (Throwable t) {
-            return null;
-        } finally {
-            if (c != null) c.disconnect();
-        }
-    }
-
-    private void downloadUpdate(final String url, final String tag, final String expectSha) {
-        updatingSelf = true;
-        updateButton.setEnabled(false);
-        updateButton.setText(T("下载中 0%","Downloading 0%"));
-        updateView.setText(T("正在下载 ","Downloading ") + tag + "…");
-        // 候选：先镜像给的地址，再试 GitHub Release，任何一条通就够
-        final java.util.List<String> candidates = new java.util.ArrayList<>();
-        if (url != null && url.length() > 0) candidates.add(url);
-        String gh = assetUrl(tag);
-        if (!candidates.contains(gh)) candidates.add(gh);
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    File dir = new File(getCacheDir(), "apk");
-                    if (!dir.exists() && !dir.mkdirs()) throw new RuntimeException(T("无法创建缓存目录","Cannot create the cache folder"));
-                    final File target = new File(dir, "DhizukuToolbox-" + tag + ".apk");
-                    String src = null;
-                    for (String cand : candidates) {
-                        try {
-                            downloadTo(cand, target);
-                            src = cand;
-                            break;
-                        } catch (Throwable ignored) {
-                            // 换下一条线路
-                        }
-                    }
-                    if (src == null) throw new RuntimeException(T("所有下载线路都不通","Every download mirror failed"));
-                    if (target.length() < 1024 * 1024) throw new RuntimeException(T("下载内容过小，可能被网关拦截","Downloaded file too small; maybe intercepted"));
-                    if (expectSha != null && expectSha.length() == 64) {
-                        String got = sha256Of(target);
-                        if (!expectSha.equalsIgnoreCase(got)) {
-                            target.delete();
-                            throw new RuntimeException(T("校验不通过，文件可能被损坏或被替换","Checksum mismatch: the file is corrupt or was replaced"));
-                        }
-                    }
-                    installUpdate(target);
-                    return;
-                } catch (final Throwable t) {
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            updatingSelf = false;
-                            updateButton.setEnabled(true);
-                            updateButton.setText(T("检查更新","Check for updates"));
-                            updateView.setText(T("下载失败：","Download failed: ") + t.getClass().getSimpleName()
-                                    + (t.getMessage() == null ? "" : "（" + t.getMessage() + "）")
-                                    + T("，可重试，或到 dhizuku-toolbox.pages.dev 手动下载。",". Retry, or download manually from dhizuku-toolbox.pages.dev."));
-                        }
-                    });
-                }
-            }
-        }).start();
-    }
-
-    /** 单条线路下载到目标文件，失败抛异常。 */
-    private void downloadTo(String url, File target) throws Exception {
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL(url).openConnection();
-            c.setInstanceFollowRedirects(true);
-            c.setConnectTimeout(12000);
-            c.setReadTimeout(30000);
-            c.setRequestProperty("User-Agent", "DhizukuToolbox");
-            int code = c.getResponseCode();
-            if (code / 100 != 2 && code / 100 != 3) throw new RuntimeException("HTTP " + code);
-            long total = c.getContentLength();
-            InputStream in = c.getInputStream();
-            OutputStream out = new FileOutputStream(target);
-            byte[] buf = new byte[65536];
-            long done = 0;
-            int lastPct = -1;
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                out.write(buf, 0, n);
-                done += n;
-                if (total > 0) {
-                    final int pct = (int) (done * 100 / total);
-                    if (pct != lastPct && pct % 2 == 0) {
-                        lastPct = pct;
-                        handler.post(new Runnable() {
-                            @Override
-                            public void run() {
-                                updateButton.setText(T("下载中 ","Downloading ") + pct + "%");
-                            }
-                        });
-                    }
-                }
-            }
-            out.flush();
-            out.close();
-            in.close();
-        } finally {
-            if (c != null) c.disconnect();
-        }
-    }
-
-    private void installUpdate(final File apk) {
-        handler.post(new Runnable() {
-            @Override
-            public void run() {
-                updateButton.setText(T("安装中…","Installing…"));
-                updateView.setText(T("下载完成，正在拉起系统安装界面…","Download complete, opening the system installer…"));
-            }
-        });
-        try {
-            PackageInstaller installer = getPackageManager().getPackageInstaller();
-            PackageInstaller.SessionParams params =
-                    new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-            params.setAppPackageName(getPackageName());
-            int sessionId = installer.createSession(params);
-            PackageInstaller.Session session = installer.openSession(sessionId);
-            InputStream in = new FileInputStream(apk);
-            OutputStream out = session.openWrite("base.apk", 0, -1);
-            byte[] buffer = new byte[65536];
-            int read;
-            while ((read = in.read(buffer)) > 0) {
-                out.write(buffer, 0, read);
-            }
-            out.flush();
-            session.fsync(out);
-            out.close();
-            in.close();
-            Intent resultIntent = new Intent(this, InstallReceiver.class);
-            resultIntent.setAction("com.toolbox.dhizuku.UPDATE_RESULT");
-            android.app.PendingIntent pending = android.app.PendingIntent.getBroadcast(
-                    this, sessionId, resultIntent,
-                    android.app.PendingIntent.FLAG_UPDATE_CURRENT
-                            | android.app.PendingIntent.FLAG_MUTABLE);
-            session.commit(pending.getIntentSender());
-            session.close();
-        } catch (Throwable t) {
-            // 会话不可用时退回系统安装器，包已经落在 ApkProvider 能读到的同名路径上
-            try {
-                Uri uri = Uri.parse("content://" + ApkProvider.AUTHORITY + "/" + apk.getName());
-                Intent intent = new Intent(Intent.ACTION_VIEW);
-                intent.setDataAndType(uri, "application/vnd.android.package-archive");
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(intent);
-                return;
-            } catch (Throwable ignored) {
-            }
-            updatingSelf = false;
-            updateButton.setEnabled(true);
-            updateButton.setText(T("检查更新","Check for updates"));
-            updateView.setText(T("安装失败：","Install failed: ") + t.getClass().getSimpleName());
-        }
-    }
-
-    private static String readAll(InputStream in) throws Exception {
-        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
-        return new String(bo.toByteArray(), "UTF-8");
+        update.check();
     }
 
     private Button buildButton(String text, boolean primary) {
@@ -1117,7 +675,7 @@ public class MainActivity extends Activity {
         row.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (!busyInstall) {
+                if (!installer.isBusy()) {
                     installAt(index);
                 }
             }
@@ -1257,194 +815,16 @@ public class MainActivity extends Activity {
         System.exit(0);
     }
 
-    private boolean canInstall() {
-        return getPackageManager().canRequestPackageInstalls();
-    }
-
     private void onInstallClick() {
-        if (busyInstall) {
-            return;
-        }
-        if (!canInstall()) {
-            installHint.setText(T("请在本页打开「允许安装未知应用」，返回后再点一次。","Enable install-unknown-apps for this app on this screen, then come back and tap again."));
-            try {
-                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                        Uri.parse("package:" + getPackageName())));
-            } catch (Throwable t) {
-                startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
-            }
-            return;
-        }
-        int next = -1;
-        for (int i = 0; i < APPS.length; i++) {
-            if (!isInstalled(APPS[i][1])) {
-                next = i;
-                break;
-            }
-        }
-        if (next == -1) {
-            installHint.setText(T("四个组件都已安装，可以点下面的「一键激活」。","All four components are installed; you can activate below."));
-            return;
-        }
-        installAt(next);
+        installer.startAll();
     }
 
     private void installAt(final int index) {
-        if (isInstalled(APPS[index][1])) {
-            advanceFrom(index);
-            return;
-        }
-        if (!canInstall()) {
-            installHint.setText(T("请先允许安装未知应用。","Allow installing unknown apps first."));
-            return;
-        }
-        busyInstall = true;
-        fallbackTried = false;
-        currentIndex = index;
-        installButton.setEnabled(false);
-        installButton.setText(T("安装中…","Installing…"));
-        statusViews[index].setText(T("安装中","Installing"));
-        statusViews[index].setTextColor(Color.parseColor("#F2B33D"));
-        installHint.setText(T("正在拉起系统安装界面：","Opening the system installer: ") + N(APPS[index][0]) + T("，点「安装」后自动进下一个。",". Tap Install and it moves on to the next one."));
-
-        try {
-            PackageInstaller installer = getPackageManager().getPackageInstaller();
-            PackageInstaller.SessionParams params =
-                    new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-            params.setAppPackageName(APPS[index][1]);
-            int sessionId = installer.createSession(params);
-            PackageInstaller.Session session = installer.openSession(sessionId);
-
-            InputStream in = getAssets().open(APPS[index][2]);
-            OutputStream out = session.openWrite("base.apk", 0, -1);
-            byte[] buffer = new byte[65536];
-            int read;
-            while ((read = in.read(buffer)) > 0) {
-                out.write(buffer, 0, read);
-            }
-            out.flush();
-            // 必须 fsync，否则系统可能读到还没落盘的半截文件，判定为无效（结果码 4）
-            session.fsync(out);
-            out.close();
-            in.close();
-
-            Intent resultIntent = new Intent(this, InstallReceiver.class);
-            resultIntent.setAction("com.toolbox.dhizuku.INSTALL_RESULT");
-            android.app.PendingIntent pending = android.app.PendingIntent.getBroadcast(
-                    this, sessionId, resultIntent,
-                    android.app.PendingIntent.FLAG_UPDATE_CURRENT
-                            | android.app.PendingIntent.FLAG_MUTABLE);
-            session.commit(pending.getIntentSender());
-            session.close();
-
-            pollInstalled(index, System.currentTimeMillis());
-        } catch (Throwable t) {
-            statusViews[index].setText(T("改用系统安装器","System installer"));
-            statusViews[index].setTextColor(Color.parseColor("#F2B33D"));
-            installHint.setText(T("安装会话不可用（","Install session unavailable (") + t.getClass().getSimpleName()
-                    + T("），改用系统安装器打开同一个包。","); opening the same package with the system installer."));
-            fallbackInstall(index);
-        }
-    }
-
-    /** 备用通道：把 assets 里的包交给系统安装器，绕开会话被拒的情况。 */
-    private void fallbackInstall(final int index) {
-        busyInstall = true;
-        currentIndex = index;
-        installButton.setEnabled(false);
-        installButton.setText(T("安装中…","Installing…"));
-        try {
-            Uri uri = Uri.parse("content://" + ApkProvider.AUTHORITY + "/" + APPS[index][2]);
-            Intent intent = new Intent(Intent.ACTION_VIEW);
-            intent.setDataAndType(uri, "application/vnd.android.package-archive");
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(intent);
-            installHint.setText(T("已交给系统安装器：","Handed to the system installer: ") + N(APPS[index][0]) + T("，装完返回本页会自动继续。",". Come back here after installing and it continues."));
-        } catch (Throwable t) {
-            busyInstall = false;
-            installButton.setEnabled(true);
-            installButton.setText(T("一键安装全部","Install all"));
-            statusViews[index].setText(T("失败","Failed"));
-            statusViews[index].setTextColor(Color.parseColor("#E05B5B"));
-            installHint.setText(T("两种安装方式都没打开：","Neither install path opened: ") + t);
-            return;
-        }
-        pollInstalled(index, System.currentTimeMillis());
+        installer.installAt(index);
     }
 
     private String statusText(int code) {
-        switch (code) {
-            case 1:
-                return T("通用失败","Generic failure");
-            case 2:
-                return T("被系统拦截","Blocked by the system");
-            case 3:
-                return T("已取消","Cancelled");
-            case 4:
-                return T("安装包无效或解析失败","Invalid or unparsable package");
-            case 5:
-                return T("与已装版本冲突（签名不同）","Conflicts with the installed version (different signature)");
-            case 6:
-                return T("存储空间不足","Not enough storage");
-            case 7:
-                return T("与系统不兼容","Incompatible with this system");
-            case 8:
-                return T("超时","Timed out");
-            default:
-                return T("结果码 ","code ") + code;
-        }
-    }
-
-    private void pollInstalled(final int index, final long startAt) {
-        handler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                if (isInstalled(APPS[index][1])) {
-                    refreshInstalled();
-                    busyInstall = false;
-                    installButton.setEnabled(true);
-                    installButton.setText(T("一键安装全部","Install all"));
-                    advanceFrom(index);
-                    return;
-                }
-                if (System.currentTimeMillis() - startAt > 150000L) {
-                    statusViews[index].setText(T("未完成","Not finished"));
-                    statusViews[index].setTextColor(Color.parseColor("#8E929A"));
-                    busyInstall = false;
-                    installButton.setEnabled(true);
-                    installButton.setText(T("继续安装","Resume install"));
-                    installHint.setText(N(APPS[index][0]) + T(" 没装完，可再点一次继续。"," did not finish; tap once more to continue."));
-                    return;
-                }
-                // 25 秒还看不到安装界面，说明系统把确认界面拦了，直接切系统安装器
-                if (!fallbackTried && System.currentTimeMillis() - startAt > 25000L) {
-                    fallbackTried = true;
-                    installHint.setText(T("没等到安装界面，改用系统安装器打开同一个包。","The installer never appeared; opening the same package with the system installer."));
-                    fallbackInstall(index);
-                    return;
-                }
-                handler.postDelayed(this, 700);
-            }
-        }, 900);
-    }
-
-    private void advanceFrom(int index) {
-        for (int i = index + 1; i < APPS.length; i++) {
-            if (!isInstalled(APPS[i][1])) {
-                final int next = i;
-                handler.postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        installAt(next);
-                    }
-                }, 600);
-                return;
-            }
-        }
-        refreshInstalled();
-        installButton.setEnabled(true);
-        installButton.setText(T("一键安装全部","Install all"));
-        installHint.setText(T("四个组件都已安装，可以点下面的「一键激活」。","All four components are installed; you can activate below."));
+        return Installer.statusText(code);
     }
 
     // ---------------- 一键激活 ----------------
@@ -1865,19 +1245,19 @@ public class MainActivity extends Activity {
 
     /** 按当前语言取操作流程 / 三份指引。 */
     private String flowText() {
-        return EN ? FLOW_EN : FLOW;
+        return Text.isEnglish() ? FLOW_EN : FLOW;
     }
 
     private String accGuide() {
-        return EN ? ACC_GUIDE_EN : ACC_GUIDE;
+        return Text.isEnglish() ? ACC_GUIDE_EN : ACC_GUIDE;
     }
 
     private String privacyGuide() {
-        return EN ? PRIVACY_GUIDE_EN : PRIVACY_GUIDE;
+        return Text.isEnglish() ? PRIVACY_GUIDE_EN : PRIVACY_GUIDE;
     }
 
     private String devGuide() {
-        return EN ? DEV_GUIDE_EN : DEV_GUIDE;
+        return Text.isEnglish() ? DEV_GUIDE_EN : DEV_GUIDE;
     }
 
     private static final String FLOW =
@@ -2400,15 +1780,7 @@ public class MainActivity extends Activity {
     }
 
     private Set<String> listPackages(boolean includeRemoved) {
-        Set<String> set = new LinkedHashSet<>();
-        String out = exec(includeRemoved ? "pm list packages -u" : "pm list packages");
-        for (String line : out.split("\n")) {
-            String s = line.trim();
-            if (s.startsWith("package:")) {
-                set.add(s.substring(8).trim());
-            }
-        }
-        return set;
+        return ShellRunner.listPackages(includeRemoved);
     }
 
     private boolean ensureShizuku() {
@@ -2433,36 +1805,7 @@ public class MainActivity extends Activity {
     }
 
     private String exec(String cmd) {
-        StringBuilder sb = new StringBuilder();
-        Process p = null;
-        try {
-            p = rikka.shizuku.Shizuku.newProcess(new String[]{"sh", "-c", cmd}, null, null);
-            readAll(p.getInputStream(), sb);
-            readAll(p.getErrorStream(), sb);
-            p.waitFor();
-        } catch (Throwable t) {
-            sb.append(T("执行失败：","Execution failed: ")).append(t.getClass().getSimpleName())
-                    .append(' ').append(t.getMessage() == null ? "" : t.getMessage());
-        } finally {
-            if (p != null) {
-                try {
-                    p.destroy();
-                } catch (Throwable ignored) {
-                }
-            }
-        }
-        return sb.toString();
-    }
-
-    private void readAll(InputStream in, StringBuilder sb) {
-        try {
-            BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
-            String line;
-            while ((line = r.readLine()) != null) {
-                sb.append(line).append('\n');
-            }
-        } catch (Throwable ignored) {
-        }
+        return ShellRunner.exec(cmd);
     }
 
     private void log(final String text) {
