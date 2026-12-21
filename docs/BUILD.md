@@ -9,7 +9,7 @@
 | JDK | 17（`JAVA_HOME` 指向它） |
 | Android build-tools | 34，目录内容需有 `aapt2` / `d8` / `zipalign` / `apksigner` |
 | Android platform | android-34 的 `android.jar` |
-| 环境变量 | `KS_PASS`（签名口令，必填）、`ANDROID_SDK_ROOT`；脚本按 `$SDK/bt/android-14`、`$SDK/plat/android-34/android.jar`、`$SDK/jdk-17.0.21.1+2` 的相对位置查找，与本地布局不同时改脚本头部变量即可 |
+| 环境变量 | `KS_PASS`（签名口令，必填）、`ANDROID_SDK_ROOT`；脚本自动识别两种 SDK 布局：本机缓存式（`$SDK/bt/android-14`、`$SDK/plat/android-34/android.jar`）与标准式（`$SDK/build-tools/<版本>`、`$SDK/platforms/android-34/android.jar`），都找不到时取版本号最大的一个 |
 
 `ANDROID_SDK_ROOT` 不设时脚本会回退到作者机器上的 `/home/user/.cache/android-build/sdk`，别人构建请显式传入。
 
@@ -59,6 +59,25 @@ done
 `libs/` 下不要放 aar，`d8` 只吃 jar；混放会让 `find` 出来的输入重复。
 
 注意 jar 版本与随包的 Shizuku APK 版本是两回事：APK 是 13.6.0，接口 jar 不一定同号。上面的 13.1.5 只是示例坐标，仓库里提交的是当前实测可用的那份，升级以「能编过、运行不崩」为准，不必强行对齐。
+
+## 用 GitHub Actions 构建与发布
+
+`.github/workflows/build.yml` 在推 tag（`v*`）或手动触发时构建，产物与本地构建的包**同包名、同签名**，可直接覆盖安装。
+
+仓库需配置两个 Secret：
+
+| Secret | 内容 |
+|---|---|
+| `KS_B64` | `keystore.jks` 的 base64：`base64 -w0 keystore.jks`（macOS 用 `base64 -i keystore.jks`） |
+| `KS_PASS` | 密钥库口令 |
+
+workflow 里有三道闸，任一不过都不会出包：
+
+1. `apksigner verify --print-certs` 的证书 SHA-256 必须等于 `178ea311…4879cc`——防止 Action 悄悄用了 debug 签名，导致用户装不上；
+2. `v2` / `v3` 签名方案必须为 `true`——只有 v1 的话 Android 7+ 拒绝覆盖安装；
+3. `versionCode` 必须大于上一个 Release 的包——允许等于会导致商店式「无法降级」报错。
+
+手动发布：Actions → Build & Release APK → Run workflow，填 `version`（如 `v3.7`）、`publish` 选 true。`publish: false` 只构建并校验，产物在 run 页面底部可下载，适合发版前预检。
 
 ## 常见失败
 
