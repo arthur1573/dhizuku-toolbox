@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 下载最新版 / Download the latest build
+    url: https://dhizuku-toolbox.pages.dev/
+    about: 唯一官方下载页，APK 与 SHA-256 都在这里 / The only official download page
+  - name: 先看常见问题 / Read the FAQ first
+    url: https://github.com/arthur1573/dhizuku-toolbox#常见问题
+    about: 安装失败、Shizuku 没输入框、设备所有者报错，多数已在里面
+  - name: 打包被第三方站点改过 / Third-party repack
+    url: https://github.com/arthur1573/dhizuku-toolbox/releases
+    about: 非官方渠道的包可能被改动、签名不同导致无法覆盖安装，请从 Release 重下

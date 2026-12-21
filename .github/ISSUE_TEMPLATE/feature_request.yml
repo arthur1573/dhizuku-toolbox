@@ -1,0 +1,46 @@
+name: 功能建议 / Feature request
+description: 想要新增的能力或改进 / A capability or improvement you want
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        先说清楚用途，比说清做法更有用。工具定位是 **vivo / OriginOS 一键装好 Shizuku + Dhizuku 并完成清障**，超出这个范围的需求我会直接说不做，避免浪费你时间。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到的具体场景 / The scenario
+      description: 现在用起来哪里别扭、多做了什么步骤、或者哪个报错只能靠手动处理。
+      placeholder: 每次换机都要重新配一遍，我希望……
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你希望它怎么表现 / What you'd like
+      description: 描述最终界面或流程即可，不必写实现方案。
+    validations:
+      required: false
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 影响范围 / Scope
+      options:
+        - 只是本机机型的问题
+        - 应该是所有 vivo 机型
+        - 涉及非 vivo 机型
+        - 与设备无关（更新、下载、文档）
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: offer
+    attributes:
+      label: 能否协助 / Can you help
+      options:
+        - label: 我可以帮忙测试
+        - label: 我可以提 PR
