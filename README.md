@@ -1,10 +1,15 @@
 # Dhizuku 工具箱
 
-[English](README.en.md)　·　**简体中文**
+一个安装器，装好四个工具就能用，不需要 Root，也不需要电脑。
 
-把 **Shizuku / Dhizuku / X Labs 幻实验室 / 遥测组件清理** 四个组件打成一个安装器：一键安装、一键下发设备所有者、清理阻塞项、随时撤销。无需 Root，Android 9.0+（幻实验室 5.0 需 Android 10，见下表）。
+| 组件 | 作用 |
+|---|---|
+| Shizuku | 让普通应用借用系统权限运行 |
+| Dhizuku | 把「设备所有者」权限借给应用 |
+| X Labs 幻实验室 | 执行 shell 命令 |
+| 遥测组件清理 | 清掉 vivo 预装的遥测组件 |
 
-> **仅适配 vivo（OriginOS / Funtouch OS）**：清障步骤按 vivo 的原子隐私系统与账号结构设计，其它品牌请换用自己的入口。
+**只支持 vivo（OriginOS / Funtouch OS）。** 清理步骤按 vivo 的账户结构和原子隐私系统设计，其他品牌点这些按钮不会有对应效果。
 
 <p align="center">
   <img src="docs/images/ui-1.png" width="248">
@@ -12,13 +17,13 @@
   <img src="docs/images/ui-3.png" width="248">
 </p>
 
-<p align="center"><sub>界面示意（按 v3.9 布局绘制）：安装区 / 激活与清障 / 遥测清理与停用</sub></p>
+<p align="center"><sub>界面：安装 / 激活与清障 / 遥测清理与停用</sub></p>
 
 ## 下载
 
-**推荐打开网页下载页：[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)** —— 版本、体积、SHA-256 都在页面上，手机上点一下直接装。
+手机打开 **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)**，点下载直接安装。首次安装要在系统弹窗里允许「安装未知应用」。
 
-三条线路指向同一个包，哪条通走哪条：
+新版本覆盖旧版即可，不用先卸载（包名与签名一致）。若某条线路打不开，另两条是同一个文件：
 
 | 线路 | 地址 |
 |---|---|
@@ -26,85 +31,71 @@
 | Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.9.apk |
 | GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.9/DhizukuToolbox-v3.9.apk |
 
-体积 11.0 MB。SHA-256 不写进本文档（每次构建都会变），以 [`v3.9` Release](https://github.com/arthur1573/dhizuku-toolbox/releases/tag/v3.9) 的说明或 `latest.json` 为准。
+应用内也有「检查更新」，以后不用回来找网页。
 
-需允许「安装未知应用」；同签名升级，可直接覆盖旧版，不必卸载。**3.9 起最低 Android 9**，还在 8.x 的机器请留在 3.8。装好后也能在应用内点「检查更新」自行升级：它先读 `https://dhizuku-toolbox.pages.dev/latest.json`（读不到再读 R2 的同名清单），比版本、下包、校验 SHA-256，全程不依赖 GitHub。
+## 手机要求
 
-## 系统要求
+工具箱自身需要 **Android 9.0 及以上**，Android 8.x 装不上。
 
-工具箱本体要求 **Android 9.0（API 28）及以上**。四个组件各自的最低系统不同，最高的一项要 Android 10：
+四个组件要求不同，最高的一项是幻实验室：
 
-| 项 | 最低系统 | 说明 |
-|---|---|---|
-| 工具箱本体 | **Android 9.0**（API 28） | 3.9 起。Android 8.x 会装不上，请留在 [3.8](https://github.com/arthur1573/dhizuku-toolbox/releases/tag/v3.8) |
-| Shizuku 13.6.0 | Android 7.0（API 24） | 能装，但「无线调试」配对要 Android 11+；更低版本得用电脑 `adb` 激活 |
-| Dhizuku 2.13.1 | Android 6.0（API 23） | — |
-| X Labs 幻实验室 5.0 | **Android 10.0**（API 29） | Android 9 上这一项会报 `INSTALL_FAILED_OLDER_SDK`，其余组件不受影响 |
-| 遥测组件清理 1.7 | **Android 9.0**（API 28） | 1.6 要求 Android 10，1.7 反而降到了 Android 9 |
+| 组件 | 最低系统 |
+|---|---|
+| 工具箱、遥测组件清理 1.7 | Android 9.0 |
+| Shizuku 13.6.0 | Android 7.0（无线调试配对需 Android 11+，更低的系统要用电脑 `adb` 激活） |
+| Dhizuku 2.13.1 | Android 6.0 |
+| X Labs 幻实验室 5.0 | **Android 10.0** |
 
-查自己机器：设置 → 关于手机 → Android 版本；或 `adb shell getprop ro.build.version.sdk`（28 = 9.0，29 = 10，30 = 11）。
+Android 9 的机器上，幻实验室那一行会装失败并提示版本过低，其余三项不受影响，工具箱主要功能仍可用。
 
-## 界面语言
+查系统版本：设置 → 关于手机 → Android 版本。
 
-应用内置中文与英文两套文案，右上角按钮一键切换（`EN` / `中文`），选择会记住；系统语言是英文时默认英文。四份长指引（操作流程、删除账户、原子隐私系统、开发者选项）都做了对应英文版。
+## 怎么用
 
-## 使用流程
+按顺序做，前四步不要跳。
 
-按顺序做，别跳步：
+1. **装组件**：点「一键安装全部」，等四行都显示「已安装」。显示「可升级到 x.x」的行，点一下会覆盖安装成新版。
+2. **开开发者选项与无线调试**：点「开启开发者选项（含步骤）」，按弹窗里的路径连点「软件版本号」七次，再进入开发者选项打开「无线调试」。没有这一步，Shizuku 起不来。
+3. **配对并启动 Shizuku**：点「一键配对并启动 Shizuku」。
+   - 六位配对码在系统通知里，不在应用里。
+   - 先给 Shizuku 开通知权限、关掉静默通知、允许横幅；i管家放行自启动与后台高耗电。
+   - 码出现后不要关掉系统弹窗，下拉通知栏展开 Shizuku 通知输入六位码，再回弹窗点「配对」。
+4. **清障**：点「清理阻塞项」，按 ①删除账户 → ②重置原子隐私系统 → ③卸载豆包 的顺序做，每步都有图文指引。设备上还有账号、或除机主外还有用户时，下一步一定失败。
+5. **激活**：点「一键激活 Dhizuku」，等日志跑完。第一行变绿「已激活运行中（设备所有者）」即成功。
+6. **遥测清理**：打开「遥测组件清理」，在其设置里启用「增强版」，否则只走 Shizuku 的普通权限。
 
-1. 四个组件逐个装好，四行都显示「已安装」。
-2. 点「一键配对并启动 Shizuku」，按提示开无线调试并在 Shizuku 里启动。
-   - **配对码藏在通知里**：先给 Shizuku 开通知权限、关静默、开横幅，i管家放行自启动与后台高耗电。
-   - 六位码出现后不要关系统弹窗，下拉通知栏展开 Shizuku 通知输入，再回弹窗点「配对」。
-3. 开发者选项没开时，点「开启开发者选项（含步骤）」，按弹窗里的路径连点软件版本号七次，再打开「无线调试」。没有开发者选项就没有无线调试，Shizuku 起不来。
-4. 「清理阻塞项」按 ①删除账户 → ②重置原子隐私系统 → ③卸载豆包，每步都有手动指引。
-5. 点「一键激活 Dhizuku」，等日志跑完。
-6. 激活区第一行变绿「已激活运行中（设备所有者）」即成功。
-7. 打开「遥测组件清理」，进设置启用「增强版」，否则只走 Shizuku 普通权限。
-8. 需要回退时用页尾「取消 Dhizuku 激活」。
+需要还原时，用页面底部的「取消 Dhizuku 激活」。
 
 ## 常见问题
 
-| 症状 | 原因 | 处理 |
+| 现象 | 原因 | 处理 |
 |---|---|---|
-| 配对弹窗里看不到输入框，或输入框一闪就没 | vivo 把 Shizuku 的配对通知折叠或静默了 | 给 Shizuku 开通知权限、关静默通知、开横幅；i管家放行自启动与后台高耗电；不要关系统弹窗，去通知栏展开那条通知输入 |
-| 激活时报 `already has accounts` | 还有账号没删干净 | 走「①删除账户」；App 自己挂的账号光删账户不行，要清数据或卸载该应用 |
-| 激活时报「除机主外还有其他用户」 | 原子隐私系统本质是一个额外用户 | 走「②重置原子隐私系统」，重置后确认用户列表只剩机主 |
-| 取消激活时报 `Attempt to remove non-test admin` | 厂商正式版不允许外部移除管理员 | 只能在 Dhizuku 应用内取消激活，工具箱会自动拉起它的设置页 |
-| 安装会话返回结果码 4，或装完仍显示「待安装」 | 系统限制或包状态没刷新 | 点「刷新安装状态」，仍不对就点「重启本应用（刷新包信息）」 |
-| 清理遥测后 vivo 账号、推送异常 | 动到了设备注册类组件 | 点「恢复已清理的组件」，会按扫描记录逐个还原 |
-| 应用内「检查更新」提示检查失败 | 网络不通，或 GitHub API 被限流、被墙 | API 走不通会自动退到读 releases/latest 跳转，仍失败就去 Release 页手动下载 |
+| 配对弹窗里没有输入框，或一闪就没 | vivo 把 Shizuku 的配对通知折叠或静默了 | 给 Shizuku 开通知权限、关静默、开横幅；i管家放行自启动与后台高耗电；不要关系统弹窗，去通知栏展开通知输入 |
+| 激活报 `already has accounts` | 账号没删干净 | 走「①删除账户」；应用自己挂的账号删账户也不够，要清该应用数据或卸载 |
+| 激活报「除机主外还有其他用户」 | 原子隐私系统本身就是一个额外用户 | 走「②重置原子隐私系统」，重置后确认用户列表只剩机主 |
+| 取消激活报 `Attempt to remove non-test admin` | 厂商正式版禁止外部移除管理员 | 只能在 Dhizuku 应用内取消，工具箱会自动打开它的设置页 |
+| 安装返回结果码 4，或装完仍显示「待安装」 | 系统限制，或包状态没刷新 | 点「刷新安装状态」，仍不对就点「重启本应用（刷新包信息）」 |
+| 清理遥测后 vivo 账号或推送异常 | 动到了设备注册类组件 | 点「恢复已清理的组件」，按扫描记录逐个还原 |
 
-反馈问题时点页内「复制日志（反馈问题用）」，日志里包含包状态、账号、用户与 dpm 结果。
+反馈问题时点应用内的「复制日志」，日志里带包状态、账号、用户与 dpm 结果。
 
-## 四个组件
+## 注意
 
-已打包在 APK 内，正常使用无需单独下载；下表给想单独安装或核对版本的人。
-
-| 组件 | 版本 | 官方来源 | 本仓库直链 |
-|---|---|---|---|
-| Shizuku | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/3.9/app/assets/Shizuku-v13.6.0.apk) |
-| Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/3.9/app/assets/Dhizuku_v2.13.1.apk) |
-| X Labs 幻实验室 | 5.0 | 酷安发布，无公开仓库 | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/3.9/app/assets/%E5%B9%BB%E5%AE%9E%E9%AA%8C%E5%AE%A4_5.0.apk) |
-| 遥测组件清理 | 1.7 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/3.9/app/assets/TelemetryCleaner-v1.7.apk) |
-
-工具箱首页会顺带查一下 Shizuku、Dhizuku、遥测组件清理这三个上游仓库的最新版本（`releases/latest`，6 小时最多一次），内置版本落后时在这一行直接提示「组件有新版本：1.6 → 1.7」这种。X Labs 幻实验室没有公开仓库，不参与检查。
-
-组件均为上游原版未修改，版权归各自作者。第二个包名 `com.itos.shellbox`，APK label 是 `X Labs`，本文档统一写作 X Labs 幻实验室。许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
-
-## 为什么不能真一键
-
-- **配对码代填不了。** 无线调试配对是 SPAKE2 握手，六位码由系统生成、只在系统弹窗显示，读取需要系统级权限。
-- **设备所有者要求设备干净。** 存在任何账号或机主以外的用户时 `dpm set-device-owner` 直接拒绝，而这只能走厂商 UI 清除。
-
-工具把配对前后的动作串成链，只剩「输六位码」和两次系统菜单点击要人工。
-
-## 风险
-
-- 设备所有者权限接近系统级，激活后 Dhizuku 可调用的接口很多。
+- 设备所有者权限接近系统级，激活后 Dhizuku 能调用的接口很多，请只在自己手机上使用。
 - 遥测清理会动 `com.vivo.devicereg` 等组件，可能影响 vivo 账号的设备校验。
-- 卸载豆包会清掉其账号与本地数据，事后需重新安装。
+- 清理过程会删除账号、卸载豆包，相关数据不会保留。
+
+## 组件来源
+
+四个组件已打包在 APK 内，正常使用无需单独下载。均为上游原版未修改，版权归各自作者，许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+
+| 组件 | 版本 | 来源 |
+|---|---|---|
+| Shizuku | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) |
+| Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) |
+| X Labs 幻实验室 | 5.0 | 酷安发布，无公开仓库 |
+| 遥测组件清理 | 1.7 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) |
 
 ---
 
-MIT © arthur1573　·　构建见 [docs/BUILD.md](docs/BUILD.md)　·　版本历史见 [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　当前 v3.6（versionCode 27）
+MIT © arthur1573　·　[English](README.en.md)　·　版本历史 [docs/CHANGELOG.md](docs/CHANGELOG.md)
