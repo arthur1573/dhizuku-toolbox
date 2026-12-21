@@ -2,7 +2,7 @@
 
 **English**　·　[简体中文](README.md)
 
-One installer that bundles four tools — **Shizuku / Dhizuku / X Labs (幻实验室) / Telemetry Cleaner** — with one-tap install, one-tap device-owner provisioning, blocking-issue cleanup and a one-tap revoke. No root. Android 8.0+.
+One installer that bundles four tools — **Shizuku / Dhizuku / X Labs (幻实验室) / Telemetry Cleaner** — with one-tap install, one-tap device-owner provisioning, blocking-issue cleanup and a one-tap revoke. No root. Android 9.0+ (the bundled Telemetry Cleaner 1.7 requires Android 9).
 
 > **Built for vivo (OriginOS / Funtouch OS) only.** The cleanup steps are shaped around vivo's Atomic Privacy System and account model. On other brands, use your own equivalent screens — the cleanup buttons will not line up.
 
@@ -12,7 +12,7 @@ One installer that bundles four tools — **Shizuku / Dhizuku / X Labs (幻实�
   <img src="docs/images/ui-3.png" width="248">
 </p>
 
-<p align="center"><sub>UI mockups (redrawn to the v3.8 layout): install / activation &amp; cleanup / telemetry &amp; deactivation</sub></p>
+<p align="center"><sub>UI mockups (redrawn to the v3.9 layout): install / activation &amp; cleanup / telemetry &amp; deactivation</sub></p>
 
 ## Download
 
@@ -22,9 +22,9 @@ Three mirrors serve the exact same file with the same hash. Use whichever one re
 
 | Mirror | URL |
 |---|---|
-| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.8.apk |
-| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.8.apk |
-| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.8/DhizukuToolbox-v3.8.apk |
+| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.9.apk |
+| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.9.apk |
+| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.9/DhizukuToolbox-v3.9.apk |
 
 SHA-256 `bea3031d413efad9a5e7940a5c1b109fbb00b562ad74eb4e0e646d7815b11329` (11 MB)
 
@@ -69,10 +69,10 @@ All four ship inside the APK, so you do not need to download them separately. Th
 
 | Component | Version | Upstream | Direct link from this repo |
 |---|---|---|---|
-| Shizuku | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) | [Download](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/Shizuku-v13.6.0.apk) |
-| Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) | [Download](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/Dhizuku_v2.13.1.apk) |
-| X Labs (幻实验室) | 5.0 | Distributed on Coolapk, no public repository | [Download](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/%E5%B9%BB%E5%AE%9E%E9%AA%8C%E5%AE%A4_5.0.apk) |
-| Telemetry Cleaner | 1.6 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) | [Download](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/TelemetryCleaner-v1.6.apk) |
+| Shizuku | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) | [Download](https://github.com/arthur1573/dhizuku-toolbox/raw/3.9/app/assets/Shizuku-v13.6.0.apk) |
+| Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) | [Download](https://github.com/arthur1573/dhizuku-toolbox/raw/3.9/app/assets/Dhizuku_v2.13.1.apk) |
+| X Labs (幻实验室) | 5.0 | Distributed on Coolapk, no public repository | [Download](https://github.com/arthur1573/dhizuku-toolbox/raw/3.9/app/assets/%E5%B9%BB%E5%AE%9E%E9%AA%8C%E5%AE%A4_5.0.apk) |
+| Telemetry Cleaner | 1.7 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) | [Download](https://github.com/arthur1573/dhizuku-toolbox/raw/3.9/app/assets/TelemetryCleaner-v1.7.apk) |
 
 All four are unmodified upstream builds and remain the property of their authors. The third has package name `com.itos.shellbox` and the APK label `X Labs`; this document calls it X Labs throughout. Licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
@@ -91,4 +91,4 @@ The toolbox chains the steps before and after pairing. What is left for a human 
 
 ---
 
-MIT © arthur1573　·　Build from source: [docs/BUILD.md](docs/BUILD.md)　·　Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　Current v3.8 (versionCode 29)
+MIT © arthur1573　·　Build from source: [docs/BUILD.md](docs/BUILD.md)　·　Changelog: [docs/CHANGELOG.md](docs/CHANGELOG.md)　·　Current v3.9 (versionCode 30)

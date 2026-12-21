@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
             {"Shizuku", "moe.shizuku.privileged.api", "Shizuku-v13.6.0.apk", "权限桥，无线调试启动"},
             {"Dhizuku", "com.rosan.dhizuku", "Dhizuku_v2.13.1.apk", "设备所有者共享工具"},
             {"X Labs 幻实验室", "com.itos.shellbox", "幻实验室_5.0.apk", "执行 shell 命令"},
-            {"遥测组件清理", "com.eynnzerr.telemetrycleaner", "TelemetryCleaner-v1.6.apk", "清理预装遥测组件"}
+            {"遥测组件清理", "com.eynnzerr.telemetrycleaner", "TelemetryCleaner-v1.7.apk", "清理预装遥测组件"}
     };
 
     /** 设备注册 / 遥测上报类组件，只处理本机真实存在的项。 */

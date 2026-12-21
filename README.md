@@ -2,7 +2,7 @@
 
 [English](README.en.md)　·　**简体中文**
 
-把 **Shizuku / Dhizuku / X Labs 幻实验室 / 遥测组件清理** 四个组件打成一个安装器：一键安装、一键下发设备所有者、清理阻塞项、随时撤销。无需 Root，Android 8.0+。
+把 **Shizuku / Dhizuku / X Labs 幻实验室 / 遥测组件清理** 四个组件打成一个安装器：一键安装、一键下发设备所有者、清理阻塞项、随时撤销。无需 Root，Android 9.0+（内置的遥测组件清理 1.7 起要求 Android 9）。
 
 > **仅适配 vivo（OriginOS / Funtouch OS）**：清障步骤按 vivo 的原子隐私系统与账号结构设计，其它品牌请换用自己的入口。
 
@@ -12,7 +12,7 @@
   <img src="docs/images/ui-3.png" width="248">
 </p>
 
-<p align="center"><sub>界面示意（按 v3.8 布局绘制）：安装区 / 激活与清障 / 遥测清理与停用</sub></p>
+<p align="center"><sub>界面示意（按 v3.9 布局绘制）：安装区 / 激活与清障 / 遥测清理与停用</sub></p>
 
 ## 下载
 
@@ -22,9 +22,9 @@
 
 | 线路 | 地址 |
 |---|---|
-| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.8.apk |
-| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.8.apk |
-| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.8/DhizukuToolbox-v3.8.apk |
+| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v3.9.apk |
+| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-3.9.apk |
+| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v3.9/DhizukuToolbox-v3.9.apk |
 
 SHA-256 `bea3031d413efad9a5e7940a5c1b109fbb00b562ad74eb4e0e646d7815b11329`（11 MB）
 
@@ -69,12 +69,12 @@ SHA-256 `bea3031d413efad9a5e7940a5c1b109fbb00b562ad74eb4e0e646d7815b11329`（11 
 
 | 组件 | 版本 | 官方来源 | 本仓库直链 |
 |---|---|---|---|
-| Shizuku | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/Shizuku-v13.6.0.apk) |
-| Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/Dhizuku_v2.13.1.apk) |
-| X Labs 幻实验室 | 5.0 | 酷安发布，无公开仓库 | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/%E5%B9%BB%E5%AE%9E%E9%AA%8C%E5%AE%A4_5.0.apk) |
-| 遥测组件清理 | 1.6 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/main/app/assets/TelemetryCleaner-v1.6.apk) |
+| Shizuku | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/3.9/app/assets/Shizuku-v13.6.0.apk) |
+| Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/3.9/app/assets/Dhizuku_v2.13.1.apk) |
+| X Labs 幻实验室 | 5.0 | 酷安发布，无公开仓库 | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/3.9/app/assets/%E5%B9%BB%E5%AE%9E%E9%AA%8C%E5%AE%A4_5.0.apk) |
+| 遥测组件清理 | 1.7 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) | [下载](https://github.com/arthur1573/dhizuku-toolbox/raw/3.9/app/assets/TelemetryCleaner-v1.7.apk) |
 
-工具箱首页会顺带查一下 Shizuku、Dhizuku、遥测组件清理这三个上游仓库的最新版本（`releases/latest`，6 小时最多一次），内置版本落后时在这一行直接提示「组件有新版本：1.6 → 1.7」。X Labs 幻实验室没有公开仓库，不参与检查。
+工具箱首页会顺带查一下 Shizuku、Dhizuku、遥测组件清理这三个上游仓库的最新版本（`releases/latest`，6 小时最多一次），内置版本落后时在这一行直接提示「组件有新版本：1.6 → 1.7」这种。X Labs 幻实验室没有公开仓库，不参与检查。
 
 组件均为上游原版未修改，版权归各自作者。第二个包名 `com.itos.shellbox`，APK label 是 `X Labs`，本文档统一写作 X Labs 幻实验室。许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
