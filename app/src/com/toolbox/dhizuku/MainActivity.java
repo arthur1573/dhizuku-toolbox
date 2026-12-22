@@ -659,18 +659,7 @@ public class MainActivity extends Activity {
         copyLog.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                try {
-                    android.content.ClipboardManager cm =
-                            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText(
-                            "toolbox-log", logView.getText().toString()));
-                    Toast.makeText(MainActivity.this,
-                            T("日志已复制，文件：","Log copied. File: ") + LogFile.file(MainActivity.this).getAbsolutePath(),
-                            Toast.LENGTH_LONG).show();
-                } catch (Throwable t) {
-                    Toast.makeText(MainActivity.this, T("复制失败：","Copy failed: ") + t.getClass().getSimpleName(),
-                            Toast.LENGTH_SHORT).show();
-                }
+                copyLogToClipboard();
             }
         });
         root.addView(copyLog);
@@ -1506,6 +1495,8 @@ public class MainActivity extends Activity {
                         uninstallButton.setText(T("卸载账号所属应用（","Uninstall account apps (") + accountPackages.size() + T(" 个）",")"));
                         uninstallButton.setVisibility(View.VISIBLE);
                     }
+                    markActionable(removeUsersButton);
+                    markWarn(uninstallButton);
                 }
             });
             return;
@@ -1540,8 +1531,7 @@ public class MainActivity extends Activity {
             handler.post(new Runnable() {
                 @Override
                 public void run() {
-                    Toast.makeText(MainActivity.this,
-                            T("激活失败：","Activation failed: ") + reason, Toast.LENGTH_LONG).show();
+                    showFailureDialog(reason);
                 }
             });
             // 失败后再扫一遍阻塞项，把对应按钮露出来
@@ -1619,10 +1609,12 @@ public class MainActivity extends Activity {
                             if (!users.isEmpty()) {
                                 removeUsersButton.setText(T("删除非机主用户（","Remove extra users (") + users.size() + T(" 个）",")"));
                                 removeUsersButton.setVisibility(View.VISIBLE);
+                                markActionable(removeUsersButton);
                             }
                             if (!accts.isEmpty()) {
                                 uninstallButton.setText(T("卸载账号所属应用（","Uninstall account apps (") + accts.size() + T(" 个）",")"));
                                 uninstallButton.setVisibility(View.VISIBLE);
+                                markWarn(uninstallButton);
                             }
                         }
                     });
@@ -1775,6 +1767,54 @@ public class MainActivity extends Activity {
                     }
                 })
                 .show();
+    }
+
+    /** 把日志区内容复制到剪贴板，失败弹提示。 */
+    private void copyLogToClipboard() {
+        try {
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText(
+                    "toolbox-log", logView == null ? "" : logView.getText().toString()));
+            Toast.makeText(MainActivity.this,
+                    T("日志已复制，文件：","Log copied. File: ") + LogFile.file(MainActivity.this).getAbsolutePath(),
+                    Toast.LENGTH_LONG).show();
+        } catch (Throwable t) {
+            Toast.makeText(MainActivity.this, T("复制失败：","Copy failed: ") + t.getClass().getSimpleName(),
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** 需要用户马上去点的按钮标绿，和普通灰按钮区分开。 */
+    private void markActionable(final Button b) {
+        if (b == null) return;
+        b.setBackgroundColor(Color.parseColor("#1F4634"));
+        b.setTextColor(Color.parseColor("#7FE3B0"));
+    }
+
+    /** 破坏性按钮：黑底黄字，和绿色引导按钮区分。 */
+    private void markWarn(final Button b) {
+        if (b == null) return;
+        b.setBackgroundColor(Color.BLACK);
+        b.setTextColor(Color.parseColor("#F2B33D"));
+    }
+
+    /** 激活失败的小窗：原因 + 复制日志 + 知道了。 */
+    private void showFailureDialog(final String reason) {
+        try {
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle(T("激活失败","Activation failed"))
+                    .setMessage(reason + "\n\n" + T("原始输出已写进下面的日志。","The raw output is in the log below."))
+                    .setPositiveButton(T("复制日志","Copy log"), new android.content.DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            copyLogToClipboard();
+                        }
+                    })
+                    .setNegativeButton(T("知道了","OK"), null)
+                    .show();
+        } catch (Throwable ignored) {
+        }
     }
 
     private void confirmRun(String title, String msg, final Runnable action) {
