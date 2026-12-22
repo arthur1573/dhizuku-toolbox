@@ -190,19 +190,22 @@ jobs:
             "$SIZE" "$SHA256" > "$RUNNER_TEMP/latest.json"
           cat "$RUNNER_TEMP/latest.json"
 
+          {
+            printf '**Dhizuku 工具箱 %s（versionCode %s）**\n' "${TAG#v}" "$VC"
+            printf '\n'
+            printf -- '- 由 GitHub Actions 构建，签名证书 SHA-256：`%s`\n' "$EXPECTED_CERT_SHA256"
+            printf -- '- APK SHA-256：`%s`\n' "$SHA256"
+            printf -- '- 同包名、同签名，可直接覆盖旧版，无需卸载\n'
+            printf -- '- Release 名取分支名，同名分支再次推送会覆盖这里的资产\n'
+          } > "$RUNNER_TEMP/notes.md"
+
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $TAG 已存在，更新资产"
+            echo "Release $TAG 已存在，更新资产与说明"
             gh release upload "$TAG" "$APK" "$RUNNER_TEMP/latest.json" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+              --title "Dhizuku 工具箱 ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
           else
             echo "创建 Release $TAG"
-            {
-              printf '**Dhizuku 工具箱 %s（versionCode %s）**\n' "${TAG#v}" "$VC"
-              printf '\n'
-              printf -- '- 由 GitHub Actions 构建，签名证书 SHA-256：`%s`\n' "$EXPECTED_CERT_SHA256"
-              printf -- '- APK SHA-256：`%s`\n' "$SHA256"
-              printf -- '- 同包名、同签名，可直接覆盖旧版，无需卸载\n'
-              printf -- '- Release 名取分支名，同名分支再次推送会覆盖这里的资产\n'
-            } > "$RUNNER_TEMP/notes.md"
             gh release create "$TAG" "$APK" "$RUNNER_TEMP/latest.json" \
               --repo "$GITHUB_REPOSITORY" --title "Dhizuku 工具箱 ${TAG#v}" \
               --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" --latest
