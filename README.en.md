@@ -27,36 +27,63 @@ Open **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)** on your
 
 ## How to use
 
-Three steps. A "next step" line at the top of the app tells you which button to tap.
+Four blocks, top to bottom: ① Install components, ② Activate, ③ Clean telemetry, Revert. A "next step" line at the top names the button to tap next.
 
 ### ① Install components
 
-Tap "安装全部" until all four rows are installed. A row showing "可升级到 x.x" upgrades when tapped.
+**安装全部** installs Shizuku, Dhizuku, X Labs (幻实验室) and Telemetry Cleaner in order; the first run needs permission to install unknown apps. Each row shows its state:
+
+| State | Meaning |
+|---|---|
+| 待安装 | not installed |
+| 已安装 x.x | installed, same version as bundled |
+| 已安装 x.x · 可升级到 y.y | a newer build is bundled; tap the row to install over |
+| 本机不支持（需 Android 10） | the OS is below that app's requirement; other rows are unaffected |
+
+Package state is re-read whenever you come back to the app; if a row still looks wrong, tap it to install again.
+
+**检查更新** shows the current version (v4.0) and installs a newer build over the old one, keeping data.
 
 <p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=38" width="300"></p>
 
 ### ② Activate
 
-Start Shizuku first: tap "配对并启动 Shizuku". The six-digit code appears in a **system notification**, not in the app — type it and confirm. If Developer options and Wireless debugging are off, the app walks you through turning them on.
+Three things, in this order in the UI:
 
-Once the Shizuku line turns green, tap "激活 Dhizuku"; success shows a green "已激活运行中（设备所有者）".
+1. **无线调试设置（启动 Shizuku 用）** — flip Wireless debugging on; the phone must be on Wi-Fi. Shizuku starts through it, no computer needed. If Developer options are off, this button first opens the steps to enable them (tap the build number seven times under About phone).
+2. **配对并启动 Shizuku** — opens Shizuku's pairing and shows the wait time and result. The pairing-code field is a **system notification**, not inside this app: pull down the shade, expand the Shizuku notification, enter the six-digit code there, tap "配对" in the system dialog, then come back. Allow notifications for Shizuku if the notification is hidden. Retry after about two minutes without a result.
+3. **清理阻塞项（按顺序做）** — ① delete accounts → ② reset Atomic Privacy System → ③ uninstall Doubao. Any one left uncleared makes the system refuse device-owner. When extra users or accounts are detected, "删除非机主用户" and "卸载账号所属应用" appear as well.
+
+Then tap **激活 Dhizuku**. It pre-checks Shizuku, users and accounts, then runs `dpm set-device-owner`:
+
+- Success: both status lines turn green with "已激活运行中（设备所有者）", and the hint switches to "已就绪".
+- Failure: the line turns red and names the cause — accounts remain, extra user exists, a device owner already exists, Dhizuku's admin component is missing, the vendor refused, or the command returned nothing. The matching cleanup buttons are revealed again, and the raw output stays in the log.
 
 <p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=38" width="300"></p>
 
-If activation reports an existing account or extra users, blockers remain: run "清理阻塞项" in order — ① delete accounts → ② reset Atomic Privacy System → ③ uninstall Doubao — then activate again.
-
 ### ③ Clean telemetry
 
-Tap "打开遥测组件清理" and enable "增强版" in its own settings; otherwise it only gets Shizuku-level permissions.
+Only components that actually exist here are touched (device registration, analytics, auto-registration SMS and similar); missing ones are skipped.
+
+- **打开遥测组件清理** — enable "增强版" in its own settings, otherwise it only gets Shizuku-level permissions.
+- **扫描并清理** — lists the components first, then disables them after confirmation.
+- **恢复已清理的组件** — restores from the scan record.
+- **额外包名** — type a package name and tap "加入清单并扫描" for anything not in the list.
 
 <p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=38" width="300"></p>
 
-Undo with "取消 Dhizuku 激活" at the bottom; until then the app stays device owner.
+### Revert
+
+**取消 Dhizuku 激活（停止运行）** revokes device-owner status without uninstalling anything. It stays until you do.
 
 <p align="center">
   <img src="https://dhizuku-toolbox.pages.dev/guide.gif?v=34" width="300" alt="Walkthrough (15 s, silent loop; Chinese UI)">
 </p>
 <p align="center"><sub><a href="https://dhizuku-toolbox.pages.dev/guide.gif">GIF not loading? Open it directly</a></sub></p>
+
+### Log
+
+The log pane records each step plus raw device output, and mirrors it to `Android/data/com.toolbox.dhizuku/files/logs/toolbox.log` (rotated to `.1` past 512 KB). Tap "复制日志（反馈问题用）" when reporting a problem.
 
 ## Troubleshooting
 
@@ -66,11 +93,13 @@ Undo with "取消 Dhizuku 激活" at the bottom; until then the app stays device
 | `already has accounts` | Accounts remain: run "①删除账户"; app-created accounts need data clearing or uninstall |
 | Another user exists | Atomic Privacy System counts as a user: run "②重置原子隐私系统" and confirm only the owner remains |
 | `Attempt to remove non-test admin` | Retail builds block external removal: revoke inside the Dhizuku app |
-| Install returns code 4 or stays pending | Tap "刷新安装状态", then "重启本应用（刷新包信息）" |
+| A row says "本机不支持（需 Android 10）" | The OS is below that app's requirement; the other three rows are unaffected |
+| Install returns code 4 or stays pending | Leaving and re-entering the app re-reads state; if still wrong, tap the row to install again |
+| A row says "可升级到 x.x" | A newer build is bundled; tap the row to install over, settings kept |
 | In-app update says you are current while the page shows a newer build | Your copy is too old to see it — reinstall once from the page; data is kept |
 | vivo account or push breaks after cleanup | Tap "恢复已清理的组件" |
 
-Use "复制日志" in the app when reporting an issue.
+Use "复制日志（反馈问题用）" in the app when reporting an issue; the log also stays in `logs/toolbox.log`.
 
 ## Cautions
 
