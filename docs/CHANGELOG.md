@@ -1,5 +1,9 @@
 # Dhizuku 工具箱 交付说明
 
+## 未发布（本地改动 35）
+
+- 「④ 用 Shizuku 激活 Dhizuku」点击后直接打开 Dhizuku（由它自己用 Shizuku 激活），本应用不再执行 dpm 命令；删除 `dhizukuIsOwner()`、`activationReason()`。
+
 ## 未发布（本地改动 34）
 
 - 「打开 Dhizuku」恢复为激活动作，按钮写作「④ 用 Shizuku 激活 Dhizuku」，排在 ① 删除账户 / ② 重置原子隐私 / ③ 卸载豆包 之后。

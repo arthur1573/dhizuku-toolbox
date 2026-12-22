@@ -1410,83 +1410,18 @@ public class MainActivity extends Activity {
         }
 
         log(T("④ 用 Shizuku 激活 Dhizuku","④ Activate Dhizuku via Shizuku"));
-        String out = exec("dpm set-device-owner " + DHIZUKU_ADMIN);
-        log(T("dpm 输出：","dpm output: ") + (out.trim().isEmpty() ? T("（无输出）","(no output)") : brief(out)));
-
-        boolean ok = dhizukuIsOwner();
-        String ownerLine = deviceOwners();
-        log(T("复查：","Re-check: ") + (ok ? T("Dhizuku 已是设备所有者","Dhizuku is the device owner")
-                : T("Dhizuku 仍不是设备所有者","Dhizuku is still not the device owner"))
-                + "  ·  " + T("系统所有者：","system owners: ")
-                + (ownerLine.isEmpty() ? T("（无）","(none)") : brief(ownerLine)));
+        log(T("预检通过，打开 Dhizuku。它自己会用 Shizuku 完成激活。","Pre-checks passed; opening Dhizuku, which activates itself with Shizuku."));
+        setState(T("已打开 Dhizuku，点它的「启用」完成激活，回本页看状态。","Dhizuku opened; tap Enable there, then come back to check the state."));
+        setStateColor(Color.parseColor("#8E929A"));
         handler.post(new Runnable() {
             @Override
             public void run() {
-                refreshDhizukuState();
+                openDhizuku();
+                Toast.makeText(MainActivity.this,
+                        T("已打开 Dhizuku，点它的「启用」完成激活","Dhizuku opened; tap Enable there to finish activation"),
+                        Toast.LENGTH_LONG).show();
             }
         });
-        if (ok) {
-            log(T("激活成功。","Activated."));
-            log(T("下一步：打开遥测组件清理 → 设置 → 启动「增强版」，它才会走 Dhizuku。","Next: open Telemetry Cleaner → Settings → enable Enhanced mode so it runs on Dhizuku."));
-            setState(T("已激活。","Activated."));
-            setStateColor(Color.parseColor("#8E929A"));
-            handler.post(new Runnable() {
-                @Override
-                public void run() {
-                    Toast.makeText(MainActivity.this,
-                            T("激活成功：Dhizuku 已是设备所有者","Activated: Dhizuku is now the device owner"),
-                            Toast.LENGTH_LONG).show();
-                }
-            });
-        } else {
-            final String reason = activationReason(out);
-            log(T("激活失败：","Activation failed: ") + reason);
-            setState(T("激活失败：","Activation failed: ") + reason);
-            setStateColor(Color.parseColor("#FF6B6B"));
-            handler.post(new Runnable() {
-                @Override
-                public void run() {
-                    showFailureToast(reason);
-                }
-            });
-            refreshBlockers();
-        }
-    }
-
-    /** 权威判断：Dhizuku 现在是不是设备所有者。先问系统 API，再退回命令行查询。 */
-    private boolean dhizukuIsOwner() {
-        try {
-            android.app.admin.DevicePolicyManager d =
-                    (android.app.admin.DevicePolicyManager) getSystemService(DEVICE_POLICY_SERVICE);
-            if (d != null && d.isDeviceOwnerApp(DHIZUKU_PKG)) {
-                return true;
-            }
-        } catch (Throwable ignored) {
-        }
-        String owners = deviceOwners();
-        return owners.toLowerCase().contains("device owner") && owners.contains(DHIZUKU_PKG);
-    }
-
-    /** 把 dpm 的原话翻成一句能照做的原因。 */
-    private String activationReason(String out) {
-        String t = out == null ? "" : out.toLowerCase();
-        if (t.contains("already has accounts")) {
-            return T("还有账号没删，先去「设置 → 账号」逐个移除","Accounts still exist; remove them in Settings → Accounts");
-        }
-        if (t.contains("multiple users")) {
-            return T("还有机主之外的用户，先删除再试","Extra users still exist; remove them first");
-        }
-        if (t.contains("already") && t.contains("owner")) {
-            return T("系统里已有设备所有者，先撤销它","A device owner already exists; revoke it first");
-        }
-        if (t.contains("unknown admin")) {
-            return T("找不到 Dhizuku 的管理组件，确认 Dhizuku 已装好","Dhizuku admin component not found; check the install");
-        }
-        if (t.contains("not allowed")) {
-            return T("厂商系统拒绝执行这条命令","The vendor refuses this command");
-        }
-        String b = brief(out);
-        return b.isEmpty() ? T("命令没有返回结果","The command returned nothing") : b;
     }
 
     /** 查询设备所有者：新系统是 list-owners，旧系统是 list owners；都没有就返回空。 */
