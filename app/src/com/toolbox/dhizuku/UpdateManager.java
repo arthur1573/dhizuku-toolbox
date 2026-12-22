@@ -328,16 +328,26 @@ final class UpdateManager {
                 try {
                     File dir = new File(act.getCacheDir(), "apk");
                     if (!dir.exists() && !dir.mkdirs()) throw new RuntimeException(Text.T("无法创建缓存目录", "Cannot create the cache folder"));
+                    // 下载前先清掉上一轮留下的包，避免空间不够还傻等到一半才断
+                    cleanOldApks(dir);
                     final File target = new File(dir, "DhizukuToolbox-" + tag + ".apk");
+                    long usable = dir.getUsableSpace();
+                    if (usable > 0 && usable < 40L * 1024L * 1024L) {
+                        throw new RuntimeException(Text.T("剩余空间不足 40 MB，先清理一下再试", "Less than 40 MB free; free up some space and retry"));
+                    }
                     String src = null;
                     for (String cand : candidates) {
-                        try {
-                            downloadTo(cand, target);
-                            src = cand;
-                            break;
-                        } catch (Throwable ignored) {
-                            // 换下一条线路
+                        for (int attempt = 0; attempt < 2; attempt++) {
+                            try {
+                                downloadTo(cand, target);
+                                src = cand;
+                                break;
+                            } catch (Throwable ignored) {
+                                // 同一条线路再试一次，仍然失败就换下一条
+                                deleteQuietly(target);
+                            }
                         }
+                        if (src != null) break;
                     }
                     if (src == null) throw new RuntimeException(Text.T("所有下载线路都不通", "Every download mirror failed"));
                     if (target.length() < 1024 * 1024) throw new RuntimeException(Text.T("下载内容过小，可能被网关拦截", "Downloaded file too small; maybe intercepted"));
@@ -370,6 +380,8 @@ final class UpdateManager {
     /** 单条线路下载到目标文件，失败抛异常。 */
     private void downloadTo(String url, File target) throws Exception {
         HttpURLConnection c = null;
+        InputStream in = null;
+        OutputStream out = null;
         try {
             c = (HttpURLConnection) new URL(url).openConnection();
             c.setInstanceFollowRedirects(true);
@@ -379,8 +391,8 @@ final class UpdateManager {
             int code = c.getResponseCode();
             if (code / 100 != 2 && code / 100 != 3) throw new RuntimeException("HTTP " + code);
             long total = c.getContentLength();
-            InputStream in = c.getInputStream();
-            OutputStream out = new FileOutputStream(target);
+            in = c.getInputStream();
+            out = new FileOutputStream(target);
             byte[] buf = new byte[65536];
             long done = 0;
             int lastPct = -1;
@@ -402,11 +414,31 @@ final class UpdateManager {
                 }
             }
             out.flush();
-            out.close();
-            in.close();
+            // 服务器报了长度就必须收满，否则这次下载作废，交给重试
+            if (total > 0 && done != total) {
+                throw new RuntimeException("short read " + done + "/" + total);
+            }
         } finally {
+            try { if (out != null) out.close(); } catch (Throwable ignored) { }
+            try { if (in != null) in.close(); } catch (Throwable ignored) { }
             if (c != null) c.disconnect();
         }
+    }
+
+    /** 清掉缓存目录里上一轮下载的包，只保留当前进程要用的那份。 */
+    private void cleanOldApks(File dir) {
+        try {
+            File[] list = dir.listFiles();
+            if (list == null) return;
+            for (File f : list) {
+                if (f.isFile() && f.getName().endsWith(".apk")) f.delete();
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void deleteQuietly(File f) {
+        try { if (f != null) f.delete(); } catch (Throwable ignored) { }
     }
 
     private void installUpdate(final File apk) {
@@ -417,15 +449,38 @@ final class UpdateManager {
                 view.setText(Text.T("下载完成，正在拉起系统安装界面…", "Download complete, opening the system installer…"));
             }
         });
+        // 没有「安装未知应用」权限时会话一定失败，提前把人引到设置页，别白等
+        if (!act.getPackageManager().canRequestPackageInstalls()) {
+            updating = false;
+            handler.post(new Runnable() {
+                @Override
+                public void run() {
+                    button.setEnabled(true);
+                    button.setText(Text.T("检查更新", "Check for updates"));
+                    view.setText(Text.T("新版本已下载好，但本应用还没有「安装未知应用」权限：请在设置里打开后，再点一次「检查更新」。",
+                            "The new build is downloaded, but this app may not install packages. Allow it in Settings, then tap Check for updates again."));
+                }
+            });
+            try {
+                act.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + act.getPackageName()))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (Throwable ignored) {
+            }
+            return;
+        }
+        PackageInstaller.Session session = null;
+        InputStream in = null;
+        OutputStream out = null;
         try {
             PackageInstaller installer = act.getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams params =
                     new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             params.setAppPackageName(act.getPackageName());
             int sessionId = installer.createSession(params);
-            PackageInstaller.Session session = installer.openSession(sessionId);
-            InputStream in = new FileInputStream(apk);
-            OutputStream out = session.openWrite("base.apk", 0, -1);
+            session = installer.openSession(sessionId);
+            in = new FileInputStream(apk);
+            out = session.openWrite("base.apk", 0, -1);
             byte[] buffer = new byte[65536];
             int read;
             while ((read = in.read(buffer)) > 0) {
@@ -434,7 +489,9 @@ final class UpdateManager {
             out.flush();
             session.fsync(out);
             out.close();
+            out = null;
             in.close();
+            in = null;
             Intent resultIntent = new Intent(act, InstallReceiver.class);
             resultIntent.setAction("com.toolbox.dhizuku.UPDATE_RESULT");
             PendingIntent pending = PendingIntent.getBroadcast(
@@ -442,8 +499,9 @@ final class UpdateManager {
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
             session.commit(pending.getIntentSender());
             session.close();
+            session = null;
         } catch (Throwable t) {
-            // 会话不可用时退回系统安装器，包已经落在 ApkProvider 能读到的同名路径上
+            // 会话不可用时退回系统安装器，包已经在 cacheDir/apk 下，ApkProvider 读得到
             try {
                 Uri uri = Uri.parse("content://" + ApkProvider.AUTHORITY + "/" + apk.getName());
                 Intent intent = new Intent(Intent.ACTION_VIEW);
@@ -457,6 +515,10 @@ final class UpdateManager {
             button.setEnabled(true);
             button.setText(Text.T("检查更新", "Check for updates"));
             view.setText(Text.T("安装失败：", "Install failed: ") + t.getClass().getSimpleName());
+        } finally {
+            try { if (out != null) out.close(); } catch (Throwable ignored) { }
+            try { if (in != null) in.close(); } catch (Throwable ignored) { }
+            try { if (session != null) session.close(); } catch (Throwable ignored) { }
         }
     }
 

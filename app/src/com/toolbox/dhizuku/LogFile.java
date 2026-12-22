@@ -13,7 +13,8 @@ import java.util.Locale;
  * 把界面日志同时写进文件，反馈问题时直接发这个文件。
  *
  * <p>剪贴板有长度限制，进程被杀日志也没了，落盘才能留住上一次失败的原因。
- * 超过 512 KB 就轮转一份 toolbox.log.1，不会无限长。
+ * 超过 512 KB 就轮转一份 toolbox.log.1，不会无限长。写不进去就安静跳过，
+ * 绝不能因为日志把主流程拖崩。
  */
 final class LogFile {
 
@@ -23,16 +24,36 @@ final class LogFile {
     private LogFile() {
     }
 
+    /** 日志目录：外置目录优先，不可用时退回内部存储，再不行返回 null。 */
+    private static File dir(Context c) {
+        try {
+            File base = c.getExternalFilesDir(null);
+            if (base != null) {
+                File dir = new File(base, "logs");
+                if (dir.exists() || dir.mkdirs()) return dir;
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            File dir = new File(c.getFilesDir(), "logs");
+            if (dir.exists() || dir.mkdirs()) return dir;
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     /** 日志文件位置：/Android/data/包名/files/logs/toolbox.log，不需要存储权限。 */
     static File file(Context c) {
-        File dir = new File(c.getExternalFilesDir(null), "logs");
-        if (!dir.exists()) {
-            dir.mkdirs();
+        File d = dir(c);
+        if (d == null) {
+            return new File(new File(c.getFilesDir(), "logs"), "toolbox.log");
         }
-        return new File(dir, "toolbox.log");
+        return new File(d, "toolbox.log");
     }
 
     static void append(Context c, String text) {
+        if (text == null) return;
+        OutputStreamWriter w = null;
         try {
             File f = file(c);
             if (f.length() > MAX) {
@@ -40,16 +61,32 @@ final class LogFile {
                 old.delete();
                 f.renameTo(old);
             }
-            FileOutputStream out = new FileOutputStream(f, true);
-            OutputStreamWriter w = new OutputStreamWriter(out, "UTF-8");
+            w = new OutputStreamWriter(new FileOutputStream(f, true), "UTF-8");
             w.write(FMT.format(new Date()));
             w.write("  ");
             w.write(text);
             w.write('\n');
             w.flush();
-            w.close();
         } catch (Throwable ignored) {
             // 外置目录不可用时不写，界面日志照常
+        } finally {
+            try { if (w != null) w.close(); } catch (Throwable ignored) { }
         }
+    }
+
+    /** 异常堆栈转短文本，最多 8 KB，避免把日志撑爆。 */
+    static String stack(Throwable t) {
+        if (t == null) return "";
+        java.io.StringWriter sw = new java.io.StringWriter();
+        java.io.PrintWriter pw = new java.io.PrintWriter(sw);
+        try {
+            t.printStackTrace(pw);
+            pw.flush();
+        } catch (Throwable ignored) {
+        } finally {
+            try { pw.close(); } catch (Throwable ignored) { }
+        }
+        String s = sw.toString();
+        return s.length() > 8192 ? s.substring(0, 8192) + "\n…（已截断）" : s;
     }
 }

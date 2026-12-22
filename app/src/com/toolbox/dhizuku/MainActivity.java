@@ -116,10 +116,20 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // 第一件事就装兜底，后面无论哪一步炸都能留下堆栈
+        CrashGuard.install(getApplicationContext());
         super.onCreate(savedInstanceState);
-        Text.setEnglish(getSharedPreferences("prefs", MODE_PRIVATE).getBoolean(Text.PREF_LANG,
-                !java.util.Locale.getDefault().getLanguage().startsWith("zh")));
-        buildUi();
+        try {
+            Text.setEnglish(getSharedPreferences("prefs", MODE_PRIVATE).getBoolean(Text.PREF_LANG,
+                    !java.util.Locale.getDefault().getLanguage().startsWith("zh")));
+        } catch (Throwable ignored) {
+        }
+        try {
+            buildUi();
+        } catch (Throwable t) {
+            showBrokenUi(t);
+            return;
+        }
         installer = new Installer(this, handler, APPS, statusViews, installButton, installHint,
                 new Installer.Host() {
                     @Override
@@ -161,30 +171,75 @@ public class MainActivity extends Activity {
                 compView.setVisibility(line.length() > 0 ? View.VISIBLE : View.GONE);
             }
         });
-        InstallReceiver.listener = new InstallReceiver.Listener() {
-            @Override
-            public void onInstallStatus(final int status) {
-                handler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        // 自身更新优先认领，剩下的才是四组件安装
-                        if (update.handleInstallStatus(status)) {
-                            return;
+        try {
+            InstallReceiver.listener = new InstallReceiver.Listener() {
+                @Override
+                public void onInstallStatus(final int status) {
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                // 自身更新优先认领，剩下的才是四组件安装
+                                if (update != null && update.handleInstallStatus(status)) {
+                                    return;
+                                }
+                                if (installer != null) installer.handleInstallStatus(status);
+                            } catch (Throwable t) {
+                                log(T("处理安装结果时出错：", "Error while handling install result: ")
+                                        + t.getClass().getSimpleName());
+                            }
                         }
-                        installer.handleInstallStatus(status);
-                    }
-                });
-            }
-        };
+                    });
+                }
+            };
+        } catch (Throwable t) {
+            log(T("安装结果监听没挂上：", "Could not hook the install listener: ")
+                    + t.getClass().getSimpleName() + T("，装完请手动刷新。", "; refresh manually after installing."));
+        }
+        // 上次是不是崩着退的：直接把堆栈摊在日志里，省得用户只说一句「闪退了」
+        String lastCrash = CrashGuard.takeLast(this);
+        if (lastCrash != null) {
+            log(T("上次运行异常退出：", "Last run ended with a crash:") + "\n" + lastCrash);
+        }
+    }
+
+    /**
+     * 界面都搭不起来时的降级页：至少能看清原因、能复制日志，
+     * 而不是黑屏或反复闪退。
+     */
+    private void showBrokenUi(Throwable t) {
+        try {
+            CrashGuard.install(getApplicationContext());
+            LogFile.append(this, "buildUi 失败：\n" + LogFile.stack(t));
+            ScrollView scroll = new ScrollView(this);
+            scroll.setBackgroundColor(Color.parseColor("#111215"));
+            final TextView tv = new TextView(this);
+            tv.setPadding(dp(22), dp(40), dp(22), dp(40));
+            tv.setTextColor(Color.parseColor("#E6E8EB"));
+            tv.setTextSize(14);
+            tv.setText(Text.T("界面初始化失败", "The UI failed to start")
+                    + "\n\n" + LogFile.stack(t)
+                    + "\n\n" + Text.T("日志文件：", "Log file: ") + LogFile.file(this).getAbsolutePath()
+                    + "\n" + Text.T("长按这段文字可复制。", "Long-press this text to copy it."));
+            tv.setTextIsSelectable(true);
+            scroll.addView(tv);
+            setContentView(scroll);
+        } catch (Throwable ignored) {
+            // 连降级页都建不出来，只能交给系统结束进程
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        refreshInstalled();
-        refreshShizukuState();
-        refreshDhizukuState();
-        installer.reconcile();
+        try {
+            refreshInstalled();
+            refreshShizukuState();
+            refreshDhizukuState();
+            if (installer != null) installer.reconcile();
+        } catch (Throwable t) {
+            log(T("刷新状态时出错：", "Error while refreshing state: ") + t.getClass().getSimpleName());
+        }
     }
 
     @Override
@@ -201,6 +256,11 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         InstallReceiver.listener = null;
+        // 界面销毁后还挂着的延迟任务（安装轮询、状态刷新）会打到已销毁的 View 上
+        try {
+            handler.removeCallbacksAndMessages(null);
+        } catch (Throwable ignored) {
+        }
         super.onDestroy();
     }
 
@@ -718,26 +778,37 @@ public class MainActivity extends Activity {
 
     private void refreshInstalled() {
         for (int i = 0; i < APPS.length; i++) {
-            if (unsupported(i)) {
-                statusViews[i].setText(T("本机不支持", "Not supported") + T("（需 Android ", " (needs Android ")
-                        + androidName(bundledMinSdk(i)) + "）");
-                statusViews[i].setTextColor(Color.parseColor("#767B84"));
-                continue;
-            }
-            String version = installedVersion(APPS[i][1]);
-            if (version == null) {
-                statusViews[i].setText(T("待安装","Not installed"));
+            if (statusViews[i] == null) continue;
+            try {
+                refreshOne(i);
+            } catch (Throwable t) {
+                // 单个组件读状态失败不能连累另外三行
+                statusViews[i].setText(T("状态未知", "Unknown"));
                 statusViews[i].setTextColor(Color.parseColor("#8E929A"));
-                continue;
             }
-            String bundled = bundledVersionName(i);
-            if (needsUpgrade(i) && bundled != null) {
-                statusViews[i].setText(T("已安装 ","Installed ") + version + T(" · 可升级到 "," · update to ") + bundled);
-                statusViews[i].setTextColor(Color.parseColor("#F2B33D"));
-            } else {
-                statusViews[i].setText(T("已安装 ","Installed ") + version);
-                statusViews[i].setTextColor(Color.parseColor("#4CD07D"));
-            }
+        }
+    }
+
+    private void refreshOne(int i) {
+        if (unsupported(i)) {
+            statusViews[i].setText(T("本机不支持", "Not supported") + T("（需 Android ", " (needs Android ")
+                    + androidName(bundledMinSdk(i)) + "）");
+            statusViews[i].setTextColor(Color.parseColor("#767B84"));
+            return;
+        }
+        String version = installedVersion(APPS[i][1]);
+        if (version == null) {
+            statusViews[i].setText(T("待安装", "Not installed"));
+            statusViews[i].setTextColor(Color.parseColor("#8E929A"));
+            return;
+        }
+        String bundled = bundledVersionName(i);
+        if (needsUpgrade(i) && bundled != null) {
+            statusViews[i].setText(T("已安装 ", "Installed ") + version + T(" · 可升级到 ", " · update to ") + bundled);
+            statusViews[i].setTextColor(Color.parseColor("#F2B33D"));
+        } else {
+            statusViews[i].setText(T("已安装 ", "Installed ") + version);
+            statusViews[i].setTextColor(Color.parseColor("#4CD07D"));
         }
     }
 
@@ -751,8 +822,9 @@ public class MainActivity extends Activity {
 
     private final java.util.HashMap<Integer, Boolean> certCache = new java.util.HashMap<>();
 
-    /** 内置包签名是否与记录一致；取不到证书按不一致处理，宁可不装。 */
+    /** 内置包签名是否与记录一致；取不到证书、或包名对不上，一律按不一致处理，宁可不装。 */
     boolean signatureOk(int index) {
+        if (index < 0 || index >= APPS.length || index >= APK_CERT_SHA.length) return false;
         Boolean cached = certCache.get(index);
         if (cached != null) return cached;
         boolean ok = false;
@@ -760,14 +832,17 @@ public class MainActivity extends Activity {
             java.io.File f = bundledFile(index);
             android.content.pm.PackageInfo pi = getPackageManager().getPackageArchiveInfo(
                     f.getAbsolutePath(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
-            android.content.pm.Signature[] sigs = pi == null || pi.signingInfo == null
-                    ? null : pi.signingInfo.getApkContentsSigners();
-            if (sigs != null && sigs.length > 0) {
-                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-                byte[] dig = md.digest(sigs[0].toByteArray());
-                StringBuilder sb = new StringBuilder();
-                for (byte b : dig) sb.append(String.format("%02x", b));
-                ok = sb.toString().equalsIgnoreCase(APK_CERT_SHA[index]);
+            // 包名也必须对上：防止有人把同名证书下的另一个应用塞进 assets
+            if (pi != null && APPS[index][1].equals(pi.packageName)) {
+                android.content.pm.Signature[] sigs = pi.signingInfo == null
+                        ? null : pi.signingInfo.getApkContentsSigners();
+                if (sigs != null && sigs.length > 0) {
+                    java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                    byte[] dig = md.digest(sigs[0].toByteArray());
+                    StringBuilder sb = new StringBuilder();
+                    for (byte b : dig) sb.append(String.format("%02x", b));
+                    ok = sb.toString().equalsIgnoreCase(APK_CERT_SHA[index]);
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -775,20 +850,34 @@ public class MainActivity extends Activity {
         return ok;
     }
 
-    /** assets 里的包先落到 cacheDir，返回那个文件；解析版本和校验证书都用它。 */
+    /** assets 里的包先落到 cacheDir，返回那个文件；先写 .tmp 再改名，进程被杀不会留下半截文件。 */
     private java.io.File bundledFile(int index) throws java.io.IOException {
         String asset = APPS[index][2];
         java.io.File f = new java.io.File(getCacheDir(), "bundle-" + asset);
-        if (!f.exists() || f.length() == 0) {
-            java.io.InputStream in = getAssets().open(asset);
-            java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+        if (f.exists() && f.length() > 0) return f;
+        java.io.File tmp = new java.io.File(getCacheDir(), "bundle-" + asset + ".tmp");
+        tmp.delete();
+        java.io.InputStream in = null;
+        java.io.FileOutputStream out = null;
+        try {
+            in = getAssets().open(asset);
+            out = new java.io.FileOutputStream(tmp);
             byte[] buf = new byte[65536];
             int n;
             while ((n = in.read(buf)) > 0) {
                 out.write(buf, 0, n);
             }
+            out.flush();
             out.close();
-            in.close();
+            out = null;
+            if (tmp.length() == 0) throw new java.io.IOException("内置包为空：" + asset);
+            if (!tmp.renameTo(f)) {
+                throw new java.io.IOException("无法写入缓存文件：" + f);
+            }
+        } finally {
+            try { if (in != null) in.close(); } catch (Throwable ignored) { }
+            try { if (out != null) out.close(); } catch (Throwable ignored) { }
+            if (tmp.exists()) tmp.delete();
         }
         return f;
     }
@@ -1976,10 +2065,15 @@ public class MainActivity extends Activity {
     }
 
     private void log(final String text) {
+        if (text == null) return;
         handler.post(new Runnable() {
             @Override
             public void run() {
-                logView.append(text + "\n");
+                try {
+                    if (logView != null) logView.append(text + "\n");
+                } catch (Throwable ignored) {
+                    // 界面已经销毁时只落盘
+                }
                 LogFile.append(MainActivity.this, text);
             }
         });
@@ -1989,7 +2083,10 @@ public class MainActivity extends Activity {
         handler.post(new Runnable() {
             @Override
             public void run() {
-                stateView.setText(text);
+                try {
+                    if (stateView != null) stateView.setText(text);
+                } catch (Throwable ignored) {
+                }
                 refreshDhizukuState();
             }
         });

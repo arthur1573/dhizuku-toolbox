@@ -38,16 +38,28 @@ public class ApkProvider extends ContentProvider {
         File target = new File(dir, name);
         try {
             if (!target.exists() || target.length() == 0) {
-                InputStream in = getContext().getAssets().open(name);
-                OutputStream os = new FileOutputStream(target);
-                byte[] buf = new byte[65536];
-                int n;
-                while ((n = in.read(buf)) > 0) {
-                    os.write(buf, 0, n);
+                // 先写 .tmp 再改名：中途被杀也不会留下半截包，下次还能重来
+                File tmp = new File(dir, name + ".tmp");
+                tmp.delete();
+                InputStream in = null;
+                OutputStream os = null;
+                try {
+                    in = getContext().getAssets().open(name);
+                    os = new FileOutputStream(tmp);
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        os.write(buf, 0, n);
+                    }
+                    os.flush();
+                } finally {
+                    try { if (os != null) os.close(); } catch (Throwable ignored) { }
+                    try { if (in != null) in.close(); } catch (Throwable ignored) { }
                 }
-                os.flush();
-                os.close();
-                in.close();
+                if (tmp.length() == 0 || !tmp.renameTo(target)) {
+                    tmp.delete();
+                    throw new FileNotFoundException("无法准备 " + name);
+                }
             }
             return ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_READ_ONLY);
         } catch (Throwable t) {

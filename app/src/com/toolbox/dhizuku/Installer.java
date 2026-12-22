@@ -102,6 +102,10 @@ final class Installer {
     }
 
     void installAt(final int index) {
+        if (index < 0 || index >= apps.length || statusViews == null || index >= statusViews.length) {
+            // 索引越界只可能是调用方写错，宁可什么都不做，也不让界面崩
+            return;
+        }
         if (host.unsupported(index)) {
             statusViews[index].setText(Text.T("本机不支持", "Not supported"));
             statusViews[index].setTextColor(Color.parseColor("#767B84"));
@@ -124,6 +128,14 @@ final class Installer {
             installHint.setText(Text.T("请先允许安装未知应用。", "Allow installing unknown apps first."));
             return;
         }
+        if (!assetReady(index)) {
+            statusViews[index].setText(Text.T("内置包缺失", "Bundled APK missing"));
+            statusViews[index].setTextColor(Color.parseColor("#E05B5B"));
+            installHint.setText(Text.T("内置的 ", "The bundled ") + Text.N(apps[index][0]) + Text.T(
+                    " 安装包为空或读不出来，已跳过：请重新下载本应用。",
+                    " APK is empty or unreadable, skipped. Re-download this app."));
+            return;
+        }
         busy = true;
         busySince = System.currentTimeMillis();
         fallbackTried = false;
@@ -134,26 +146,38 @@ final class Installer {
         statusViews[index].setTextColor(Color.parseColor("#F2B33D"));
         installHint.setText(Text.T("正在拉起系统安装界面：", "Opening the system installer: ") + Text.N(apps[index][0]) + Text.T("，点「安装」后自动进下一个。", ". Tap Install and it moves on to the next one."));
 
+        InputStream in = null;
+        OutputStream out = null;
+        PackageInstaller.Session session = null;
         try {
             PackageInstaller pi = act.getPackageManager().getPackageInstaller();
             PackageInstaller.SessionParams params =
                     new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             params.setAppPackageName(apps[index][1]);
             int sessionId = pi.createSession(params);
-            PackageInstaller.Session session = pi.openSession(sessionId);
+            session = pi.openSession(sessionId);
 
-            InputStream in = act.getAssets().open(apps[index][2]);
-            OutputStream out = session.openWrite("base.apk", 0, -1);
+            long expect = assetSize(index);
+            in = act.getAssets().open(apps[index][2]);
+            out = session.openWrite("base.apk", 0, -1);
             byte[] buffer = new byte[65536];
             int read;
+            long written = 0;
             while ((read = in.read(buffer)) > 0) {
                 out.write(buffer, 0, read);
+                written += read;
             }
             out.flush();
             // 必须 fsync，否则系统可能读到还没落盘的半截文件，判定为无效（结果码 4）
             session.fsync(out);
+            if (expect > 0 && written != expect) {
+                throw new java.io.IOException(Text.T("写入不完整 ", "incomplete write ")
+                        + written + "/" + expect);
+            }
             out.close();
+            out = null;
             in.close();
+            in = null;
 
             Intent resultIntent = new Intent(act, InstallReceiver.class);
             resultIntent.setAction("com.toolbox.dhizuku.INSTALL_RESULT");
@@ -162,6 +186,7 @@ final class Installer {
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
             session.commit(pending.getIntentSender());
             session.close();
+            session = null;
 
             pollInstalled(index, System.currentTimeMillis());
         } catch (Throwable t) {
@@ -170,7 +195,46 @@ final class Installer {
             installHint.setText(Text.T("安装会话不可用（", "Install session unavailable (") + t.getClass().getSimpleName()
                     + Text.T("），改用系统安装器打开同一个包。", "); opening the same package with the system installer."));
             fallbackInstall(index);
+        } finally {
+            closeQuietly(in);
+            closeQuietly(out);
+            try { if (session != null) session.close(); } catch (Throwable ignored) { }
         }
+    }
+
+    /** 内置包在 assets 里的大小；读不到返回 -1。 */
+    private long assetSize(int index) {
+        android.content.res.AssetFileDescriptor fd = null;
+        try {
+            fd = act.getAssets().openFd(apps[index][2]);
+            return fd.getLength();
+        } catch (Throwable t) {
+            return -1L;
+        } finally {
+            try { if (fd != null) fd.close(); } catch (Throwable ignored) { }
+        }
+    }
+
+    /** assets 里的包是否存在且有内容，缺包时不要建安装会话。 */
+    private boolean assetReady(int index) {
+        long size = assetSize(index);
+        if (size > 0) return true;
+        // openFd 对压缩条目会失败，退回按流读，能读到至少一个字节就算有
+        InputStream in = null;
+        try {
+            in = act.getAssets().open(apps[index][2]);
+            int first = in.read();
+            return first >= 0;
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            closeQuietly(in);
+        }
+    }
+
+    private static void closeQuietly(java.io.Closeable c) {
+        if (c == null) return;
+        try { c.close(); } catch (Throwable ignored) { }
     }
 
     /** 备用通道：把 assets 里的包交给系统安装器，绕开会话被拒的情况。 */
@@ -226,6 +290,15 @@ final class Installer {
         handler.postDelayed(new Runnable() {
             @Override
             public void run() {
+                try {
+                    pollOnce(index, startAt);
+                } catch (Throwable t) {
+                    // 轮询里的任何意外都不能把界面卡在「安装中」
+                    finishWithError(index, t);
+                }
+            }
+
+            private void pollOnce(int index, long startAt) {
                 // 升级场景下「已装旧版」也为真，必须等版本号真的变新才算装完
                 if (host.isInstalled(apps[index][1]) && !host.needsUpgrade(index)) {
                     host.refreshInstalled();
@@ -254,6 +327,19 @@ final class Installer {
                 handler.postDelayed(this, 700);
             }
         }, 900);
+    }
+
+    /** 轮询过程中抛异常时的收尾：恢复按钮、给一行可读的原因，不留下死状态。 */
+    private void finishWithError(int index, Throwable t) {
+        busy = false;
+        installButton.setEnabled(true);
+        installButton.setText(Text.T("继续安装", "Resume install"));
+        if (index >= 0 && index < statusViews.length) {
+            statusViews[index].setText(Text.T("未完成", "Not finished"));
+            statusViews[index].setTextColor(Color.parseColor("#8E929A"));
+        }
+        installHint.setText(Text.T("安装过程中出现异常（", "Something went wrong during install (")
+                + t.getClass().getSimpleName() + Text.T("），可再点一次继续。", "). Tap once more to continue."));
     }
 
     /**
@@ -312,7 +398,7 @@ final class Installer {
         }
         if (status == InstallReceiver.STATUS_NEED_USER_ACTION) {
             int idx0 = currentIndex;
-            if (idx0 >= 0) {
+            if (idx0 >= 0 && idx0 < statusViews.length) {
                 statusViews[idx0].setText(Text.T("等待确认", "Waiting for confirmation"));
                 statusViews[idx0].setTextColor(Color.parseColor("#F2B33D"));
             }
@@ -321,7 +407,7 @@ final class Installer {
         }
         // 会话被拒时不要停在“安装中”，直接切备用通道
         int idx = currentIndex;
-        if (idx >= 0 && (!host.isInstalled(apps[idx][1]) || host.needsUpgrade(idx))) {
+        if (idx >= 0 && idx < apps.length && (!host.isInstalled(apps[idx][1]) || host.needsUpgrade(idx))) {
             statusViews[idx].setText(statusText(status));
             statusViews[idx].setTextColor(Color.parseColor("#F2B33D"));
             installHint.setText(Text.T("会话返回结果码 ", "Install session returned code ") + status + "（"
