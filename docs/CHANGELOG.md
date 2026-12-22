@@ -1,5 +1,15 @@
 # Dhizuku 工具箱 交付说明
 
+## 未发布（本地改动 34）
+
+- 「打开 Dhizuku」恢复为激活动作，按钮写作「④ 用 Shizuku 激活 Dhizuku」，排在 ① 删除账户 / ② 重置原子隐私 / ③ 卸载豆包 之后。
+- 复查用 DevicePolicyManager.isDeviceOwnerApp，失败按 dpm 原话给出中文原因。副标题、② 说明、向导第 4 步、README 中英同步。
+
+## 未发布（本地改动 33）
+
+- 去掉顶部橙色「下一步：…」提示条（nextView / updateNextHint），页面顶部只剩标题与副标题。
+- 副标题改成「装完在 Dhizuku 里点启用」，② 区说明同步。
+
 ## 未发布（本地改动 32）
 
 - 去掉顶部黄字提示条（hintView 与 hint()），原先的临时提示改为写日志。
