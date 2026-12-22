@@ -516,7 +516,7 @@ public class MainActivity extends Activity {
         root.addView(buildDivider());
 
         TextView stopTitle = new TextView(this);
-        stopTitle.setText(T("回退：停用 Dhizuku","Revert: deactivate Dhizuku"));
+        stopTitle.setText(T("⑤ 完成","⑤ Done"));
         stopTitle.setTextColor(Color.WHITE);
         stopTitle.setTextSize(18);
         stopTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -526,14 +526,14 @@ public class MainActivity extends Activity {
         stopSub.setTextColor(Color.parseColor("#8E929A"));
         stopSub.setTextSize(12);
         stopSub.setPadding(0, dp(8), 0, dp(4));
-        stopSub.setText(T("本应用不替你执行撤销。点下面的按钮进 Dhizuku，点右上角菜单「取消激活」，完成后回本页复查。","This app does not revoke anything for you. Open Dhizuku, use the top-right menu → Deactivate, then come back here to re-check."));
+        stopSub.setText(T("激活后不操作就一直保持设备所有者身份。要撤销，点下面的「取消激活」。","Once activated it stays device owner until you revoke it. To revoke, tap Deactivate below."));
         root.addView(stopSub);
 
-        Button revokeButton = buildButton(T("打开 Dhizuku","Open Dhizuku"), false);
+        Button revokeButton = buildButton(T("取消激活","Deactivate"), false);
         revokeButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                openDhizuku();
+                confirmRevoke();
             }
         });
         root.addView(revokeButton);
@@ -1510,7 +1510,7 @@ public class MainActivity extends Activity {
             + "5. 看激活区第一行：变绿显示「已激活运行中（设备所有者）」即成功。\n\n"
             + "6. 打开「遥测组件清理」，进它的设置把「增强版」开关打开——\n"
             + "    不打开就只走 Shizuku 的普通权限，增强功能不生效。\n\n"
-            + "7. 之后可把豆包装回来；页尾的「取消 Dhizuku 激活」只在需要回退时用。";
+            + "7. 之后可把豆包装回来；要撤销激活，用页尾「⑤ 完成」里的「取消激活」。";
 
     private static final String ACC_GUIDE =
             "厂商系统里账号常常删不掉，按下面的步骤走最稳：\n\n"
@@ -1741,6 +1741,35 @@ public class MainActivity extends Activity {
             return false;
         }
         return true;
+    }
+
+    private android.app.AlertDialog lastDialog;
+
+    /** 撤销设备所有者只能在 Dhizuku 里做，这里只给说明并把它打开。 */
+    private void confirmRevoke() {
+        lastDialog = new android.app.AlertDialog.Builder(this)
+                .setTitle(T("手动取消激活","Deactivate manually"))
+                .setMessage(T("设备所有者只能在 Dhizuku 里取消：进入 Dhizuku 后点右上角菜单 →「取消激活」。\n\n下面点「去 Dhizuku」，直接带你到那个界面。",
+                        "Device owner can only be revoked inside Dhizuku: open it and use the top-right menu → Deactivate.\n\nTap Open Dhizuku to jump straight there."))
+                .setNegativeButton(T("关闭","Close"), null)
+                .setPositiveButton(T("去 Dhizuku","Open Dhizuku"), new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        openDhizuku();
+                    }
+                })
+                .create();
+        lastDialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(android.content.DialogInterface d) {
+                // 系统按钮默认全大写，这里保持正常大小写
+                ((android.app.AlertDialog) d)
+                        .getButton(android.content.DialogInterface.BUTTON_POSITIVE).setAllCaps(false);
+                ((android.app.AlertDialog) d)
+                        .getButton(android.content.DialogInterface.BUTTON_NEGATIVE).setAllCaps(false);
+            }
+        });
+        lastDialog.show();
     }
 
     /** 打开 Dhizuku；撤销设备所有者由用户在它自己的界面里手动完成。 */
