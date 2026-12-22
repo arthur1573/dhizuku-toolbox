@@ -63,7 +63,6 @@ public class MainActivity extends Activity {
     private Button uninstallButton;
     private TextView installHint;
     /** 顶部临时提示：配对、增强版这类一次性指引放这里，不挤在安装区。 */
-    private TextView hintView;
     private TextView compView;
     private TextView stateView;
     private TextView logView;
@@ -309,31 +308,6 @@ public class MainActivity extends Activity {
         nextView.setLayoutParams(nlp);
         root.addView(nextView);
 
-        hintView = new TextView(this);
-        hintView.setTextSize(13);
-        hintView.setTextColor(Color.parseColor("#F2B33D"));
-        hintView.setPadding(dp(14), dp(10), dp(14), dp(10));
-        hintView.setBackgroundColor(Color.parseColor("#1A1C21"));
-        hintView.setVisibility(View.GONE);
-        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        hlp.bottomMargin = dp(10);
-        hintView.setLayoutParams(hlp);
-        root.addView(hintView);
-
-        TextView flow = new TextView(this);
-        flow.setText(flowText());
-        flow.setTextColor(Color.parseColor("#B9BEC7"));
-        flow.setTextSize(12);
-        flow.setLineSpacing(dp(3), 1f);
-        flow.setPadding(dp(14), dp(14), dp(14), dp(14));
-        flow.setBackgroundColor(Color.parseColor("#1A1C21"));
-        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        flp.topMargin = dp(4);
-        flp.bottomMargin = dp(8);
-        flow.setLayoutParams(flp);
-        root.addView(flow);
 
         root.addView(buildDivider());
 
@@ -527,7 +501,7 @@ public class MainActivity extends Activity {
         });
         root.addView(doubaoButton);
 
-        activateButton = buildButton(T("激活 Dhizuku","Activate Dhizuku"), true);
+        activateButton = buildButton(T("打开 Dhizuku","Open Dhizuku"), true);
         activateButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -609,6 +583,29 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(revokeButton);
+
+        root.addView(buildDivider());
+
+        TextView usageTitle = new TextView(this);
+        usageTitle.setText(T("使用说明","How to use"));
+        usageTitle.setTextColor(Color.WHITE);
+        usageTitle.setTextSize(18);
+        usageTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        root.addView(usageTitle);
+
+        TextView flow = new TextView(this);
+        flow.setText(flowText());
+        flow.setTextColor(Color.parseColor("#B9BEC7"));
+        flow.setTextSize(12);
+        flow.setLineSpacing(dp(3), 1f);
+        flow.setPadding(dp(14), dp(14), dp(14), dp(14));
+        flow.setBackgroundColor(Color.parseColor("#1A1C21"));
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        flp.topMargin = dp(4);
+        flp.bottomMargin = dp(8);
+        flow.setLayoutParams(flp);
+        root.addView(flow);
 
         scroll.addView(root);
         setContentView(scroll);
@@ -743,7 +740,7 @@ public class MainActivity extends Activity {
                     "Next: start Shizuku → tap Pair and start Shizuku");
             color = Color.parseColor("#F2B33D");
         } else if (!dhizukuOwnerCached) {
-            text = T("下一步：激活 → 点「激活 Dhizuku」", "Next: activate → tap Activate Dhizuku");
+            text = T("下一步：激活 → 点「打开 Dhizuku」，在它里面点启用", "Next: tap Open Dhizuku and enable it there");
             color = Color.parseColor("#F2B33D");
         } else {
             text = T("已就绪：设备所有者已激活", "Ready: device owner is active");
@@ -1189,7 +1186,7 @@ public class MainActivity extends Activity {
             shizukuView.setText(T("Shizuku：未安装。请先在上面安装。","Shizuku: not installed. Install it above first."));
             shizukuView.setTextColor(Color.parseColor("#F2B33D"));
         } else if (running) {
-            shizukuView.setText(T("Shizuku：已运行，可以直接点「激活 Dhizuku」。","Shizuku: running, you can activate now."));
+            shizukuView.setText(T("Shizuku：已运行。激活请点「打开 Dhizuku」。","Shizuku: running. Tap Open Dhizuku to activate."));
             shizukuView.setTextColor(Color.parseColor("#4CC38A"));
         } else if (!developerOptionsOn() && !dhizukuOwnerCached) {
             // 没有开发者选项就没有无线调试，Shizuku 起不来，先把这一步指出来
@@ -1242,7 +1239,7 @@ public class MainActivity extends Activity {
             if (!startActivityQuiet(wifi)) {
                 openWirelessDebugSettings();
             }
-            hint(T("先把「无线调试」打开（保持手机连 Wi-Fi），再回来点一次，我会直接拉起配对。","Turn on Wireless debugging first (keep the phone on Wi-Fi), then come back and tap again; the pairing screen opens directly."));
+            log(T("先把「无线调试」打开（保持手机连 Wi-Fi），再回来点一次，我会直接拉起配对。","Turn on Wireless debugging first (keep the phone on Wi-Fi), then come back and tap again; the pairing screen opens directly."));
             Toast.makeText(this, T("已打开无线调试设置，打开开关后回来再点一次","Wireless debugging settings opened; flip the switch, come back and tap again"), Toast.LENGTH_LONG).show();
             return;
         }
@@ -1251,18 +1248,18 @@ public class MainActivity extends Activity {
         Intent pair = new Intent();
         pair.setComponent(new ComponentName(SHIZUKU_PKG, "moe.shizuku.manager.adb.AdbPairingTutorialActivity"));
         if (startActivityQuiet(pair)) {
-            hint(T("配对输入框在通知栏里。下拉通知找 Shizuku 那条，输 6 位码后回弹窗点「配对」。","The pairing field lives in the notification shade. Pull it down, find the Shizuku notification, type the 6-digit code, then tap Pair in the dialog."));
+            log(T("配对输入框在通知栏里。下拉通知找 Shizuku 那条，输 6 位码后回弹窗点「配对」。","The pairing field lives in the notification shade. Pull it down, find the Shizuku notification, type the 6-digit code, then tap Pair in the dialog."));
             return;
         }
         Intent starter = new Intent();
         starter.setComponent(new ComponentName(SHIZUKU_PKG, "moe.shizuku.manager.starter.StarterActivity"));
         if (startActivityQuiet(starter)) {
-            hint(T("点「通过无线调试启动」，配对码输入框在通知栏里；填完点「配对」，再回本页。","Tap Start via wireless debugging; the code field is in the notification shade. After pairing, come back here."));
+            log(T("点「通过无线调试启动」，配对码输入框在通知栏里；填完点「配对」，再回本页。","Tap Start via wireless debugging; the code field is in the notification shade. After pairing, come back here."));
             return;
         }
         Intent main = getPackageManager().getLaunchIntentForPackage(SHIZUKU_PKG);
         if (main != null && startActivityQuiet(main)) {
-            hint(T("在 Shizuku 主界面点「启动」，按提示配对并启动。","In Shizuku, tap Start and follow the prompts to pair."));
+            log(T("在 Shizuku 主界面点「启动」，按提示配对并启动。","In Shizuku, tap Start and follow the prompts to pair."));
             return;
         }
         Toast.makeText(this, T("打不开 Shizuku，可能未安装","Cannot open Shizuku; it may not be installed"), Toast.LENGTH_SHORT).show();
@@ -1276,7 +1273,7 @@ public class MainActivity extends Activity {
         }
         Intent main = getPackageManager().getLaunchIntentForPackage(TELEMETRY_PKG);
         if (main != null && startActivityQuiet(main)) {
-            hint(T("进「设置」把「增强版」打开，清理才会走 Dhizuku 增强权限。","In its Settings turn on Enhanced mode, otherwise cleanup only gets plain Shizuku permissions."));
+            log(T("进「设置」把「增强版」打开，清理才会走 Dhizuku 增强权限。","In its Settings turn on Enhanced mode, otherwise cleanup only gets plain Shizuku permissions."));
             return;
         }
         Toast.makeText(this, T("打不开遥测组件清理","Cannot open Telemetry Cleaner"), Toast.LENGTH_SHORT).show();
@@ -1300,7 +1297,7 @@ public class MainActivity extends Activity {
         it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             startActivity(it);
-            hint(T("打开「无线调试」开关后回 Shizuku 点「启动」，会弹出配对码。","Enable Wireless debugging, return to Shizuku and tap Start; the pairing code will appear."));
+            log(T("打开「无线调试」开关后回 Shizuku 点「启动」，会弹出配对码。","Enable Wireless debugging, return to Shizuku and tap Start; the pairing code will appear."));
         } catch (Throwable t) {
             Toast.makeText(this, T("打不开开发者选项：","Cannot open developer options: ") + t.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
         }
@@ -1335,7 +1332,7 @@ public class MainActivity extends Activity {
                         public void run() {
                             busyActivate = false;
                             activateButton.setEnabled(true);
-                            activateButton.setText(T("激活 Dhizuku","Activate Dhizuku"));
+                            activateButton.setText(T("打开 Dhizuku","Open Dhizuku"));
                             refreshDhizukuState();
                             updateNextHint();
                         }
@@ -1456,41 +1453,18 @@ public class MainActivity extends Activity {
             return;
         }
 
-        log(T("⑤ 下发设备所有者命令","⑤ Issue the device-owner command"));
-        String out = exec("dpm set-device-owner " + DHIZUKU_ADMIN);
-        log(out.trim().isEmpty() ? T("（无输出）","(no output)") : brief(out));
-
-        log(T("⑥ 复查","⑥ Re-check"));
-        String check = exec("dumpsys device_policy");
-        boolean ok = check.contains("Device Owner") && check.contains(DHIZUKU_PKG);
-        if (ok) {
-            log(T("Dhizuku 已成为设备所有者。","Dhizuku is now the device owner."));
-            log(T("下一步：打开「遥测组件清理」→ 设置 → 启动「增强版」，它才会走 Dhizuku；只走 Shizuku 时是普通权限。","Next: open Telemetry Cleaner → Settings → enable Enhanced mode so it runs on Dhizuku; on Shizuku alone it only has plain permissions."));
-            setState(T("已激活。去遥测组件清理 → 设置 → 启动「增强版」。","Activated. Go to Telemetry Cleaner → Settings → enable Enhanced mode."));
-            setStateColor(Color.parseColor("#8E929A"));
-            handler.post(new Runnable() {
-                @Override
-                public void run() {
-                    Toast.makeText(MainActivity.this,
-                            T("激活成功：Dhizuku 已是设备所有者","Activated: Dhizuku is now the device owner"),
-                            Toast.LENGTH_LONG).show();
-                }
-            });
-        } else {
-            final String reason = activationFailureReason(out);
-            log(T("激活失败：","Activation failed: ") + reason);
-            log(T("上面几行是 dpm 的原始输出；反馈时点「复制日志」一起发。","The lines above are dpm's raw output; include them via Copy log when reporting."));
-            setState(T("激活失败：","Activation failed: ") + reason);
-            setStateColor(Color.parseColor("#FF6B6B"));
-            handler.post(new Runnable() {
-                @Override
-                public void run() {
-                    showFailureToast(reason);
-                }
-            });
-            // 失败后再扫一遍阻塞项，把对应按钮露出来
-            refreshBlockers();
-        }
+        log(T("④ 预检通过，打开 Dhizuku。","④ Pre-checks passed; opening Dhizuku."));
+        setState(T("在 Dhizuku 里点「启用 / 激活」，完成后回本页看状态。","Tap Enable/Activate in Dhizuku, then come back to check the state."));
+        setStateColor(Color.parseColor("#8E929A"));
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                openDhizuku();
+                Toast.makeText(MainActivity.this,
+                        T("已打开 Dhizuku，点它的「启用」完成激活","Dhizuku opened; tap Enable there to finish activation"),
+                        Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     /** 查询设备所有者：新系统是 list-owners，旧系统是 list owners；都没有就返回空。 */
@@ -1523,55 +1497,6 @@ public class MainActivity extends Activity {
     }
 
     /** 取 dpm 输出里第一行有信息量的文字，过长截断。 */
-    private static String snippet(String out) {
-        if (out == null) return "";
-        for (String line : out.split("\n")) {
-            String t = line.trim();
-            if (t.isEmpty() || t.startsWith("$")) continue;
-            if (t.length() > 140) t = t.substring(0, 140) + "…";
-            return t;
-        }
-        return "";
-    }
-
-    /** 把 dpm 的输出翻译成用户能照做的一句话。 */
-    private String activationFailureReason(String out) {
-        String o = out == null ? "" : out.toLowerCase();
-        if (o.contains("already has accounts")) {
-            return T("系统里还有账号没删净。点下面「① 删除账户」，清完再点一次激活。",
-                    "Accounts still exist. Use ① Delete accounts below, then activate again.");
-        }
-        if (o.contains("unknown admin") || o.contains("does not exist") || o.contains("not found")) {
-            return T("系统里找不到 Dhizuku 的设备管理组件，可能是 Dhizuku 没装好或被杀掉了。先重装 Dhizuku 再试。",
-                    "Dhizuku's device-admin component is missing. Reinstall Dhizuku and try again.");
-        }
-        if (o.contains("multiple users") || o.contains("other users") || o.contains("has other")) {
-            return T("本机还有机主之外的用户（原子隐私系统或访客）。点下面「② 重置原子隐私系统」，确认只剩机主再试。",
-                    "Extra users exist (Atomic Privacy System or guest). Reset it and confirm only the owner remains.");
-        }
-        if (o.contains("already") && o.contains("owner")) {
-            return T("系统里已经有设备所有者，一个设备只能有一个。先在 Dhizuku 里撤销它，再点一次激活。",
-                    "Another device owner exists; only one is allowed. Revoke it in Dhizuku, then activate again.");
-        }
-        if (o.contains("provisioned")) {
-            return T("设备已被判定为「已初始化」，系统不允许再设设备所有者。先在设置里把「开发者选项 → 显示『设置向导』」之类的初始化开关关掉，或恢复出厂后跳过引导直接装本应用；仍失败就复制日志反馈。",
-                    "The device counts as provisioned, so the system refuses a device owner. Undo the setup-wizard flag or start from a freshly reset device; otherwise copy the log.");
-        }
-        if (o.contains("not allowed") || o.contains("permission") || o.contains("denied") || o.contains("security")) {
-            return T("系统拒绝了这条命令，多半是厂商限制。先在 Dhizuku 里取消激活后重来；仍失败就复制日志反馈。",
-                    "The system rejected the command, most likely a vendor restriction. Revoke in Dhizuku and retry; if it still fails, copy the log.");
-        }
-        if (out == null || out.trim().isEmpty()) {
-            return T("命令没有回显、状态也没变。先在 Dhizuku 里强制停止再重开，然后点一次激活；仍不行就复制日志反馈。",
-                    "The command returned nothing and the state did not change. Force-stop and reopen Dhizuku, then activate again; otherwise copy the log.");
-        }
-        return T("命令执行了但状态没变。系统原话：","The command ran but nothing changed. Device said: ")
-                + snippet(out)
-                + T("。先在 Dhizuku 里强制停止再重开，然后重试；仍不行就复制日志反馈。",
-                ". Force-stop and reopen Dhizuku, retry; otherwise copy the log.");
-    }
-
-    /** 失败后重新扫账号与用户，把可点的清理按钮露出来。 */
     private void refreshBlockers() {
         new Thread(new Runnable() {
             @Override
@@ -1628,7 +1553,7 @@ public class MainActivity extends Activity {
             + "3. Clear blocking issues, three steps in order:\n"
             + "    ① delete accounts → ② reset Atomic Privacy System → ③ uninstall Doubao.\n"
             + "    Each has a manual walkthrough; afterwards confirm the log shows no accounts and only the owner user.\n\n"
-            + "4. Back at the top, tap Activate Dhizuku and let the log finish.\n\n"
+            + "4. Back at the top, tap Open Dhizuku and tap Enable inside it.\n\n"
             + "5. Check the first row of the activation panel: green \"active as device owner\" means success.\n\n"
             + "6. Open Telemetry Cleaner and switch on Enhanced mode in its settings —\n"
             + "    without it, cleanup only gets plain Shizuku permissions.\n\n"
@@ -1957,12 +1882,12 @@ public class MainActivity extends Activity {
                 it.setComponent(new ComponentName(DHIZUKU_PKG,
                         "com.rosan.dhizuku.ui.activity.SettingsActivity"));
                 if (startActivityQuiet(it)) {
-                    hint(T("在 Dhizuku 里点右上角菜单 →「取消激活」，完成后回本页复查。","In Dhizuku use the top-right menu → Deactivate, then come back here to re-check."));
+                    log(T("在 Dhizuku 里点右上角菜单 →「取消激活」，完成后回本页复查。","In Dhizuku use the top-right menu → Deactivate, then come back here to re-check."));
                     return;
                 }
                 Intent main = getPackageManager().getLaunchIntentForPackage(DHIZUKU_PKG);
                 if (main != null && startActivityQuiet(main)) {
-                    hint(T("在 Dhizuku 里找到「取消激活 / 停用」，完成后回本页复查。","Find Deactivate in Dhizuku, then come back here to re-check."));
+                    log(T("在 Dhizuku 里找到「取消激活 / 停用」，完成后回本页复查。","Find Deactivate in Dhizuku, then come back here to re-check."));
                     return;
                 }
                 Toast.makeText(MainActivity.this, T("打不开 Dhizuku，可能未安装","Cannot open Dhizuku; it may not be installed"), Toast.LENGTH_SHORT).show();
@@ -2049,12 +1974,6 @@ public class MainActivity extends Activity {
     }
 
     /** 顶部一行临时提示，供配对、增强版这类一次性指引用。 */
-    private void hint(String text) {
-        if (hintView == null) return;
-        hintView.setText(text);
-        hintView.setVisibility(View.VISIBLE);
-    }
-
     private void log(final String text) {
         if (text == null) return;
         handler.post(new Runnable() {

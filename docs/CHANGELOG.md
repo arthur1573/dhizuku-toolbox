@@ -1,5 +1,22 @@
 # Dhizuku 工具箱 交付说明
 
+## 未发布（本地改动 32）
+
+- 去掉顶部黄字提示条（hintView 与 hint()），原先的临时提示改为写日志。
+- 七步流程整块从顶部移到最底部，标题「使用说明」。
+
+## 未发布（本地改动 31）
+
+- 「激活 Dhizuku」改为「打开 Dhizuku」：本应用不再执行 `dpm set-device-owner`，保留 ①②③④ 预检与阻塞项提示，通过后直接拉起 Dhizuku 由用户点启用；删除 ⑤⑥ 下发/复查、`activationFailureReason`、`snippet`、`dhizukuIsOwner`、`logPolicyFacts`。README 中英与向导第 4 步同步。
+
+## 未发布（本地改动 30）
+
+- 复查写日志时摘出 `dumpsys device_policy` 里 Device Owner / Profile Owner / Registered admins / admin= 几行，便于判断「工具箱说成功、Dhizuku 说未激活」到底卡在哪。
+
+## 未发布（本地改动 29）
+
+- 激活复查改用权威判断（DevicePolicyManager.isDeviceOwnerApp，退回 `dpm list-owners`），不再靠 `dumpsys` 文本里同时出现包名和设备所有者字样；复查后立即刷新 Dhizuku 状态行。
+
 ## 未发布（本地改动 28）
 
 - 补回被误删的「打开遥测组件清理（设置里启动增强版）」按钮，③ 区恢复为一个按钮。

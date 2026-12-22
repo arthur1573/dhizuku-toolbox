@@ -43,10 +43,10 @@ Three things, in this order in the UI:
 2. **配对并启动 Shizuku** — opens Shizuku's pairing and shows the wait time and result. The pairing-code field is a **system notification**, not inside this app: pull down the shade, expand the Shizuku notification, enter the six-digit code there, tap "配对" in the system dialog, then come back. Allow notifications for Shizuku if the notification is hidden. Retry after about two minutes without a result.
 3. **清理阻塞项（按顺序做）** — ① delete accounts → ② reset Atomic Privacy System → ③ uninstall Doubao. Any one left uncleared makes the system refuse device-owner. When extra users or accounts are detected, "删除非机主用户" and "卸载账号所属应用" appear as well.
 
-Then tap **激活 Dhizuku**. It pre-checks Shizuku, users and accounts, then runs `dpm set-device-owner`:
+Then tap **打开 Dhizuku**. This app does not run the activation command for you: it pre-checks Shizuku, users and accounts (problems are written to the log and the matching cleanup buttons appear), then opens Dhizuku, where you tap Enable / Activate.
 
-- Success: both status lines turn green with "已激活运行中（设备所有者）", and the hint switches to "已就绪".
-- Failure: the line turns red and names the cause — accounts remain, extra user exists, a device owner already exists, Dhizuku's admin component is missing, the vendor refused, or the command returned nothing. The matching cleanup buttons are revealed again, and the raw output stays in the log.
+- Success: come back here and the Dhizuku row is green, reading "已激活运行中（设备所有者）".
+- Otherwise: the row stays amber "已安装，未激活" and Dhizuku itself also shows inactive — the system genuinely refused; check the reason Dhizuku reports.
 
 <p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=20261222" width="300"></p>
 
