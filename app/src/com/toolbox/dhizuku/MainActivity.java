@@ -1495,7 +1495,7 @@ public class MainActivity extends Activity {
                         uninstallButton.setText(T("卸载账号所属应用（","Uninstall account apps (") + accountPackages.size() + T(" 个）",")"));
                         uninstallButton.setVisibility(View.VISIBLE);
                     }
-                    markActionable(removeUsersButton);
+                    markWarn(removeUsersButton);
                     markWarn(uninstallButton);
                 }
             });
@@ -1609,7 +1609,7 @@ public class MainActivity extends Activity {
                             if (!users.isEmpty()) {
                                 removeUsersButton.setText(T("删除非机主用户（","Remove extra users (") + users.size() + T(" 个）",")"));
                                 removeUsersButton.setVisibility(View.VISIBLE);
-                                markActionable(removeUsersButton);
+                                markWarn(removeUsersButton);
                             }
                             if (!accts.isEmpty()) {
                                 uninstallButton.setText(T("卸载账号所属应用（","Uninstall account apps (") + accts.size() + T(" 个）",")"));
@@ -1783,13 +1783,6 @@ public class MainActivity extends Activity {
             Toast.makeText(MainActivity.this, T("复制失败：","Copy failed: ") + t.getClass().getSimpleName(),
                     Toast.LENGTH_SHORT).show();
         }
-    }
-
-    /** 需要用户马上去点的按钮标绿，和普通灰按钮区分开。 */
-    private void markActionable(final Button b) {
-        if (b == null) return;
-        b.setBackgroundColor(Color.parseColor("#1F4634"));
-        b.setTextColor(Color.parseColor("#7FE3B0"));
     }
 
     /** 破坏性按钮：黑底黄字，和绿色引导按钮区分。 */
