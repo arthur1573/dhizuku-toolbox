@@ -78,6 +78,7 @@ public class MainActivity extends Activity {
     private volatile boolean busyActivate = false;
     private TextView dhizukuView;
     private EditText shellInput;
+    private ScrollView scrollView;
     private TextView shellOut;
     private TextView shizukuView;
     private Button shizukuButton;
@@ -251,6 +252,7 @@ public class MainActivity extends Activity {
 
     private void buildUi() {
         ScrollView scroll = new ScrollView(this);
+        scrollView = scroll;
         scroll.setBackgroundColor(Color.parseColor("#111215"));
 
         LinearLayout root = new LinearLayout(this);
@@ -1602,38 +1604,67 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    /** 把日志区内容复制到剪贴板，失败弹提示。 */
-    /** 底部 Shell：命令交给 Shizuku 跑，结果留在本条日志里方便复制。 */
+    /** 底部 Shell：命令交给 Shizuku 跑，结果显示在输入框下方。 */
     private void runShell() {
         if (shellInput == null) return;
         final String cmd = shellInput.getText().toString().trim();
         if (cmd.length() == 0) {
-            Toast.makeText(this, T("先输入命令","Type a command first"), Toast.LENGTH_SHORT).show();
+            showShell(T("先输入命令。", "Type a command first."));
             return;
         }
-        if (!ensureShizuku()) return;
-        if (shellOut != null) {
-            shellOut.setText(T("执行中…","Running…"));
-            shellOut.setVisibility(View.VISIBLE);
+        if (!rikka.shizuku.Shizuku.pingBinder()) {
+            showShell(T("Shizuku 未运行：先到上面「② Shizuku 设置」启动并授权，再回来执行。",
+                    "Shizuku is not running: start and authorize it in step ② above, then run again."));
+            return;
         }
+        if (rikka.shizuku.Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            showShell(T("还没有 Shizuku 授权：在系统弹窗里点「允许」，再执行一次。",
+                    "No Shizuku permission yet: tap Allow in the system dialog, then run again."));
+            try {
+                rikka.shizuku.Shizuku.requestPermission(REQ_SHIZUKU);
+            } catch (Throwable ignored) {
+            }
+            return;
+        }
+        showShell(T("执行中…", "Running…"));
         new Thread(new Runnable() {
             @Override
             public void run() {
-                final String out = ShellRunner.exec(cmd);
-                handler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        if (shellOut != null) {
-                            String body = out == null ? "" : out.trim();
-                            shellOut.setText(body.length() == 0
-                                    ? T("（无输出）", "(no output)") : body);
-                        }
-                    }
-                });
+                String out = ShellRunner.exec(cmd);
+                if (out == null) out = "";
+                if (out.trim().length() == 0) out = T("（无输出）", "(no output)");
+                showShell(out);
                 log("$ " + cmd);
-                if (out != null && out.trim().length() > 0) log(out.trim());
+                log(out);
             }
         }).start();
+    }
+
+    /** Shell 输出统一走这里：写进页面下方的结果框，并把页面滚到底，保证看得见。 */
+    private void showShell(final String text) {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (shellOut == null) return;
+                String body = text == null ? "" : text;
+                if (body.length() > 200000) {
+                    body = "…" + body.substring(body.length() - 200000);
+                }
+                shellOut.setText(body);
+                shellOut.setVisibility(View.VISIBLE);
+                if (scrollView != null) {
+                    scrollView.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                scrollView.fullScroll(View.FOCUS_DOWN);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+                }
+            }
+        });
     }
 
     private void copyText(String text) {
@@ -1827,33 +1858,18 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    private android.app.AlertDialog lastDialog;
 
     /** 撤销设备所有者只能在 Dhizuku 里做，这里只给说明并把它打开。 */
+    /** 取消激活：直接打开 Dhizuku，再用底部小提示告诉用户点哪里。 */
     private void confirmRevoke() {
-        lastDialog = new android.app.AlertDialog.Builder(this)
-                .setTitle(T("手动取消激活","Deactivate manually"))
-                .setMessage(T("设备所有者只能在 Dhizuku 里取消：进入 Dhizuku 后点右上角菜单 →「取消激活」。\n\n下面点「去 Dhizuku」，直接带你到那个界面。",
-                        "Device owner can only be revoked inside Dhizuku: open it and use the top-right menu → Deactivate.\n\nTap Open Dhizuku to jump straight there."))
-                .setNegativeButton(T("关闭","Close"), null)
-                .setPositiveButton(T("去 Dhizuku","Open Dhizuku"), new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface d, int w) {
-                        openDhizuku();
-                    }
-                })
-                .create();
-        lastDialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
-            @Override
-            public void onShow(android.content.DialogInterface d) {
-                // 系统按钮默认全大写，这里保持正常大小写
-                ((android.app.AlertDialog) d)
-                        .getButton(android.content.DialogInterface.BUTTON_POSITIVE).setAllCaps(false);
-                ((android.app.AlertDialog) d)
-                        .getButton(android.content.DialogInterface.BUTTON_NEGATIVE).setAllCaps(false);
-            }
-        });
-        lastDialog.show();
+        if (!isInstalled(DHIZUKU_PKG)) {
+            Toast.makeText(this, T("没装 Dhizuku，先在「① 安装组件」里装好。",
+                    "Dhizuku is not installed; install it in step ①."), Toast.LENGTH_LONG).show();
+            return;
+        }
+        openDhizuku();
+        Toast.makeText(this, T("已打开 Dhizuku：点右上角菜单 →「取消激活」",
+                "Dhizuku opened: top-right menu → Deactivate"), Toast.LENGTH_LONG).show();
     }
 
     /** 打开 Dhizuku；撤销设备所有者由用户在它自己的界面里手动完成。 */

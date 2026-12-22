@@ -57,6 +57,13 @@ final class UpdateManager {
     private static final int C_OK = 0xFF4CC38A;
     private static final int C_ERR = 0xFFFF6B6B;
 
+    /** 哈希对不上：同一条线路返回的还是同一份缓存，重试没有意义，直接换下一条。 */
+    private static final class ChecksumMismatch extends RuntimeException {
+        ChecksumMismatch(String message) {
+            super(message);
+        }
+    }
+
     private volatile boolean checking = false;
     private volatile boolean updating = false;
 
@@ -351,27 +358,39 @@ final class UpdateManager {
                         throw new RuntimeException(Text.T("剩余空间不足 40 MB，先清理一下再试", "Less than 40 MB free; free up some space and retry"));
                     }
                     String src = null;
+                    Throwable lastErr = null;
                     for (String cand : candidates) {
                         for (int attempt = 0; attempt < 2; attempt++) {
                             try {
                                 downloadTo(cand, target);
+                                if (target.length() < 1024L * 1024L) {
+                                    throw new RuntimeException(Text.T("下载内容过小，可能被网关拦截", "Downloaded file too small; maybe intercepted"));
+                                }
+                                if (expectSha != null && expectSha.length() == 64) {
+                                    String got = sha256Of(target);
+                                    if (!expectSha.equalsIgnoreCase(got)) {
+                                        target.delete();
+                                        throw new ChecksumMismatch(Text.T("校验不通过，文件可能被损坏或被替换", "Checksum mismatch: the file is corrupt or was replaced"));
+                                    }
+                                }
                                 src = cand;
+                                break;
+                            } catch (ChecksumMismatch cse) {
+                                // 这条线路给的是错的包（缓存没刷新），重试同一地址还是错的，换线路
+                                lastErr = cse;
+                                deleteQuietly(target);
                                 break;
                             } catch (Throwable ignored) {
                                 // 同一条线路再试一次，仍然失败就换下一条
+                                lastErr = ignored;
                                 deleteQuietly(target);
                             }
                         }
                         if (src != null) break;
                     }
-                    if (src == null) throw new RuntimeException(Text.T("所有下载线路都不通", "Every download mirror failed"));
-                    if (target.length() < 1024 * 1024) throw new RuntimeException(Text.T("下载内容过小，可能被网关拦截", "Downloaded file too small; maybe intercepted"));
-                    if (expectSha != null && expectSha.length() == 64) {
-                        String got = sha256Of(target);
-                        if (!expectSha.equalsIgnoreCase(got)) {
-                            target.delete();
-                            throw new RuntimeException(Text.T("校验不通过，文件可能被损坏或被替换", "Checksum mismatch: the file is corrupt or was replaced"));
-                        }
+                    if (src == null) {
+                        throw lastErr != null ? lastErr
+                                : new RuntimeException(Text.T("所有下载线路都不通", "Every download mirror failed"));
                     }
                     installUpdate(target);
                     return;
@@ -382,8 +401,10 @@ final class UpdateManager {
                             updating = false;
                             button.setEnabled(true);
                             button.setText(Text.T("检查更新", "Check for updates"));
-                            status(Text.T("下载失败：", "Download failed: ") + t.getClass().getSimpleName()
-                                    + (t.getMessage() == null ? "" : "（" + t.getMessage() + "）")
+                            String cls = t instanceof ChecksumMismatch ? "" : t.getClass().getSimpleName();
+                            String msg = t.getMessage() == null ? "" : t.getMessage();
+                            status(Text.T("下载失败：", "Download failed: ")
+                                    + (cls.length() == 0 ? msg : cls + (msg.length() == 0 ? "" : "（" + msg + "）"))
                                     + Text.T("，可重试，或到 dhizuku-toolbox.pages.dev 手动下载。", ". Retry, or download manually from dhizuku-toolbox.pages.dev."), C_ERR);
                         }
                     });
