@@ -107,17 +107,9 @@ public class MainActivity extends Activity {
     private TextView updateView;
     /** 顶部「下一步」提示条：一句话说清现在该按哪儿。 */
     private TextView nextView;
-    /** 「一键开始」：把装组件 → 起 Shizuku → 激活串起来。 */
-    private Button startButton;
-    private TextView startHint;
     /** 配对等待提示：配对码在通知栏里，这里盯着结果。 */
     private TextView pairView;
 
-    private static final int WIZ_NONE = 0;
-    private static final int WIZ_INSTALL = 1;
-    private static final int WIZ_PAIR = 2;
-    private static final int WIZ_ACTIVATE = 3;
-    private int wizardStage = WIZ_NONE;
     private volatile boolean pairMonitorOn = false;
     private int pairTicks = 0;
 
@@ -252,7 +244,6 @@ public class MainActivity extends Activity {
             refreshShizukuState();
             refreshDhizukuState();
             updateNextHint();
-            wizardKick();
             if (installer != null) installer.reconcile();
         } catch (Throwable t) {
             log(T("刷新状态时出错：", "Error while refreshing state: ") + t.getClass().getSimpleName());
@@ -268,7 +259,6 @@ public class MainActivity extends Activity {
             refreshShizukuState();
             refreshDhizukuState();
             updateNextHint();
-            wizardKick();
         }
     }
 
@@ -331,7 +321,7 @@ public class MainActivity extends Activity {
         root.addView(titleRow);
 
         TextView sub = new TextView(this);
-        sub.setText(T("vivo / OriginOS 专用 · 四个组件已内置，装完可一键下发设备所有者","For vivo / OriginOS · four components bundled, one tap to grant device owner"));
+        sub.setText(T("vivo / OriginOS 专用 · 四个组件已内置，装完可下发设备所有者","For vivo / OriginOS · four components bundled, one tap to grant device owner"));
         sub.setTextColor(Color.parseColor("#8E929A"));
         sub.setTextSize(13);
         sub.setPadding(0, dp(8), 0, dp(20));
@@ -342,30 +332,12 @@ public class MainActivity extends Activity {
         nextView.setTextSize(13);
         nextView.setPadding(dp(14), dp(12), dp(14), dp(12));
         nextView.setBackgroundColor(Color.parseColor("#1A1C21"));
-        nextView.setText(T("下一步：装组件 → 点下面的「一键安装全部」","Next: install components → tap Install all below"));
+        nextView.setText(T("下一步：装组件 → 点下面的「安装全部」","Next: install components → tap Install all below"));
         LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         nlp.bottomMargin = dp(10);
         nextView.setLayoutParams(nlp);
         root.addView(nextView);
-
-        startButton = buildButton(T("一键开始（自动三步）","Start (all three steps)"), true);
-        startButton.setTextSize(14);
-        startButton.setTextColor(Color.WHITE);
-        startButton.setBackgroundColor(Color.parseColor("#2F6FEB"));
-        startButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startWizard();
-            }
-        });
-        root.addView(startButton);
-
-        startHint = new TextView(this);
-        startHint.setTextColor(Color.parseColor("#8E929A"));
-        startHint.setTextSize(12);
-        startHint.setText(T("能自动的自动做，卡在哪一步就停在哪一步。","It automates what it can, and stops at the step that needs you."));
-        root.addView(startHint);
 
         TextView flow = new TextView(this);
         flow.setText(flowText());
@@ -381,11 +353,20 @@ public class MainActivity extends Activity {
         flow.setLayoutParams(flp);
         root.addView(flow);
 
+        root.addView(buildDivider());
+
+        TextView installTitle = new TextView(this);
+        installTitle.setText(T("① 安装组件","① Install components"));
+        installTitle.setTextColor(Color.WHITE);
+        installTitle.setTextSize(18);
+        installTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        root.addView(installTitle);
+
         for (int i = 0; i < APPS.length; i++) {
             root.addView(buildRow(i));
         }
 
-        installButton = buildButton(T("一键安装全部","Install all"), false);
+        installButton = buildButton(T("安装全部","Install all"), false);
         installButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -445,7 +426,7 @@ public class MainActivity extends Activity {
         root.addView(buildDivider());
 
         TextView secTitle = new TextView(this);
-        secTitle.setText(T("一键激活","Activation"));
+        secTitle.setText(T("② 激活","② Activate"));
         secTitle.setTextColor(Color.WHITE);
         secTitle.setTextSize(18);
         secTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -470,7 +451,7 @@ public class MainActivity extends Activity {
         shizukuView.setPadding(0, 0, 0, dp(10));
         root.addView(shizukuView);
 
-        shizukuButton = buildButton(T("一键配对并启动 Shizuku","Pair and start Shizuku"), false);
+        shizukuButton = buildButton(T("配对并启动 Shizuku","Pair and start Shizuku"), false);
         shizukuButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -512,7 +493,7 @@ public class MainActivity extends Activity {
         });
         root.addView(devButton);
 
-        activateButton = buildButton(T("一键激活 Dhizuku","Activate Dhizuku"), true);
+        activateButton = buildButton(T("激活 Dhizuku","Activate Dhizuku"), true);
         activateButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -619,7 +600,7 @@ public class MainActivity extends Activity {
         root.addView(buildDivider());
 
         TextView telTitle = new TextView(this);
-        telTitle.setText(T("一键清理遥测组件","Clean telemetry components"));
+        telTitle.setText(T("③ 清理遥测","③ Clean telemetry"));
         telTitle.setTextColor(Color.WHITE);
         telTitle.setTextSize(18);
         telTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -640,7 +621,7 @@ public class MainActivity extends Activity {
         telemetryView.setText(T("还没扫描。点下面的按钮先看清单。","Not scanned yet. Use the button below to see the list first."));
         root.addView(telemetryView);
 
-        cleanButton = buildButton(T("扫描并一键清理","Scan and clean"), true);
+        cleanButton = buildButton(T("扫描并清理","Scan and clean"), true);
         cleanButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -718,7 +699,7 @@ public class MainActivity extends Activity {
         root.addView(buildDivider());
 
         TextView stopTitle = new TextView(this);
-        stopTitle.setText(T("停用 Dhizuku","Deactivate Dhizuku"));
+        stopTitle.setText(T("回退：停用 Dhizuku","Revert: deactivate Dhizuku"));
         stopTitle.setTextColor(Color.WHITE);
         stopTitle.setTextSize(18);
         stopTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -845,10 +826,9 @@ public class MainActivity extends Activity {
             }
         }
         updateNextHint();
-        wizardKick();
     }
 
-    // ---------------- 引导：顶部「下一步」+ 一键开始 ----------------
+    // ---------------- 顶部「下一步」提示 ----------------
 
     /** 还差几个组件（未装或可升级），本机不支持的项跳过。 */
     private int pendingCount() {
@@ -870,18 +850,18 @@ public class MainActivity extends Activity {
         int color;
         final int pending = pendingCount();
         if (pending > 0) {
-            text = T("下一步：装组件，还差 " + pending + " 个 → 点「一键安装全部」",
+            text = T("下一步：装组件，还差 " + pending + " 个 → 点「安装全部」",
                     "Next: install components, " + pending + " left → tap Install all");
             color = Color.parseColor("#F2B33D");
         } else if (!isInstalled(SHIZUKU_PKG) || !isInstalled(DHIZUKU_PKG)) {
-            text = T("下一步：装组件 → 点「一键安装全部」", "Next: install components → tap Install all");
+            text = T("下一步：装组件 → 点「安装全部」", "Next: install components → tap Install all");
             color = Color.parseColor("#F2B33D");
         } else if (!shizukuRunning()) {
-            text = T("下一步：启动 Shizuku → 点「一键配对并启动 Shizuku」",
+            text = T("下一步：启动 Shizuku → 点「配对并启动 Shizuku」",
                     "Next: start Shizuku → tap Pair and start Shizuku");
             color = Color.parseColor("#F2B33D");
         } else if (!dhizukuOwnerCached) {
-            text = T("下一步：激活 → 点「一键激活 Dhizuku」", "Next: activate → tap Activate Dhizuku");
+            text = T("下一步：激活 → 点「激活 Dhizuku」", "Next: activate → tap Activate Dhizuku");
             color = Color.parseColor("#F2B33D");
         } else {
             text = T("已就绪：设备所有者已激活", "Ready: device owner is active");
@@ -891,84 +871,8 @@ public class MainActivity extends Activity {
         nextView.setTextColor(color);
     }
 
-    /** 「一键开始」：装组件 → 起 Shizuku → 激活，能自动的都自动。 */
-    private void startWizard() {
-        if (busyActivate || (installer != null && installer.isBusy())) {
-            Toast.makeText(this, T("正在处理，等这一步跑完", "Busy; let the current step finish"),
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (pendingCount() > 0) {
-            wizardStage = WIZ_INSTALL;
-            stopPairMonitor();
-            updateNextHint();
-            log(T("引导：① 先装组件", "Guided: ① install components"));
-            if (installer != null) installer.startAll();
-            return;
-        }
-        wizardPair();
-    }
 
-    /** 组件齐了：开无线调试 → 拉起 Shizuku 配对页 → 盯住配对结果。 */
-    private void wizardPair() {
-        if (shizukuRunning()) {
-            wizardActivate();
-            return;
-        }
-        if (!isInstalled(SHIZUKU_PKG)) {
-            wizardStage = WIZ_INSTALL;
-            updateNextHint();
-            if (installer != null) installer.startAll();
-            return;
-        }
-        wizardStage = WIZ_PAIR;
-        updateNextHint();
-        if (!wirelessDebuggingOn()) {
-            Intent wifi = new Intent("android.settings.WIRELESS_DEBUGGING");
-            if (!startActivityQuiet(wifi)) {
-                openWirelessDebugSettings();
-            }
-            installHint.setText(T("① 打开「无线调试」开关 → ② 回到本应用会自动继续配对。",
-                    "① Turn on Wireless debugging → ② come back and pairing continues by itself."));
-            Toast.makeText(this, T("先把无线调试打开，回来自动继续",
-                    "Turn Wireless debugging on; it continues when you return"), Toast.LENGTH_LONG).show();
-            return;
-        }
-        launchShizuku();
-        startPairMonitor();
-    }
-
-    private void wizardActivate() {
-        wizardStage = WIZ_ACTIVATE;
-        stopPairMonitor();
-        updateNextHint();
-        log(T("引导：③ 开始激活", "Guided: ③ activating"));
-        startActivation();
-    }
-
-    /** 状态刷新、回到前台时都调一次：引导停在某一步就自己往下走。 */
-    private void wizardKick() {
-        if (wizardStage == WIZ_NONE) return;
-        if (installer != null && installer.isBusy()) return;
-        if (wizardStage == WIZ_INSTALL) {
-            if (pendingCount() > 0) return;
-            wizardPair();
-            return;
-        }
-        if (wizardStage == WIZ_PAIR) {
-            if (!wirelessDebuggingOn()) return;
-            if (shizukuRunning()) {
-                wizardActivate();
-                return;
-            }
-            if (!pairMonitorOn) {
-                launchShizuku();
-                startPairMonitor();
-            }
-        }
-    }
-
-    /** 配对监测：Shizuku 一起来就自动进激活；约两分钟没结果就停下给提示。 */
+    /** 配对监测：盯着 Shizuku 是否跑起来，约两分钟没结果就停下给提示。 */
     private void startPairMonitor() {
         if (pairView == null) return;
         pairMonitorOn = true;
@@ -1004,9 +908,6 @@ public class MainActivity extends Activity {
                     }
                     refreshShizukuState();
                     updateNextHint();
-                    if (wizardStage == WIZ_PAIR) {
-                        wizardActivate();
-                    }
                     return;
                 }
             } catch (Throwable ignored) {
@@ -1322,7 +1223,7 @@ public class MainActivity extends Activity {
         return Installer.statusText(code);
     }
 
-    // ---------------- 一键激活 ----------------
+    // ---------------- 激活 ----------------
 
     private boolean shizukuRunning() {
         try {
@@ -1412,7 +1313,7 @@ public class MainActivity extends Activity {
             shizukuView.setText(T("Shizuku：未安装。请先在上面安装。","Shizuku: not installed. Install it above first."));
             shizukuView.setTextColor(Color.parseColor("#F2B33D"));
         } else if (running) {
-            shizukuView.setText(T("Shizuku：已运行，可以直接一键激活。","Shizuku: running, you can activate now."));
+            shizukuView.setText(T("Shizuku：已运行，可以直接点「激活 Dhizuku」。","Shizuku: running, you can activate now."));
             shizukuView.setTextColor(Color.parseColor("#4CC38A"));
         } else if (!developerOptionsOn() && !dhizukuOwnerCached) {
             // 没有开发者选项就没有无线调试，Shizuku 起不来，先把这一步指出来
@@ -1424,7 +1325,7 @@ public class MainActivity extends Activity {
             shizukuView.setTextColor(Color.parseColor("#F2B33D"));
         }
         if (shizukuButton != null) {
-            shizukuButton.setText(running ? T("Shizuku 已运行","Shizuku is running") : T("一键配对并启动 Shizuku","Pair and start Shizuku"));
+            shizukuButton.setText(running ? T("Shizuku 已运行","Shizuku is running") : T("配对并启动 Shizuku","Pair and start Shizuku"));
         }
     }
 
@@ -1448,10 +1349,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    /**
-     * 一键配对：按 无线调试开关 → Shizuku 配对页 的顺序自动推进，
-     * 只剩「在 Shizuku 里填 6 位配对码」这一步必须人工完成。
-     */
+    /** 拉起配对：无线调试没开就先去设置，开了就直接打开 Shizuku 的配对页。 */
     private void launchShizuku() {
         if (shizukuRunning()) {
             Toast.makeText(this, T("Shizuku 已在运行","Shizuku is already running"), Toast.LENGTH_SHORT).show();
@@ -1547,17 +1445,9 @@ public class MainActivity extends Activity {
                         public void run() {
                             busyActivate = false;
                             activateButton.setEnabled(true);
-                            activateButton.setText(T("一键激活 Dhizuku","Activate Dhizuku"));
+                            activateButton.setText(T("激活 Dhizuku","Activate Dhizuku"));
                             refreshDhizukuState();
                             updateNextHint();
-                            if (wizardStage == WIZ_ACTIVATE) {
-                                wizardStage = WIZ_NONE;
-                                if (dhizukuOwnerCached) {
-                                    Toast.makeText(MainActivity.this,
-                                            T("三步走完，设备所有者已激活", "All three steps done; device owner is active"),
-                                            Toast.LENGTH_LONG).show();
-                                }
-                            }
                         }
                     });
                 }
@@ -1711,7 +1601,7 @@ public class MainActivity extends Activity {
             + "3. 输入锁屏密码，提示「您已处于开发者模式」。\n\n"
             + "4. 返回「设置 → 系统管理 / 更多设置 → 开发者选项」，打开总开关。\n\n"
             + "5. 在开发者选项里找到「无线调试」并打开（手机保持连 Wi-Fi）。\n\n"
-            + "6. 回本页点「一键配对并启动 Shizuku」。\n\n"
+            + "6. 回本页点「配对并启动 Shizuku」。\n\n"
             + "已经激活过 Dhizuku 的话不需要这一步：设备所有者身份持久保存，关掉开发者选项也照常工作，"
             + "只有依赖 Shizuku 的清障与遥测清理会提示「Shizuku 未运行」。\n\n"
             + "手机已 root 的话也可以跳过 Shizuku，直接在 root shell 里执行：\n"
@@ -1771,7 +1661,7 @@ public class MainActivity extends Activity {
             + "清理步骤是按 vivo 的原子隐私系统、vivo 账号结构写的，其它品牌请换成对应入口。\n\n"
             + "操作流程（从上往下做，别跳步）\n\n"
             + "1. 四个组件逐个装好，四行都显示「已安装」才算完。\n\n"
-            + "2. 「一键配对并启动 Shizuku」：开无线调试 → 在 Shizuku 里点「通过无线调试启动」。\n"
+            + "2. 「配对并启动 Shizuku」：开无线调试 → 在 Shizuku 里点「通过无线调试启动」。\n"
             + "    配对输入框其实是一条通知，常被系统折叠：先给 Shizuku 开通知权限、关「静默通知」、\n"
             + "    开横幅，并在 i管家放行自启动与后台高耗电；六位码出现后别关弹窗，\n"
             + "    下拉通知栏展开 Shizuku 通知输入配对码，再回系统弹窗点「配对」。\n"
@@ -1779,7 +1669,7 @@ public class MainActivity extends Activity {
             + "3. 「清理阻塞项」三步按顺序做：\n"
             + "    ① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包。\n"
             + "    每步都有手动指引，做完回本页确认日志里账号为空、只剩机主用户。\n\n"
-            + "4. 回顶部点「一键激活 Dhizuku」，等日志跑完。\n\n"
+            + "4. 回顶部点「激活 Dhizuku」，等日志跑完。\n\n"
             + "5. 看激活区第一行：变绿显示「已激活运行中（设备所有者）」即成功。\n\n"
             + "6. 打开「遥测组件清理」，进它的设置把「增强版」开关打开——\n"
             + "    不打开就只走 Shizuku 的普通权限，增强功能不生效。\n\n"
@@ -1958,7 +1848,7 @@ public class MainActivity extends Activity {
                     }
                     String r = exec("pm uninstall --user 0 " + DOUBAO_PKG);
                     log("pm uninstall " + DOUBAO_PKG + " → " + r.trim().replace("\n", " "));
-                    log(isInstalled(DOUBAO_PKG) ? T("卸载未成功，去 设置→应用 手动卸载。","Uninstall failed; remove it manually in Settings → Apps.") : T("豆包已卸载，可以回去点「一键激活」。","Doubao uninstalled; you can activate now."));
+                    log(isInstalled(DOUBAO_PKG) ? T("卸载未成功，去 设置→应用 手动卸载。","Uninstall failed; remove it manually in Settings → Apps.") : T("豆包已卸载，可以回去点「激活」。","Doubao uninstalled; you can activate now."));
                 } finally {
                     handler.post(new Runnable() {
                         @Override
@@ -1973,11 +1863,11 @@ public class MainActivity extends Activity {
 
     private boolean requireShizuku() {
         if (!rikka.shizuku.Shizuku.pingBinder()) {
-            log(T("Shizuku 未运行，先点上面的「一键配对并启动 Shizuku」。","Shizuku is not running; use Pair and start Shizuku above first."));
+            log(T("Shizuku 未运行，先点上面的「配对并启动 Shizuku」。","Shizuku is not running; use Pair and start Shizuku above first."));
             return false;
         }
         if (rikka.shizuku.Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-            log(T("还没有 Shizuku 授权，先在一键激活里允许授权。","This app has no Shizuku permission yet; allow it in the activation step."));
+            log(T("还没有 Shizuku 授权，先在激活区允许授权。","This app has no Shizuku permission yet; allow it in the activation step."));
             handler.post(new Runnable() {
                 @Override
                 public void run() {
@@ -2101,7 +1991,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    // ---------------- 一键清理遥测组件 ----------------
+    // ---------------- 清理遥测组件 ----------------
 
     private void addCustomTarget() {
         final String pkg = customInput.getText().toString().trim();
@@ -2220,7 +2110,7 @@ public class MainActivity extends Activity {
                             busyClean = false;
                             cleanButton.setEnabled(true);
                             restoreButton.setEnabled(true);
-                            cleanButton.setText(T("扫描并一键清理","Scan and clean"));
+                            cleanButton.setText(T("扫描并清理","Scan and clean"));
                         }
                     });
                 }

@@ -1,6 +1,8 @@
 # Dhizuku Toolbox
 
-Installs Shizuku, Dhizuku, X Labs (幻实验室) and Telemetry Cleaner, then provisions device owner in one tap. No root, no computer. **vivo only (OriginOS / Funtouch OS).**
+A Dhizuku deployment tool for vivo / OriginOS phones. Shizuku, Dhizuku, X Labs (幻实验室) and Telemetry Cleaner are bundled in the APK; the app installs them, makes Dhizuku the device owner, and disables system telemetry components. No root, no computer required.
+
+**vivo only (OriginOS / Funtouch OS).** On other brands you have to map each step to that device's equivalent screens.
 
 ## Requirements
 
@@ -11,7 +13,7 @@ Installs Shizuku, Dhizuku, X Labs (幻实验室) and Telemetry Cleaner, then pro
 | Dhizuku 2.13.1 | Android 6.0 |
 | X Labs 5.0 | **Android 10.0** (API 29) |
 
-Android 8.x will not install. On Android 9 the X Labs row fails on its own; the other three work. Check yours: Settings → About phone → Android version.
+Android 8.x will not install. On Android 9 the X Labs row fails on its own; the other three still work. Check yours: Settings → About phone → Android version.
 
 ## Download
 
@@ -25,19 +27,19 @@ Open **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)** on your
 
 ## How to use
 
-Three steps, in this order. A "next step" line at the top of the app tells you which one you are on; if you would rather not tap through it yourself, tap "一键开始（自动三步）" and it installs, starts pairing and activates on its own, stopping at whatever step needs you.
+Three steps. A "next step" line at the top of the app tells you which button to tap.
 
 ### ① Install components
 
-Tap "一键安装全部" until all four rows are installed. A row showing "可升级到 x.x" upgrades when tapped.
+Tap "安装全部" until all four rows are installed. A row showing "可升级到 x.x" upgrades when tapped.
 
 <p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=38" width="300"></p>
 
 ### ② Activate
 
-Start Shizuku first: tap "一键配对并启动 Shizuku". The six-digit code appears in a **system notification**, not in the app — type it and confirm. If Developer options and Wireless debugging are off, the app walks you through turning them on.
+Start Shizuku first: tap "配对并启动 Shizuku". The six-digit code appears in a **system notification**, not in the app — type it and confirm. If Developer options and Wireless debugging are off, the app walks you through turning them on.
 
-Once the Shizuku line turns green, tap "一键激活 Dhizuku"; success shows a green "已激活运行中（设备所有者）".
+Once the Shizuku line turns green, tap "激活 Dhizuku"; success shows a green "已激活运行中（设备所有者）".
 
 <p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=38" width="300"></p>
 

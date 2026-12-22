@@ -71,7 +71,7 @@ final class Installer {
         return act.getPackageManager().canRequestPackageInstalls();
     }
 
-    /** 「一键安装全部」：从第一个未装的组件开始。 */
+    /** 「安装全部」：从第一个未装的组件开始。 */
     void startAll() {
         if (busy) {
             return;
@@ -95,7 +95,7 @@ final class Installer {
             }
         }
         if (next == -1) {
-            installHint.setText(Text.T("可装的组件都已是最新，可以点下面的「一键激活」。", "Every installable component is up to date; you can activate below."));
+            installHint.setText(Text.T("可装的组件都已是最新，可以点下面的「激活」。", "Every installable component is up to date; you can activate below."));
             return;
         }
         installAt(next);
@@ -254,7 +254,7 @@ final class Installer {
         } catch (Throwable t) {
             busy = false;
             installButton.setEnabled(true);
-            installButton.setText(Text.T("一键安装全部", "Install all"));
+            installButton.setText(Text.T("安装全部", "Install all"));
             statusViews[index].setText(Text.T("失败", "Failed"));
             statusViews[index].setTextColor(Color.parseColor("#E05B5B"));
             installHint.setText(Text.T("两种安装方式都没打开：", "Neither install path opened: ") + t);
@@ -304,7 +304,7 @@ final class Installer {
                     host.refreshInstalled();
                     busy = false;
                     installButton.setEnabled(true);
-                    installButton.setText(Text.T("一键安装全部", "Install all"));
+                    installButton.setText(Text.T("安装全部", "Install all"));
                     advanceFrom(index);
                     return;
                 }
@@ -354,7 +354,7 @@ final class Installer {
             host.refreshInstalled();
             busy = false;
             installButton.setEnabled(true);
-            installButton.setText(Text.T("一键安装全部", "Install all"));
+            installButton.setText(Text.T("安装全部", "Install all"));
             installHint.setText(Text.N(apps[i][0]) + Text.T(" 已装好，继续下一个。", " is installed; moving on."));
             advanceFrom(i);
             return;
@@ -384,8 +384,8 @@ final class Installer {
         }
         host.refreshInstalled();
         installButton.setEnabled(true);
-        installButton.setText(Text.T("一键安装全部", "Install all"));
-        installHint.setText(Text.T("可装的组件都已是最新，可以点下面的「一键激活」。", "Every installable component is up to date; you can activate below."));
+        installButton.setText(Text.T("安装全部", "Install all"));
+        installHint.setText(Text.T("可装的组件都已是最新，可以点下面的「激活」。", "Every installable component is up to date; you can activate below."));
     }
 
     /**
@@ -418,7 +418,7 @@ final class Installer {
         }
         busy = false;
         installButton.setEnabled(true);
-        installButton.setText(Text.T("一键安装全部", "Install all"));
+        installButton.setText(Text.T("安装全部", "Install all"));
         installHint.setText(Text.T("系统返回结果码 ", "System returned code ") + status + Text.T("，可再点一次继续。", ". Tap again to continue."));
     }
 }

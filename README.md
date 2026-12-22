@@ -1,6 +1,8 @@
 # Dhizuku 工具箱
 
-装好 Shizuku、Dhizuku、X Labs 幻实验室、遥测组件清理四个工具，一键下发设备所有者，不用 Root、不用电脑。**仅支持 vivo（OriginOS / Funtouch OS）**。
+给 vivo / OriginOS 手机用的 Dhizuku 部署工具。APK 里打包了 Shizuku、Dhizuku、X Labs 幻实验室、遥测组件清理四个应用，用来把它们装上、把 Dhizuku 设为设备所有者，并停用系统遥测组件。全程不需要 Root，也不需要电脑。
+
+仅支持 vivo（OriginOS / Funtouch OS）。其它品牌要用的话，需要自己换成本机的对应入口。
 
 ## 系统要求
 
@@ -11,11 +13,11 @@
 | Dhizuku 2.13.1 | Android 6.0 |
 | X Labs 幻实验室 5.0 | **Android 10.0**（API 29） |
 
-Android 8.x 装不上；Android 9 上幻实验室那一行会因版本过低失败，其余三项正常，主要功能可用。查版本：设置 → 关于手机 → Android 版本。
+Android 8.x 装不上。Android 9 上幻实验室那一行会因版本过低失败，其余三项正常。查版本：设置 → 关于手机 → Android 版本。
 
 ## 下载
 
-手机打开 **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)**，点下载安装，首次需允许「安装未知应用」。新版本直接覆盖，不用卸载。
+手机打开 **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)**，下载安装，首次需要允许「安装未知应用」。新版本直接覆盖，不用卸载。
 
 | 线路 | 地址 |
 |---|---|
@@ -25,23 +27,23 @@ Android 8.x 装不上；Android 9 上幻实验室那一行会因版本过低失�
 
 ## 怎么用
 
-三步，顺序不能错。页面顶部有一条「下一步」提示，跟着它走就行；嫌一个个点麻烦，就点「一键开始（自动三步）」，它会自动装组件、拉起配对、接着激活，卡在哪一步就停在哪一步等你。
+分三步。页面顶部有一条「下一步」提示，说明当前该按哪个按钮。
 
-### ① 装齐组件
+### ① 安装组件
 
-点「一键安装全部」，等四行都显示「已安装」。显示「可升级到 x.x」的行点一下覆盖安装。
+点「安装全部」，等四行都显示「已安装」。显示「可升级到 x.x」的行点一下覆盖安装。
 
 <p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=38" width="300"></p>
 
 ### ② 激活
 
-先让 Shizuku 跑起来：点「一键配对并启动 Shizuku」，配对码出现在**系统通知栏**里（不在应用内），输完六位码点「配对」。没开开发者选项和无线调试的，按页面提示先打开。
+先让 Shizuku 跑起来：点「配对并启动 Shizuku」，配对码出现在**系统通知栏**里（不在应用内），输完六位码点「配对」。没开开发者选项和无线调试的，按页面提示先打开。
 
-Shizuku 状态变绿后点「一键激活 Dhizuku」，第一行变绿「已激活运行中（设备所有者）」即成功。
+Shizuku 状态变绿后点「激活 Dhizuku」，第一行变绿「已激活运行中（设备所有者）」即成功。
 
 <p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=38" width="300"></p>
 
-激活报「已有账号」或「除机主外还有用户」，说明还有阻塞项：按「清理阻塞项」顺序做 ① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包，再点一次激活。
+激活报「已有账号」或「除机主外还有用户」，说明还有阻塞项：按「清理阻塞项」做 ① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包，再点一次激活。
 
 ### ③ 清理遥测
 
@@ -78,7 +80,7 @@ Shizuku 状态变绿后点「一键激活 Dhizuku」，第一行变绿「已激�
 
 ## 组件来源
 
-四个组件已打包在 APK 内，均为上游原版未修改，版权归各自作者，许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+四个组件打包在 APK 内，均为上游原版未修改，版权归各自作者，许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
 | 组件 | 版本 | 来源 |
 |---|---|---|
