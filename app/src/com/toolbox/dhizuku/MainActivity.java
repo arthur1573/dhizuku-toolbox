@@ -145,13 +145,6 @@ public class MainActivity extends Activity {
                         confirmRun(title, message, onOk);
                     }
                 });
-        ComponentCheck.check(this, handler, new ComponentCheck.Callback() {
-            @Override
-            public void onResult(String line) {
-                compView.setText(line);
-                compView.setVisibility(line.length() > 0 ? View.VISIBLE : View.GONE);
-            }
-        });
         try {
             InstallReceiver.listener = new InstallReceiver.Listener() {
                 @Override
@@ -633,6 +626,24 @@ public class MainActivity extends Activity {
 
     private void checkUpdate() {
         update.check();
+        compView.setVisibility(View.VISIBLE);
+        compView.setTextColor(Color.parseColor("#8E929A"));
+        compView.setText(T("正在检查组件…", "Checking components…"));
+        ComponentCheck.check(this, handler, new ComponentCheck.Callback() {
+            @Override
+            public void onResult(String line, int state) {
+                if (state == ComponentCheck.ST_UPDATE) {
+                    compView.setTextColor(Color.parseColor("#F2B33D"));
+                    compView.setText(line);
+                } else if (state == ComponentCheck.ST_NONE) {
+                    compView.setTextColor(Color.parseColor("#4CC38A"));
+                    compView.setText(T("三个组件都是最新。", "All three components are up to date."));
+                } else {
+                    compView.setTextColor(Color.parseColor("#FF6B6B"));
+                    compView.setText(T("组件检查失败，稍后重试。", "Component check failed. Try again later."));
+                }
+            }
+        });
     }
 
     private Button buildButton(String text, boolean primary) {
@@ -812,7 +823,7 @@ public class MainActivity extends Activity {
             statusViews[i].setTextColor(Color.parseColor("#F2B33D"));
         } else {
             statusViews[i].setText(T("已安装 ", "Installed ") + version);
-            statusViews[i].setTextColor(Color.parseColor("#4CD07D"));
+            statusViews[i].setTextColor(Color.parseColor("#8E929A"));
         }
     }
 

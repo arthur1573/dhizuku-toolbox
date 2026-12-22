@@ -1,7 +1,6 @@
 package com.toolbox.dhizuku;
 
 import android.app.Activity;
-import android.content.SharedPreferences;
 import android.os.Handler;
 
 import org.json.JSONObject;
@@ -15,23 +14,23 @@ import java.net.URL;
 /**
  * 内置组件的版本检查：问一次上游最新 tag，跟 assets 里打的版本比，有更新就拼一行提示。
  *
- * <p>上游版本走 Cloudflare 分发的 components.json（Pages 静态文件 + R2 对象），
- * App 端不直连 GitHub；跟 assets 里打的版本比。
- * 每 6 小时最多查一轮，结果写进 prefs，断网时沿用上次的结论。
+ * <p>上游版本读站点上的 components.json（Pages Function 实时抓取），App 端不直连 GitHub。
+ * 只在用户点「检查更新」时查，启动不联网、也不缓存结论。
  */
 final class ComponentCheck {
 
-    /** 结果回调，保证在主线程上；line 为空表示没有更新或查不到。 */
+    /** 结果回调，保证在主线程上。 */
     interface Callback {
-        void onResult(String line);
+        void onResult(String line, int state);
     }
 
-    private static final long TTL = 6L * 3600L * 1000L;
+    /** 三个组件都是最新。 */
+    static final int ST_NONE = 0;
+    /** 有组件更新，line 是拼好的提示。 */
+    static final int ST_UPDATE = 1;
+    /** 清单拿不到，一条都没问出来。 */
+    static final int ST_FAIL = 2;
 
-    private static final String KEY_AT = "comp_check_at";
-    /** 缓存的是「组件名<tab>内置版本<tab>上游版本」这种中间数据，不是成句文案 ——
-     *  切换语言时要用当时的语言重新拼一次。 */
-    private static final String KEY_ITEMS = "comp_check_items";
 
     /** {显示名, 内置版本, 上游仓库}；显示名走 Text.N，英文界面自动换名。 */
     /** 组件版本由站点上的 Pages Function 实时抓取，读它就不必连 GitHub。 */
@@ -48,14 +47,8 @@ final class ComponentCheck {
     private ComponentCheck() {
     }
 
+    /** 点一次查一次：读站点上的清单，跟内置版本比。 */
     static void check(final Activity act, final Handler handler, final Callback cb) {
-        final SharedPreferences sp = act.getSharedPreferences("prefs", Activity.MODE_PRIVATE);
-        final String cachedItems = sp.getString(KEY_ITEMS, "");
-        final long at = sp.getLong(KEY_AT, 0L);
-        if (System.currentTimeMillis() - at < TTL) {
-            cb.onResult(compose(cachedItems));
-            return;
-        }
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -73,16 +66,12 @@ final class ComponentCheck {
                         items.append(c[0]).append('\t').append(c[1]).append('\t').append(tag);
                     }
                 }
-                // 一条都没问到（没网 / 被限流）时沿用上次结论，别把提示清掉
-                final String finalItems = ok == 0 ? cachedItems : items.toString();
-                if (ok > 0) {
-                    sp.edit().putLong(KEY_AT, System.currentTimeMillis()).putString(KEY_ITEMS, finalItems).apply();
-                }
-                final String result = compose(finalItems);
+                final int state = ok == 0 ? ST_FAIL : (items.length() == 0 ? ST_NONE : ST_UPDATE);
+                final String line = state == ST_UPDATE ? compose(items.toString()) : "";
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
-                        cb.onResult(result);
+                        cb.onResult(line, state);
                     }
                 });
             }
