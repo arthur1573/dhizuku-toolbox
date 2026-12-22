@@ -14,9 +14,9 @@
 Android 8.x 装不上；Android 9 上幻实验室那一行会因版本过低失败，其余三项正常，主要功能可用。查版本：设置 → 关于手机 → Android 版本。
 
 <p align="center">
-  <img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=34" width="248">
-  <img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=34" width="248">
-  <img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=34" width="248">
+  <img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=37" width="248">
+  <img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=37" width="248">
+  <img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=37" width="248">
 </p>
 
 <p align="center"><sub>界面：安装 / 激活与清障 / 遥测清理与停用</sub></p>
