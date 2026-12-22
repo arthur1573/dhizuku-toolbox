@@ -1410,15 +1410,15 @@ public class MainActivity extends Activity {
         }
 
         log(T("④ 用 Shizuku 激活 Dhizuku","④ Activate Dhizuku via Shizuku"));
-        log(T("预检通过，打开 Dhizuku。它自己会用 Shizuku 完成激活。","Pre-checks passed; opening Dhizuku, which activates itself with Shizuku."));
-        setState(T("已打开 Dhizuku，点它的「启用」完成激活，回本页看状态。","Dhizuku opened; tap Enable there, then come back to check the state."));
+        log(T("预检通过，打开 Dhizuku。","Pre-checks passed; opening Dhizuku."));
+        setState(T("已打开 Dhizuku，请点击「激活（通过 Shizuku）」","Dhizuku opened; tap Activate (via Shizuku)"));
         setStateColor(Color.parseColor("#8E929A"));
         handler.post(new Runnable() {
             @Override
             public void run() {
                 openDhizuku();
                 Toast.makeText(MainActivity.this,
-                        T("已打开 Dhizuku，点它的「启用」完成激活","Dhizuku opened; tap Enable there to finish activation"),
+                        T("已打开 Dhizuku，请点击「激活（通过 Shizuku）」","Dhizuku opened; tap Activate (via Shizuku)"),
                         Toast.LENGTH_LONG).show();
             }
         });

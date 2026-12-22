@@ -1,5 +1,9 @@
 # Dhizuku 工具箱 交付说明
 
+## 未发布（本地改动 36）
+
+- 点 ④ 后的提示改为「已打开 Dhizuku，请点击「激活（通过 Shizuku）」」（日志、状态、Toast 同步）。
+
 ## 未发布（本地改动 35）
 
 - 「④ 用 Shizuku 激活 Dhizuku」点击后直接打开 Dhizuku（由它自己用 Shizuku 激活），本应用不再执行 dpm 命令；删除 `dhizukuIsOwner()`、`activationReason()`。
