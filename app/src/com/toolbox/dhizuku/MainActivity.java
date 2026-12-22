@@ -339,7 +339,7 @@ public class MainActivity extends Activity {
         stateView.setTextColor(Color.parseColor("#8E929A"));
         stateView.setTextSize(12);
         stateView.setPadding(0, dp(8), 0, dp(12));
-        stateView.setText(T("点下面的按钮，先预检多用户与账号，再下发设备所有者。","The button below pre-checks users and accounts, then issues the device owner."));
+        stateView.setVisibility(View.GONE);
         root.addView(stateView);
 
         debugButton = buildButton(T("配对 Shizuku","Pair Shizuku"), false);
@@ -381,13 +381,6 @@ public class MainActivity extends Activity {
         fixTitle.setTextSize(18);
         fixTitle.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(fixTitle);
-
-        TextView fixSub = new TextView(this);
-        fixSub.setTextColor(Color.parseColor("#8E929A"));
-        fixSub.setTextSize(12);
-        fixSub.setPadding(0, dp(8), 0, dp(4));
-        fixSub.setText(T("这三项任意一项没清，系统都会拒绝设置设备所有者。","Leave any one of these uncleared and the system refuses device owner."));
-        root.addView(fixSub);
 
         removeUsersButton = buildButton(T("删除非机主用户","Remove extra users"), false);
         removeUsersButton.setVisibility(View.GONE);
@@ -485,13 +478,6 @@ public class MainActivity extends Activity {
         telTitle.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(telTitle);
 
-        TextView telSub = new TextView(this);
-        telSub.setText(T("设备注册、行为分析、自动注册短信这类上报组件，在下面这个应用里清理；受系统保护的组件要用它的「增强版」","Registration, analytics and auto-registration-SMS reporters are cleaned inside the app below; system-protected ones need its Enhanced mode"));
-        telSub.setTextColor(Color.parseColor("#767B84"));
-        telSub.setTextSize(12);
-        telSub.setPadding(0, dp(6), 0, dp(10));
-        root.addView(telSub);
-
         Button openCleaner = buildButton(T("打开遥测组件清理（设置里启动增强版）","Open Telemetry Cleaner"), true);
         openCleaner.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -507,13 +493,6 @@ public class MainActivity extends Activity {
         stopTitle.setTextSize(18);
         stopTitle.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(stopTitle);
-
-        TextView stopSub = new TextView(this);
-        stopSub.setTextColor(Color.parseColor("#8E929A"));
-        stopSub.setTextSize(12);
-        stopSub.setPadding(0, dp(8), 0, dp(4));
-        stopSub.setText(T("激活后不操作就一直保持设备所有者身份。要撤销，点下面的「取消激活」。","Once activated it stays device owner until you revoke it. To revoke, tap Deactivate below."));
-        root.addView(stopSub);
 
         Button revokeButton = buildButton(T("取消激活","Deactivate"), false);
         revokeButton.setOnClickListener(new View.OnClickListener() {
@@ -1988,7 +1967,10 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 try {
-                    if (stateView != null) stateView.setText(text);
+                    if (stateView != null) {
+                        stateView.setText(text);
+                        stateView.setVisibility(View.VISIBLE);
+                    }
                 } catch (Throwable ignored) {
                 }
                 refreshDhizukuState();
