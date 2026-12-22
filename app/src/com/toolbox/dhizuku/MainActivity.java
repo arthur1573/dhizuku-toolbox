@@ -498,6 +498,7 @@ public class MainActivity extends Activity {
         root.addView(removeUsersButton);
 
         uninstallButton = buildButton(T("卸载账号所属应用","Uninstall account app"), false);
+        uninstallButton.setTextColor(Color.parseColor("#F2B33D"));
         uninstallButton.setVisibility(View.GONE);
         uninstallButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -1511,7 +1512,7 @@ public class MainActivity extends Activity {
                         uninstallButton.setText(T("卸载账号所属应用（","Uninstall account apps (") + accountPackages.size() + T(" 个）",")"));
                         uninstallButton.setVisibility(View.VISIBLE);
                     }
-                    showFailureDialog(blockMsg);
+                    showFailureToast(blockMsg);
                 }
             });
             return;
@@ -1546,7 +1547,7 @@ public class MainActivity extends Activity {
             handler.post(new Runnable() {
                 @Override
                 public void run() {
-                    showFailureDialog(reason);
+                    showFailureToast(reason);
                 }
             });
             // 失败后再扫一遍阻塞项，把对应按钮露出来
@@ -1798,22 +1799,11 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 激活失败的小窗：原因 + 复制日志 + 知道了。 */
-    private void showFailureDialog(final String reason) {
+    /** 激活失败只在底部提示一句，不打断操作。 */
+    private void showFailureToast(final String reason) {
         try {
-            new android.app.AlertDialog.Builder(this)
-                    .setTitle(T("激活失败","Activation failed"))
-                    .setMessage(reason + "\n\n" + T("原始输出已写进下面的日志。","The raw output is in the log below."))
-                    .setPositiveButton(T("复制日志","Copy log"), new android.content.DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(android.content.DialogInterface d, int w) {
-                            copyLogToClipboard();
-                        }
-                    })
-                    .setNegativeButton(T("知道了","OK"), null)
-                    .show();
-        } catch (Throwable t) {
-            Toast.makeText(this, reason, Toast.LENGTH_LONG).show();
+            Toast.makeText(this, T("激活失败：","Activation failed: ") + reason, Toast.LENGTH_LONG).show();
+        } catch (Throwable ignored) {
         }
     }
 

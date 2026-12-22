@@ -31,20 +31,9 @@ Four blocks, top to bottom: ① Install components, ② Activate, ③ Clean tele
 
 ### ① Install components
 
-**安装全部** installs Shizuku, Dhizuku, X Labs (幻实验室) and Telemetry Cleaner in order; the first run needs permission to install unknown apps. Each row shows its state:
+**安装全部** installs Shizuku, Dhizuku, X Labs (幻实验室) and Telemetry Cleaner in order; the first run needs permission to install unknown apps. Each row shows whether it is installed and at which version: a newer bundled build reads "可升级到 x.x" and installs over when tapped; an OS version that is too low reads "本机不支持".
 
-| State | Meaning |
-|---|---|
-| 待安装 | not installed |
-| 已安装 x.x | installed, same version as bundled |
-| 已安装 x.x · 可升级到 y.y | a newer build is bundled; tap the row to install over |
-| 本机不支持（需 Android 10） | the OS is below that app's requirement; other rows are unaffected |
-
-Package state is re-read whenever you come back to the app; if a row still looks wrong, tap it to install again.
-
-**检查更新** shows the current version (v4.0) and installs a newer build over the old one, keeping data.
-
-<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=38" width="300"></p>
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=20261222" width="300"></p>
 
 ### ② Activate
 
@@ -59,7 +48,7 @@ Then tap **激活 Dhizuku**. It pre-checks Shizuku, users and accounts, then run
 - Success: both status lines turn green with "已激活运行中（设备所有者）", and the hint switches to "已就绪".
 - Failure: the line turns red and names the cause — accounts remain, extra user exists, a device owner already exists, Dhizuku's admin component is missing, the vendor refused, or the command returned nothing. The matching cleanup buttons are revealed again, and the raw output stays in the log.
 
-<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=38" width="300"></p>
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=20261222" width="300"></p>
 
 ### ③ Clean telemetry
 
@@ -70,7 +59,7 @@ Only components that actually exist here are touched (device registration, analy
 - **恢复已清理的组件** — restores from the scan record.
 - **额外包名** — type a package name and tap "加入清单并扫描" for anything not in the list.
 
-<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=38" width="300"></p>
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=20261222" width="300"></p>
 
 ### Revert
 

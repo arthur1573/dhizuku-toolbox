@@ -31,20 +31,9 @@ Android 8.x 装不上。Android 9 上幻实验室那一行会因版本过低失�
 
 ### ① 安装组件
 
-**安装全部**：按顺序装 Shizuku、Dhizuku、X Labs 幻实验室、遥测组件清理。首次需要允许本应用安装未知应用。每行右侧显示状态：
+**安装全部**：按顺序装 Shizuku、Dhizuku、X Labs 幻实验室、遥测组件清理。首次需要允许本应用安装未知应用。每行右侧显示装没装、装的是哪个版本；内置版本更新时写「可升级到 x.x」，点这一行覆盖安装；系统版本不够时写「本机不支持」。
 
-| 状态 | 含义 |
-|---|---|
-| 待安装 | 还没有装 |
-| 已安装 x.x | 已装，版本与内置的相同 |
-| 已安装 x.x · 可升级到 y.y | 内置的更新，点这一行覆盖安装 |
-| 本机不支持（需 Android 10） | 系统版本低于该应用要求，这一项装不上，其它项不受影响 |
-
-装完状态没变时，退出回到本页会自动重新读一遍；仍不对就点那一行再装一次。
-
-**检查更新**：这一行显示当前版本 v4.0，点「检查更新」比对线上版本，有新版直接覆盖安装，数据不丢。
-
-<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=38" width="300"></p>
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=20261222" width="300"></p>
 
 ### ② 激活
 
@@ -59,7 +48,7 @@ Android 8.x 装不上。Android 9 上幻实验室那一行会因版本过低失�
 - 成功：Shizuku / Dhizuku 两行变绿，显示「已激活运行中（设备所有者）」，顶部提示改为「已就绪」。
 - 失败：状态变红并写出原因——还有账号、还有机主之外的用户、已有设备所有者、找不到 Dhizuku 的管理组件、厂商拒绝执行、命令没有返回输出等，同时重新扫描把对应的清理按钮露出来。原始输出留在日志里。
 
-<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=38" width="300"></p>
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=20261222" width="300"></p>
 
 ### ③ 清理遥测
 
@@ -70,7 +59,7 @@ Android 8.x 装不上。Android 9 上幻实验室那一行会因版本过低失�
 - **恢复已清理的组件**：按扫描记录还原。
 - **额外包名**：清单里没有的组件，填包名后「加入清单并扫描」。
 
-<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=38" width="300"></p>
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=20261222" width="300"></p>
 
 ### 回退
 
