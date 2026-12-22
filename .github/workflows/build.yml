@@ -8,6 +8,7 @@ on:
       - 'README.md'
       - 'README.en.md'
       - 'docs/**'
+      - '.github/**'
   workflow_dispatch:
 
 concurrency:
@@ -216,6 +217,7 @@ jobs:
         if: env.CF_TOKEN_SET == 'true'
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.meta.outputs.tag }}
           VC: ${{ steps.vc.outputs.versionCode }}
         run: |
@@ -234,7 +236,7 @@ jobs:
           # 站点目录：模板填值 + APK + latest.json，一次提交给 Pages
           rm -rf "$RUNNER_TEMP/site" && mkdir -p "$RUNNER_TEMP/site"
           python3 - <<'PY'
-          import json, os, shutil
+          import json, os, shutil, urllib.request
           version = os.environ["VERSION"]
           vc = int(os.environ["VC"])
           size = int(os.environ["SIZE_BYTES"])
@@ -275,11 +277,34 @@ jobs:
           with open(os.path.join(out, "latest.json"), "w", encoding="utf-8") as fh:
               json.dump(manifest, fh, indent=2)
               fh.write("\n")
+          # 上游组件最新版本：随站点发到 Cloudflare，App 端读它而不直连 GitHub
+          tags = {}
+          for repo in ("RikkaApps/Shizuku", "iamr0s/Dhizuku", "eynnzerr/TelemetryCleaner"):
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo}/releases/latest",
+                  headers={"Authorization": "token " + os.environ["GH_TOKEN"],
+                           "Accept": "application/vnd.github+json",
+                           "User-Agent": "dhizuku-toolbox-ci"})
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      tag = json.load(r).get("tag_name", "")
+                  if tag:
+                      tags[repo] = tag.lstrip("vV")
+              except Exception as e:
+                  print("warn:", repo, e)
+          if tags:
+              with open(os.path.join(out, "components.json"), "w", encoding="utf-8") as fh:
+                  json.dump(tags, fh, indent=2, ensure_ascii=False)
+                  fh.write("\n")
+          else:
+              print("::warning::一个组件 tag 都没抓到，components.json 跳过")
           print("site ready:", sorted(os.listdir(out)))
           PY
 
           echo "→ R2 objects"
-          for pair in "dhizuku-toolbox-$VERSION.apk:$APK" "dhizuku-toolbox-latest.json:$RUNNER_TEMP/site/latest.json"; do
+          pairs=("dhizuku-toolbox-$VERSION.apk:$APK" "dhizuku-toolbox-latest.json:$RUNNER_TEMP/site/latest.json")
+          [ -f "$RUNNER_TEMP/site/components.json" ] && pairs+=("dhizuku-toolbox-components.json:$RUNNER_TEMP/site/components.json")
+          for pair in "${pairs[@]}"; do
             key="${pair%%:*}"; file="${pair#*:}"
             code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
               "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/r2/buckets/yournote-apk/objects/$key" \

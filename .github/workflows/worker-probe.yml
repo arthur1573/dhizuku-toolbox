@@ -1,0 +1,45 @@
+name: Worker Probe
+
+# 临时探测：仓库里的 GLOBALAPIKEY 能不能调 Cloudflare API 并部署 Worker。
+# 验证完就删，不参与发版（build.yml 已把 .github/** 排除在触发路径外）。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check secrets
+        env:
+          KEY: ${{ secrets.GLOBALAPIKEY }}
+          MAIL: ${{ secrets.CLOUDFLAREPAGEANDR2 }}
+        run: |
+          echo "GLOBALAPIKEY 长度: ${#KEY}"
+          echo "CLOUDFLAREPAGEANDR2 长度: ${#MAIL}"
+          case "$MAIL" in
+            *@*) echo "CLOUDFLAREPAGEANDR2 看起来是邮箱" ;;
+            *)   echo "CLOUDFLAREPAGEANDR2 不含 @，可能不是邮箱（长度 ${#MAIL}）" ;;
+          esac
+
+      - name: List accounts (X-Auth-Email + X-Auth-Key)
+        env:
+          KEY: ${{ secrets.GLOBALAPIKEY }}
+          MAIL: ${{ secrets.CLOUDFLAREPAGEANDR2 }}
+        run: |
+          set -uo pipefail
+          echo "cmd: GET /accounts"
+          out=$(curl -sS -w '\nHTTP:%{http_code}' \
+            -H "X-Auth-Email: $MAIL" -H "X-Auth-Key: $KEY" \
+            https://api.cloudflare.com/client/v4/accounts)
+          echo "$out" | tail -c 500
+          echo
+          code=$(echo "$out" | tail -1 | cut -d: -f2)
+          if [ "$code" != "200" ]; then
+            echo "::warning::Global Key + 邮箱 认证失败（$code），换成 Bearer 试一次"
+            out2=$(curl -sS -w '\nHTTP:%{http_code}' -H "Authorization: Bearer $KEY" \
+              https://api.cloudflare.com/client/v4/accounts)
+            echo "$out2" | tail -c 500
+          fi

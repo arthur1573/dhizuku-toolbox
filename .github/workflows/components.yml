@@ -1,0 +1,58 @@
+name: Components
+
+# 上游组件最新版本：每天抓一次写进 R2（App 端读它，不直连 GitHub）。
+# Pages 上那份随发版更新，这里只刷 R2 对象，不碰站点、不动版本号。
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Build components.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, urllib.request
+          tags = {}
+          for repo in ("RikkaApps/Shizuku", "iamr0s/Dhizuku", "eynnzerr/TelemetryCleaner"):
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo}/releases/latest",
+                  headers={"Authorization": "token " + os.environ["GH_TOKEN"],
+                           "Accept": "application/vnd.github+json",
+                           "User-Agent": "dhizuku-toolbox-ci"})
+              with urllib.request.urlopen(req, timeout=20) as r:
+                  tag = json.load(r).get("tag_name", "")
+              if tag:
+                  tags[repo] = tag.lstrip("vV")
+          assert tags, "一个组件 tag 都没抓到"
+          with open(os.path.join(os.environ["RUNNER_TEMP"], "components.json"),
+                    "w", encoding="utf-8") as fh:
+              json.dump(tags, fh, indent=2, ensure_ascii=False)
+              fh.write("\n")
+          print(tags)
+          PY
+
+      - name: PUT to R2
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CF_API_TOKEN:-}" ]; then echo "::warning::没有 CF_API_TOKEN，跳过"; exit 0; fi
+          ACCOUNT=$(curl -sS -H "Authorization: Bearer $CF_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts" \
+            | python3 -c "import json,sys;print(json.load(sys.stdin)['result'][0]['id'])")
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
+            "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/r2/buckets/yournote-apk/objects/dhizuku-toolbox-components.json" \
+            -H "Authorization: Bearer $CF_API_TOKEN" \
+            -H "Content-Type: application/octet-stream" \
+            --data-binary @"$RUNNER_TEMP/components.json")
+          echo "components.json -> $code"
+          [ "$code" = "200" ]
