@@ -52,6 +52,11 @@ final class UpdateManager {
     private final TextView view;
     private final Host host;
 
+    /** 状态行三色：进行中灰、成功绿、失败红。 */
+    private static final int C_IDLE = 0xFF8E929A;
+    private static final int C_OK = 0xFF4CC38A;
+    private static final int C_ERR = 0xFFFF6B6B;
+
     private volatile boolean checking = false;
     private volatile boolean updating = false;
 
@@ -61,6 +66,16 @@ final class UpdateManager {
         this.button = button;
         this.view = view;
         this.host = host;
+    }
+
+    /** 写状态行并按结果着色：已是最新/已更新绿，失败红，其余灰。 */
+    private void status(String text, int color) {
+        if (view == null) return;
+        view.setText(text);
+        try {
+            view.setTextColor(color);
+        } catch (Throwable ignored) {
+        }
     }
 
     /** 是否正在下载/安装自身更新，供外部避开重复触发。 */
@@ -124,7 +139,7 @@ final class UpdateManager {
         checking = true;
         button.setEnabled(false);
         button.setText(Text.T("检查中…", "Checking…"));
-        view.setText(Text.T("正在查询 GitHub 上的最新版本…", "Looking up the latest release…"));
+        status(Text.T("正在查询 GitHub 上的最新版本…", "Looking up the latest release…"), C_IDLE);
         new Thread(new Runnable() {
             @Override
             public void run() {
@@ -146,7 +161,7 @@ final class UpdateManager {
                         button.setEnabled(true);
                         button.setText(Text.T("检查更新", "Check for updates"));
                         if (rel == null) {
-                            view.setText(Text.T("检查失败：网络不通或 GitHub 访问不了，可到 Release 页手动下载。", "Check failed: no network, or GitHub and the mirrors are unreachable. You can download manually from the release page."));
+                            status(Text.T("检查失败：网络不通或 GitHub 访问不了，可到 Release 页手动下载。", "Check failed: no network, or GitHub and the mirrors are unreachable. You can download manually from the release page."), C_ERR);
                             return;
                         }
                         final String tag = rel[0];
@@ -168,9 +183,9 @@ final class UpdateManager {
                         boolean rebuilt = !newer && latestSha.length() == 64 && selfSha.length() == 64
                                 && !latestSha.equalsIgnoreCase(selfSha);
                         if (!newer && !rebuilt) {
-                            view.setText(Text.T("已是最新版本 v", "Already up to date, v") + versionName(act)
+                            status(Text.T("已是最新版本 v", "Already up to date, v") + versionName(act)
                                     + "（versionCode " + installedVersionCode(act)
-                                    + Text.T("，与线上包一致", ", identical to the online build") + "）。");
+                                    + Text.T("，与线上包一致", ", identical to the online build") + "）。", C_OK);
                             return;
                         }
                         host.confirm(Text.T(rebuilt ? "发现同一版本的新构建 " : "发现新版本 ", "New version ") + tag,
@@ -316,7 +331,7 @@ final class UpdateManager {
         updating = true;
         button.setEnabled(false);
         button.setText(Text.T("下载中 0%", "Downloading 0%"));
-        view.setText(Text.T("正在下载 ", "Downloading ") + tag + "…");
+        status(Text.T("正在下载 ", "Downloading ") + tag + "…", C_IDLE);
         // 候选：先镜像给的地址，再试 GitHub Release，任何一条通就够
         final java.util.List<String> candidates = new java.util.ArrayList<>();
         if (url != null && url.length() > 0) candidates.add(url);
@@ -367,9 +382,9 @@ final class UpdateManager {
                             updating = false;
                             button.setEnabled(true);
                             button.setText(Text.T("检查更新", "Check for updates"));
-                            view.setText(Text.T("下载失败：", "Download failed: ") + t.getClass().getSimpleName()
+                            status(Text.T("下载失败：", "Download failed: ") + t.getClass().getSimpleName()
                                     + (t.getMessage() == null ? "" : "（" + t.getMessage() + "）")
-                                    + Text.T("，可重试，或到 dhizuku-toolbox.pages.dev 手动下载。", ". Retry, or download manually from dhizuku-toolbox.pages.dev."));
+                                    + Text.T("，可重试，或到 dhizuku-toolbox.pages.dev 手动下载。", ". Retry, or download manually from dhizuku-toolbox.pages.dev."), C_ERR);
                         }
                     });
                 }
@@ -446,7 +461,7 @@ final class UpdateManager {
             @Override
             public void run() {
                 button.setText(Text.T("安装中…", "Installing…"));
-                view.setText(Text.T("下载完成，正在拉起系统安装界面…", "Download complete, opening the system installer…"));
+                status(Text.T("下载完成，正在拉起系统安装界面…", "Download complete, opening the system installer…"), C_IDLE);
             }
         });
         // 没有「安装未知应用」权限时会话一定失败，提前把人引到设置页，别白等
@@ -457,8 +472,8 @@ final class UpdateManager {
                 public void run() {
                     button.setEnabled(true);
                     button.setText(Text.T("检查更新", "Check for updates"));
-                    view.setText(Text.T("新版本已下载好，但本应用还没有「安装未知应用」权限：请在设置里打开后，再点一次「检查更新」。",
-                            "The new build is downloaded, but this app may not install packages. Allow it in Settings, then tap Check for updates again."));
+                    status(Text.T("新版本已下载好，但本应用还没有「安装未知应用」权限：请在设置里打开后，再点一次「检查更新」。",
+                            "The new build is downloaded, but this app may not install packages. Allow it in Settings, then tap Check for updates again."), C_ERR);
                 }
             });
             try {
@@ -514,7 +529,7 @@ final class UpdateManager {
             updating = false;
             button.setEnabled(true);
             button.setText(Text.T("检查更新", "Check for updates"));
-            view.setText(Text.T("安装失败：", "Install failed: ") + t.getClass().getSimpleName());
+            status(Text.T("安装失败：", "Install failed: ") + t.getClass().getSimpleName(), C_ERR);
         } finally {
             try { if (out != null) out.close(); } catch (Throwable ignored) { }
             try { if (in != null) in.close(); } catch (Throwable ignored) { }
@@ -529,11 +544,11 @@ final class UpdateManager {
     boolean handleInstallStatus(int status) {
         if (!updating) return false;
         if (status == InstallReceiver.STATUS_NEED_USER_ACTION) {
-            view.setText(Text.T("系统安装界面已拉起，点「安装」即可覆盖当前版本。", "The system installer is open; tap Install to update over this version."));
+            status(Text.T("系统安装界面已拉起，点「安装」即可覆盖当前版本。", "The system installer is open; tap Install to update over this version."), C_IDLE);
             return true;
         }
         if (status == PackageInstaller.STATUS_SUCCESS) {
-            view.setText(Text.T("已更新，重启本应用后生效。", "Updated. Restart this app to apply."));
+            status(Text.T("已更新，重启本应用后生效。", "Updated. Restart this app to apply."), C_OK);
             button.setText(Text.T("检查更新", "Check for updates"));
             button.setEnabled(true);
             updating = false;
@@ -542,7 +557,7 @@ final class UpdateManager {
         updating = false;
         button.setText(Text.T("检查更新", "Check for updates"));
         button.setEnabled(true);
-        view.setText(Text.T("更新未完成：", "Update not finished: ") + Installer.statusText(status) + Text.T("，可再点一次「检查更新」。", ". Tap Check for updates again."));
+        status(Text.T("更新未完成：", "Update not finished: ") + Installer.statusText(status) + Text.T("，可再点一次「检查更新」。", ". Tap Check for updates again."), C_ERR);
         return true;
     }
 

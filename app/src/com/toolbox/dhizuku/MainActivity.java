@@ -74,7 +74,6 @@ public class MainActivity extends Activity {
     /** 顶部临时提示：配对、增强版这类一次性指引放这里，不挤在安装区。 */
     private TextView compView;
     private TextView stateView;
-    private TextView logView;
 
     private volatile boolean busyActivate = false;
     private TextView dhizukuView;
@@ -311,13 +310,6 @@ public class MainActivity extends Activity {
         compView.setVisibility(View.GONE);
         root.addView(compView);
 
-        updateView = new TextView(this);
-        updateView.setTextColor(Color.parseColor("#8E929A"));
-        updateView.setTextSize(12);
-        updateView.setPadding(0, dp(10), 0, 0);
-        updateView.setText(T("当前版本 v","Current version v") + versionName() + T("，可在这里直接检查更新并覆盖安装。",". Check for updates and install over it right here."));
-        root.addView(updateView);
-
         updateButton = buildButton(T("检查更新","Check for updates"), false);
         updateButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -326,6 +318,13 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(updateButton);
+
+        updateView = new TextView(this);
+        updateView.setTextColor(Color.parseColor("#8E929A"));
+        updateView.setTextSize(12);
+        updateView.setPadding(0, dp(10), 0, 0);
+        updateView.setText(T("当前版本 v","Current version v") + versionName() + T("，可在这里直接检查更新并覆盖安装。",". Check for updates and install over it right here."));
+        root.addView(updateView);
 
         root.addView(buildDivider());
 
@@ -550,28 +549,14 @@ public class MainActivity extends Activity {
 
         root.addView(buildDivider());
 
-        logView = new TextView(this);
-        logView.setTextColor(Color.parseColor("#B9BEC7"));
-        logView.setTextSize(11);
-        logView.setTypeface(Typeface.MONOSPACE);
-        logView.setPadding(dp(12), dp(12), dp(12), dp(12));
-        logView.setBackgroundColor(Color.parseColor("#08090B"));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(14);
-        logView.setLayoutParams(lp);
-        logView.setText(T("等待操作…","Waiting for input…"));
-        logView.setTextIsSelectable(true);
-        root.addView(logView);
-
-        Button copyLog = buildButton(T("复制日志（反馈问题用）","Copy log (for bug reports)"), false);
-        copyLog.setOnClickListener(new View.OnClickListener() {
+        Button viewLog = buildButton(T("查看日志","View log"), false);
+        viewLog.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                copyLogToClipboard();
+                startActivity(new Intent(MainActivity.this, LogActivity.class));
             }
         });
-        root.addView(copyLog);
+        root.addView(viewLog);
 
         root.addView(buildDivider());
 
@@ -1332,7 +1317,6 @@ public class MainActivity extends Activity {
         setStateColor(Color.parseColor("#8E929A"));
         activateButton.setEnabled(false);
         activateButton.setText(T("处理中…","Working…"));
-        logView.setText("");
         removeUsersButton.setVisibility(View.GONE);
         uninstallButton.setVisibility(View.GONE);
 
@@ -1682,21 +1666,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void copyLogToClipboard() {
-        try {
-            android.content.ClipboardManager cm =
-                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(android.content.ClipData.newPlainText(
-                    "toolbox-log", logView == null ? "" : logView.getText().toString()));
-            Toast.makeText(MainActivity.this,
-                    T("日志已复制，文件：","Log copied. File: ") + LogFile.file(MainActivity.this).getAbsolutePath(),
-                    Toast.LENGTH_LONG).show();
-        } catch (Throwable t) {
-            Toast.makeText(MainActivity.this, T("复制失败：","Copy failed: ") + t.getClass().getSimpleName(),
-                    Toast.LENGTH_SHORT).show();
-        }
-    }
-
     /** 激活失败只在底部提示一句，不打断操作。 */
     private void showFailureToast(final String reason) {
         try {
@@ -2008,20 +1977,10 @@ public class MainActivity extends Activity {
         return ShellRunner.exec(cmd);
     }
 
-    /** 顶部一行临时提示，供配对、增强版这类一次性指引用。 */
+    /** 写一条日志：只落盘，界面里的日志在「查看日志」那一页看。 */
     private void log(final String text) {
         if (text == null) return;
-        handler.post(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    if (logView != null) logView.append(text + "\n");
-                } catch (Throwable ignored) {
-                    // 界面已经销毁时只落盘
-                }
-                LogFile.append(MainActivity.this, text);
-            }
-        });
+        LogFile.append(MainActivity.this, text);
     }
 
     private void setState(final String text) {

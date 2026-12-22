@@ -1,0 +1,178 @@
+package com.toolbox.dhizuku;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStreamReader;
+import java.io.BufferedReader;
+
+/** 日志单独一页：主界面只留「查看日志」入口。 */
+public class LogActivity extends Activity {
+
+    /** 只展示尾部这么多字符，日志文件轮转到 512 KB 时界面也不至于卡住。 */
+    private static final int TAIL_CHARS = 100 * 1024;
+
+    private TextView logView;
+    private ScrollView scroll;
+
+    private static String T(String zh, String en) {
+        return Text.T(zh, en);
+    }
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        scroll = new ScrollView(this);
+        scroll.setBackgroundColor(Color.parseColor("#0F1114"));
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(20), dp(26), dp(20), dp(26));
+
+        TextView title = new TextView(this);
+        title.setText(T("日志", "Log"));
+        title.setTextColor(Color.WHITE);
+        title.setTextSize(22);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        root.addView(title);
+
+        TextView sub = new TextView(this);
+        sub.setTextColor(Color.parseColor("#8E929A"));
+        sub.setTextSize(12);
+        sub.setPadding(0, dp(8), 0, 0);
+        sub.setText(T("记录本应用的每一次操作。反馈问题时把这里的内容复制出去。",
+                "Every action this app performed. Copy it out when reporting a problem."));
+        root.addView(sub);
+
+        logView = new TextView(this);
+        logView.setTextColor(Color.parseColor("#B9BEC7"));
+        logView.setTextSize(11);
+        logView.setTypeface(Typeface.MONOSPACE);
+        logView.setPadding(dp(12), dp(12), dp(12), dp(12));
+        logView.setBackgroundColor(Color.parseColor("#08090B"));
+        logView.setTextIsSelectable(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(14);
+        logView.setLayoutParams(lp);
+        root.addView(logView);
+
+        Button copy = buildButton(T("复制日志", "Copy log"), false);
+        copy.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                copyLog();
+            }
+        });
+        root.addView(copy);
+
+        Button close = buildButton(T("关闭", "Close"), true);
+        close.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
+        root.addView(close);
+
+        scroll.addView(root);
+        setContentView(scroll);
+
+        loadLog();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadLog();
+    }
+
+    private void loadLog() {
+        String text = readTail();
+        if (logView == null) return;
+        logView.setText(text.length() == 0 ? T("还没有日志。", "No log yet.") : text);
+        if (scroll != null) {
+            scroll.post(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        scroll.fullScroll(View.FOCUS_DOWN);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+        }
+    }
+
+    private String readTail() {
+        File f = LogFile.file(this);
+        StringBuilder sb = new StringBuilder();
+        BufferedReader r = null;
+        try {
+            if (!f.exists() || f.length() == 0) return "";
+            r = new BufferedReader(new InputStreamReader(new FileInputStream(f), "UTF-8"));
+            char[] buf = new char[8192];
+            int n;
+            while ((n = r.read(buf)) > 0) {
+                sb.append(buf, 0, n);
+                if (sb.length() > TAIL_CHARS * 2) {
+                    sb.delete(0, sb.length() - TAIL_CHARS);
+                }
+            }
+        } catch (Throwable t) {
+            sb.append(T("读日志失败：", "Cannot read log: ")).append(t.getClass().getSimpleName());
+        } finally {
+            try { if (r != null) r.close(); } catch (Throwable ignored) { }
+        }
+        if (sb.length() > TAIL_CHARS) {
+            return "…" + sb.substring(sb.length() - TAIL_CHARS);
+        }
+        return sb.toString();
+    }
+
+    private void copyLog() {
+        try {
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText(
+                    "toolbox-log", logView == null ? "" : logView.getText().toString()));
+            Toast.makeText(this, T("日志已复制，文件：", "Log copied. File: ")
+                    + LogFile.file(this).getAbsolutePath(), Toast.LENGTH_LONG).show();
+        } catch (Throwable t) {
+            Toast.makeText(this, T("复制失败：", "Copy failed: ") + t.getClass().getSimpleName(),
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private Button buildButton(String text, boolean primary) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(15);
+        if (!primary) {
+            b.setBackgroundColor(Color.parseColor("#2A2D33"));
+            b.setTextColor(Color.WHITE);
+        }
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(50));
+        p.topMargin = dp(10);
+        b.setLayoutParams(p);
+        return b;
+    }
+
+    private int dp(int v) {
+        return Math.round(getResources().getDisplayMetrics().density * v);
+    }
+}
