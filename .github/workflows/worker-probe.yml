@@ -75,7 +75,7 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/scripts/dhizuku-components" \
             "${AUTH[@]}" \
             -F 'metadata={"main_module":"worker.js"};type=application/json' \
-            -F 'worker.js=@worker.js;type=application/javascript' -o "$RUNNER_TEMP/deploy.json" || true
+            -F 'worker.js=@worker.js;type=application/javascript+module' -o "$RUNNER_TEMP/deploy.json" || true
           head -c 600 "$RUNNER_TEMP/deploy.json"; echo
 
           echo "--- 开 workers.dev 子域"
