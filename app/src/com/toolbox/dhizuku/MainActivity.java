@@ -553,7 +553,14 @@ public class MainActivity extends Activity {
         telSub.setPadding(0, dp(6), 0, dp(10));
         root.addView(telSub);
 
-
+        Button openCleaner = buildButton(T("打开遥测组件清理（设置里启动增强版）","Open Telemetry Cleaner"), true);
+        openCleaner.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                launchTelemetryCleaner();
+            }
+        });
+        root.addView(openCleaner);
 
         logView = new TextView(this);
         logView.setTextColor(Color.parseColor("#B9BEC7"));
@@ -984,6 +991,31 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {
         }
         return null;
+    }
+
+    /** 把包名翻成应用名（读系统给的 label），读不到就退回包名。 */
+    private String appLabel(String pkg) {
+        try {
+            android.content.pm.ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
+            CharSequence label = getPackageManager().getApplicationLabel(ai);
+            if (label != null && label.length() > 0) {
+                return label.toString();
+            }
+        } catch (Throwable ignored) {
+        }
+        if (DOUBAO_PKG.equals(pkg)) {
+            return T("豆包","Doubao");
+        }
+        if ("com.ss.android.ugc.aweme".equals(pkg)) {
+            return T("抖音","Douyin");
+        }
+        if ("com.ss.android.ugc.aweme.lite".equals(pkg)) {
+            return T("抖音极速版","Douyin Lite");
+        }
+        if ("com.ss.android.ugc.live".equals(pkg)) {
+            return T("抖音火山版","Douyin Huoshan");
+        }
+        return pkg;
     }
 
     private boolean isInstalled(String pkg) {
@@ -1980,7 +2012,8 @@ public class MainActivity extends Activity {
         }
         String pkg = accountPackages.iterator().next();
         log("");
-        log(T("准备卸载账号所属应用：","Preparing to uninstall the account app: ") + pkg + T("（应用内账号清数据无效，只能卸载）"," (clearing data does not remove an in-app account; uninstall is the only way)"));
+        log(T("准备卸载账号所属应用：","Preparing to uninstall the account app: ") + appLabel(pkg)
+                + T("（应用内账号清数据无效，只能卸载）"," (clearing data does not remove an in-app account; uninstall is the only way)"));
         try {
             startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg)));
         } catch (Throwable t) {
