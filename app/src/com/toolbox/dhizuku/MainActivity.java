@@ -363,7 +363,7 @@ public class MainActivity extends Activity {
         stateView.setText(T("点下面的按钮，先预检多用户与账号，再下发设备所有者。","The button below pre-checks users and accounts, then issues the device owner."));
         root.addView(stateView);
 
-        debugButton = buildButton(T("无线调试设置（启动 Shizuku 用）","Wireless debugging"), false);
+        debugButton = buildButton(T("配对 Shizuku","Pair Shizuku"), false);
         debugButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -372,7 +372,7 @@ public class MainActivity extends Activity {
         });
         root.addView(debugButton);
 
-        shizukuButton = buildButton(T("配对并启动 Shizuku","Pair and start Shizuku"), false);
+        shizukuButton = buildButton(T("启动 Shizuku","Start Shizuku"), false);
         shizukuButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -1147,7 +1147,7 @@ public class MainActivity extends Activity {
             shizukuView.setTextColor(Color.parseColor("#4CC38A"));
         } else if (!developerOptionsOn() && !dhizukuOwnerCached) {
             // 没有开发者选项就没有无线调试，Shizuku 起不来，先把这一步指出来
-            shizukuView.setText(T("Shizuku：未运行，且开发者选项还没开。点下面「无线调试设置」会先给开启步骤。",
+            shizukuView.setText(T("Shizuku：未运行，且开发者选项还没开。点下面「配对 Shizuku」会先给开启步骤。",
                     "Shizuku: not running, and Developer options are off. Tap Wireless debugging below for the steps to enable them."));
             shizukuView.setTextColor(Color.parseColor("#F2B33D"));
         } else {
@@ -1155,7 +1155,7 @@ public class MainActivity extends Activity {
             shizukuView.setTextColor(Color.parseColor("#F2B33D"));
         }
         if (shizukuButton != null) {
-            shizukuButton.setText(running ? T("Shizuku 已运行","Shizuku is running") : T("配对并启动 Shizuku","Pair and start Shizuku"));
+            shizukuButton.setText(running ? T("Shizuku 已运行","Shizuku is running") : T("启动 Shizuku","Start Shizuku"));
         }
     }
 
@@ -1525,7 +1525,7 @@ public class MainActivity extends Activity {
             + "3. 输入锁屏密码，提示「您已处于开发者模式」。\n\n"
             + "4. 返回「设置 → 系统管理 / 更多设置 → 开发者选项」，打开总开关。\n\n"
             + "5. 在开发者选项里找到「无线调试」并打开（手机保持连 Wi-Fi）。\n\n"
-            + "6. 回本页点「配对并启动 Shizuku」。\n\n"
+            + "6. 回本页点「启动 Shizuku」。\n\n"
             + "已经激活过 Dhizuku 的话不需要这一步：设备所有者身份持久保存，关掉开发者选项也照常工作，"
             + "只有依赖 Shizuku 的清障与遥测清理会提示「Shizuku 未运行」。\n\n"
             + "手机已 root 的话也可以跳过 Shizuku，直接在 root shell 里执行：\n"
@@ -1585,7 +1585,7 @@ public class MainActivity extends Activity {
             + "清理步骤是按 vivo 的原子隐私系统、vivo 账号结构写的，其它品牌请换成对应入口。\n\n"
             + "操作流程（从上往下做，别跳步）\n\n"
             + "1. 四个组件逐个装好，四行都显示「已安装」才算完。\n\n"
-            + "2. 「配对并启动 Shizuku」：开无线调试 → 在 Shizuku 里点「通过无线调试启动」。\n"
+            + "2. 「启动 Shizuku」：开无线调试 → 在 Shizuku 里点「通过无线调试启动」。\n"
             + "    配对输入框其实是一条通知，常被系统折叠：先给 Shizuku 开通知权限、关「静默通知」、\n"
             + "    开横幅，并在 i管家放行自启动与后台高耗电；六位码出现后别关弹窗，\n"
             + "    下拉通知栏展开 Shizuku 通知输入配对码，再回系统弹窗点「配对」。\n"
@@ -1811,7 +1811,7 @@ public class MainActivity extends Activity {
 
     private boolean requireShizuku() {
         if (!rikka.shizuku.Shizuku.pingBinder()) {
-            log(T("Shizuku 未运行，先点上面的「配对并启动 Shizuku」。","Shizuku is not running; use Pair and start Shizuku above first."));
+            log(T("Shizuku 未运行，先点上面的「启动 Shizuku」。","Shizuku is not running; use Start Shizuku above first."));
             return false;
         }
         if (rikka.shizuku.Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {

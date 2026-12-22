@@ -40,7 +40,7 @@ Four blocks, top to bottom: ① Install components, ② Activate, ③ Clean tele
 Three things, in this order in the UI:
 
 1. **无线调试设置（启动 Shizuku 用）** — flip Wireless debugging on; the phone must be on Wi-Fi. Shizuku starts through it, no computer needed. If Developer options are off, this button first opens the steps to enable them (tap the build number seven times under About phone).
-2. **配对并启动 Shizuku** — opens Shizuku's pairing and shows the wait time and result. The pairing-code field is a **system notification**, not inside this app: pull down the shade, expand the Shizuku notification, enter the six-digit code there, tap "配对" in the system dialog, then come back. Allow notifications for Shizuku if the notification is hidden. Retry after about two minutes without a result.
+2. **Start Shizuku** — opens Shizuku's pairing and shows the wait time and result. The pairing-code field is a **system notification**, not inside this app: pull down the shade, expand the Shizuku notification, enter the six-digit code there, tap "配对" in the system dialog, then come back. Allow notifications for Shizuku if the notification is hidden. Retry after about two minutes without a result.
 3. **清理阻塞项（按顺序做）** — ① delete accounts → ② reset Atomic Privacy System → ③ uninstall Doubao. Any one left uncleared makes the system refuse device-owner. When extra users or accounts are detected, "删除非机主用户" and "卸载账号所属应用" appear as well.
 
 Then tap **④ 用 Shizuku 激活 Dhizuku**. It pre-checks Shizuku, users and accounts, runs `dpm set-device-owner com.rosan.dhizuku/.server.DhizukuDAReceiver`, then re-checks with the system API whether Dhizuku really became the owner:
