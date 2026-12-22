@@ -47,30 +47,6 @@ public class MainActivity extends Activity {
     };
 
     /** 设备注册 / 遥测上报类组件，只处理本机真实存在的项。 */
-    private static final String[][] TELEMETRY = {
-            {"com.vivo.devicereg", "vivo 设备注册（遥测上报）"},
-            {"com.vivo.abe", "vivo 行为分析"},
-            {"com.vendor.regservice", "厂商设备注册（通用）"},
-            {"com.vendor.customtelemetry", "厂商遥测（通用）"},
-            {"com.mobiletools.systemhelper", "预装推广组件"},
-            {"com.miui.analytics", "小米统计"},
-            {"com.miui.misightservice", "小米 MiSight 采集"},
-            {"com.xiaomi.security.onetrack", "小米 OneTrack"},
-            {"com.miui.dmregservice", "小米设备注册"},
-            {"com.xiaomi.registration", "小米账号注册服务"},
-            {"com.huawei.regservice", "华为设备注册"},
-            {"com.huawei.android.UEInfoCheck", "华为 UE 信息检查"},
-            {"com.huawei.android.AutoRegSms", "华为自动注册短信"},
-            {"com.hihonor.regservice", "荣耀设备注册"},
-            {"com.hihonor.android.UEInfoCheck", "荣耀 UE 信息检查"},
-            {"com.hihonor.android.AutoRegSms", "荣耀自动注册短信"},
-            {"com.coloros.regservice", "OPPO/一加设备注册"},
-            {"com.oppo.ctautoregist", "OPPO 自动注册"},
-            {"com.oplus.olc", "OPPO 日志采集"},
-            {"com.meizu.regservice", "魅族设备注册"},
-            {"cn.nubia.register", "努比亚设备注册"}
-    };
-
     private static final String DHIZUKU_PKG = "com.rosan.dhizuku";
     private static final String SHIZUKU_PKG = "moe.shizuku.privileged.api";
     private static final String DOUBAO_PKG = "com.larus.nova";
@@ -85,21 +61,15 @@ public class MainActivity extends Activity {
     private Button activateButton;
     private Button removeUsersButton;
     private Button uninstallButton;
-    private Button cleanButton;
-    private Button restoreButton;
     private TextView installHint;
     /** 顶部临时提示：配对、增强版这类一次性指引放这里，不挤在安装区。 */
     private TextView hintView;
     private TextView compView;
     private TextView stateView;
-    private TextView telemetryView;
-    private EditText customInput;
     private TextView logView;
 
     private volatile boolean busyActivate = false;
-    private volatile boolean busyClean = false;
     private TextView dhizukuView;
-    private Button dhizukuOpenButton;
     private TextView shizukuView;
     private Button shizukuButton;
     private Button debugButton;
@@ -120,7 +90,6 @@ public class MainActivity extends Activity {
 
     private final List<Integer> extraUsers = new ArrayList<>();
     private final Set<String> accountPackages = new LinkedHashSet<>();
-    private final List<String[]> targets = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -578,69 +547,13 @@ public class MainActivity extends Activity {
         root.addView(telTitle);
 
         TextView telSub = new TextView(this);
-        telSub.setText(T("设备注册、行为分析、自动注册短信这类上报组件，只动本机真实存在的那几个","Registration, analytics and auto-registration-SMS reporters; only the ones actually present on this device are touched"));
+        telSub.setText(T("设备注册、行为分析、自动注册短信这类上报组件，在下面这个应用里清理；受系统保护的组件要用它的「增强版」","Registration, analytics and auto-registration-SMS reporters are cleaned inside the app below; system-protected ones need its Enhanced mode"));
         telSub.setTextColor(Color.parseColor("#767B84"));
         telSub.setTextSize(12);
         telSub.setPadding(0, dp(6), 0, dp(10));
         root.addView(telSub);
 
-        dhizukuOpenButton = buildButton(T("打开遥测组件清理（设置里启动增强版）","Open Telemetry Cleaner"), false);
-        dhizukuOpenButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                launchTelemetryCleaner();
-            }
-        });
-        root.addView(dhizukuOpenButton);
 
-        telemetryView = new TextView(this);
-        telemetryView.setTextColor(Color.parseColor("#B9BEC7"));
-        telemetryView.setTextSize(12);
-        telemetryView.setBackgroundColor(Color.parseColor("#1B1D22"));
-        telemetryView.setPadding(dp(14), dp(12), dp(14), dp(12));
-        telemetryView.setText(T("还没扫描。点下面的按钮先看清单。","Not scanned yet. Use the button below to see the list first."));
-        root.addView(telemetryView);
-
-        cleanButton = buildButton(T("扫描并清理","Scan and clean"), true);
-        cleanButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startClean(false);
-            }
-        });
-        root.addView(cleanButton);
-
-        restoreButton = buildButton(T("恢复已清理的组件","Restore removed components"), false);
-        restoreButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                startRestore();
-            }
-        });
-        root.addView(restoreButton);
-
-        customInput = new EditText(this);
-        customInput.setHint(T("额外包名，例如 com.vendor.regservice","Extra package name, e.g. com.vendor.regservice"));
-        customInput.setHintTextColor(Color.parseColor("#5F646D"));
-        customInput.setTextColor(Color.WHITE);
-        customInput.setTextSize(13);
-        customInput.setSingleLine(true);
-        customInput.setBackgroundColor(Color.parseColor("#1B1D22"));
-        customInput.setPadding(dp(14), dp(10), dp(14), dp(10));
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cp.topMargin = dp(10);
-        customInput.setLayoutParams(cp);
-        root.addView(customInput);
-
-        Button addButton = buildButton(T("加入清单并扫描","Add to list and scan"), false);
-        addButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                addCustomTarget();
-            }
-        });
-        root.addView(addButton);
 
         logView = new TextView(this);
         logView.setTextColor(Color.parseColor("#B9BEC7"));
@@ -678,21 +591,14 @@ public class MainActivity extends Activity {
         stopSub.setTextColor(Color.parseColor("#8E929A"));
         stopSub.setTextSize(12);
         stopSub.setPadding(0, dp(8), 0, dp(4));
-        stopSub.setText(T("撤销 Dhizuku 的设备所有者身份，不停用前它一直保持激活。","Revokes Dhizuku's device-owner status; until you do, it stays active."));
+        stopSub.setText(T("本应用不替你执行撤销。点下面的按钮进 Dhizuku，点右上角菜单「取消激活」，完成后回本页复查。","This app does not revoke anything for you. Open Dhizuku, use the top-right menu → Deactivate, then come back here to re-check."));
         root.addView(stopSub);
 
-        Button revokeButton = buildButton(T("取消 Dhizuku 激活（停止运行）","Revoke Dhizuku"), false);
+        Button revokeButton = buildButton(T("打开 Dhizuku","Open Dhizuku"), false);
         revokeButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                confirmRun(T("取消 Dhizuku 激活","Revoke Dhizuku"),
-                        T("会撤销 Dhizuku 的设备所有者身份，它带来的功能立即失效（不会卸载应用）。确定继续？","This revokes Dhizuku's device-owner status and its features stop immediately. The app is not uninstalled. Continue?"),
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                revokeDhizuku();
-                            }
-                        });
+                openDhizuku();
             }
         });
         root.addView(revokeButton);
@@ -1480,8 +1386,8 @@ public class MainActivity extends Activity {
         }
 
         log(T("④ 预检：是否已有设备所有者","④ Pre-check: existing device owner"));
-        String owners = exec("dpm list owners");
-        log("dpm list owners → " + (owners.trim().isEmpty() ? T("（空）","(empty)") : owners.trim()));
+        String owners = deviceOwners();
+        log(T("设备所有者查询 → ","Device owners → ") + (owners.isEmpty() ? T("（无）","(none)") : brief(owners)));
         String policy = exec("dumpsys device_policy");
         if (policy.contains(DHIZUKU_PKG)) {
             log(T("检测到 Dhizuku 已在设备策略里，尝试确认状态…","Dhizuku is already in device policy; confirming its state…"));
@@ -1520,7 +1426,7 @@ public class MainActivity extends Activity {
 
         log(T("⑤ 下发设备所有者命令","⑤ Issue the device-owner command"));
         String out = exec("dpm set-device-owner " + DHIZUKU_ADMIN);
-        log(out.trim().isEmpty() ? T("（无输出）","(no output)") : out.trim());
+        log(out.trim().isEmpty() ? T("（无输出）","(no output)") : brief(out));
 
         log(T("⑥ 复查","⑥ Re-check"));
         String check = exec("dumpsys device_policy");
@@ -1533,9 +1439,9 @@ public class MainActivity extends Activity {
             handler.post(new Runnable() {
                 @Override
                 public void run() {
-                    if (dhizukuOpenButton != null) {
-                        dhizukuOpenButton.setText(T("① 打开遥测组件清理 → 设置 → 启动增强版","① Open Telemetry Cleaner → Settings → Enhanced mode"));
-                    }
+                    Toast.makeText(MainActivity.this,
+                            T("激活成功：Dhizuku 已是设备所有者","Activated: Dhizuku is now the device owner"),
+                            Toast.LENGTH_LONG).show();
                 }
             });
         } else {
@@ -1553,6 +1459,35 @@ public class MainActivity extends Activity {
             // 失败后再扫一遍阻塞项，把对应按钮露出来
             refreshBlockers();
         }
+    }
+
+    /** 查询设备所有者：新系统是 list-owners，旧系统是 list owners；都没有就返回空。 */
+    private String deviceOwners() {
+        for (String c : new String[]{"dpm list-owners", "dpm list owners"}) {
+            String out = exec(c);
+            String t = out == null ? "" : out.trim();
+            String lower = t.toLowerCase();
+            if (lower.contains("unknown command") || lower.contains("usage:")) {
+                continue;
+            }
+            return t;
+        }
+        return "";
+    }
+
+    /** 去掉 help/usage 这类噪音，只留前两行有内容的文字。 */
+    private static String brief(String out) {
+        if (out == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (String line : out.split("\n")) {
+            String t = line.trim();
+            if (t.isEmpty()) continue;
+            if (t.startsWith("Usage:") || t.equals("help") || t.startsWith("Prints this help")) break;
+            if (sb.length() > 0) sb.append(" · ");
+            sb.append(t.length() > 100 ? t.substring(0, 100) + "…" : t);
+            if (sb.length() > 180) break;
+        }
+        return sb.toString();
     }
 
     /** 取 dpm 输出里第一行有信息量的文字，过长截断。 */
@@ -1981,63 +1916,26 @@ public class MainActivity extends Activity {
         return true;
     }
 
-    /** ④ 撤销 Dhizuku 的设备所有者身份。 */
-    private void revokeDhizuku() {
-        if (busyActivate) {
-            return;
-        }
-        busyActivate = true;
-        log("");
-        log(T("④ 取消 Dhizuku 激活","④ Revoke Dhizuku"));
-        new Thread(new Runnable() {
+    /** 打开 Dhizuku；撤销设备所有者由用户在它自己的界面里手动完成。 */
+    private void openDhizuku() {
+        handler.post(new Runnable() {
             @Override
             public void run() {
-                try {
-                    if (!requireShizuku()) {
-                        return;
-                    }
-                    String before = exec("dpm list owners");
-                    log(T("当前所有者：","Current owner: ") + (before.trim().isEmpty() ? T("（空）","(empty)") : before.trim().replace("\n", " ; ")));
-
-                    String r = exec("dpm remove-active-admin " + DHIZUKU_ADMIN);
-                    log("dpm remove-active-admin → " + (r.trim().isEmpty() ? T("（无输出）","(no output)") : r.trim().replace("\n", " ")));
-
-                    String after = exec("dpm list owners");
-                    log(T("复查所有者：","Owner re-check: ") + (after.trim().isEmpty() ? T("（空）","(empty)") : after.trim().replace("\n", " ; ")));
-
-                    boolean stillOwner = after.contains(DHIZUKU_PKG);
-                    if (!stillOwner) {
-                        log(T("已取消，Dhizuku 不再是设备所有者。","Revoked; Dhizuku is no longer the device owner."));
-                        return;
-                    }
-                    // dpm 拒绝时（正式版系统的常见结果），改从 Dhizuku 自己的界面撤销
-                    log(T("dpm 没能移除。厂商系统通常只允许所有者自己被移除，改从 Dhizuku 界面撤销。","dpm could not remove it. Retail firmware usually allows only self-removal, so revoke from the Dhizuku UI instead."));
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            Intent it = new Intent();
-                            it.setComponent(new ComponentName(DHIZUKU_PKG,
-                                    "com.rosan.dhizuku.ui.activity.SettingsActivity"));
-                            if (!startActivityQuiet(it)) {
-                                Intent main = getPackageManager().getLaunchIntentForPackage(DHIZUKU_PKG);
-                                if (main == null || !startActivityQuiet(main)) {
-                                    Toast.makeText(MainActivity.this, T("打不开 Dhizuku","Cannot open Dhizuku"), Toast.LENGTH_SHORT).show();
-                                }
-                            } else {
-                                hint(T("在 Dhizuku 里点右上角菜单 →「取消激活 / 停用」，完成后回本页复查。","In Dhizuku open the top-right menu → Deactivate, then come back here to re-check."));
-                            }
-                        }
-                    });
-                } finally {
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            busyActivate = false;
-                        }
-                    });
+                Intent it = new Intent();
+                it.setComponent(new ComponentName(DHIZUKU_PKG,
+                        "com.rosan.dhizuku.ui.activity.SettingsActivity"));
+                if (startActivityQuiet(it)) {
+                    hint(T("在 Dhizuku 里点右上角菜单 →「取消激活」，完成后回本页复查。","In Dhizuku use the top-right menu → Deactivate, then come back here to re-check."));
+                    return;
                 }
+                Intent main = getPackageManager().getLaunchIntentForPackage(DHIZUKU_PKG);
+                if (main != null && startActivityQuiet(main)) {
+                    hint(T("在 Dhizuku 里找到「取消激活 / 停用」，完成后回本页复查。","Find Deactivate in Dhizuku, then come back here to re-check."));
+                    return;
+                }
+                Toast.makeText(MainActivity.this, T("打不开 Dhizuku，可能未安装","Cannot open Dhizuku; it may not be installed"), Toast.LENGTH_SHORT).show();
             }
-        }).start();
+        });
     }
 
     private void removeExtraUsers() {
@@ -2091,192 +1989,6 @@ public class MainActivity extends Activity {
     }
 
     // ---------------- 清理遥测组件 ----------------
-
-    private void addCustomTarget() {
-        final String pkg = customInput.getText().toString().trim();
-        if (pkg.length() == 0) {
-            logView.setText(T("先填一个包名。","Enter a package name first."));
-            return;
-        }
-        for (String[] t : targets) {
-            if (t[0].equals(pkg)) {
-                logView.setText(T("清单里已有 ","Already in the list: ") + pkg);
-                return;
-            }
-        }
-        targets.add(new String[]{pkg, T("自定义","Custom")});
-        customInput.setText("");
-        logView.setText(T("已加入清单：","Added to the list: ") + pkg);
-        startClean(true);
-    }
-
-    private void startClean(final boolean scanOnly) {
-        if (busyClean) {
-            return;
-        }
-        if (targets.isEmpty()) {
-            for (String[] t : TELEMETRY) {
-                targets.add(new String[]{t[0], t[1]});
-            }
-        }
-        busyClean = true;
-        cleanButton.setEnabled(false);
-        restoreButton.setEnabled(false);
-        cleanButton.setText(scanOnly ? T("扫描中…","Scanning…") : T("清理中…","Cleaning…"));
-        if (!scanOnly) {
-            logView.setText("");
-        }
-
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    if (!ensureShizuku()) {
-                        return;
-                    }
-                    Set<String> installed = listPackages(false);
-                    Set<String> known = listPackages(true);
-                    StringBuilder sb = new StringBuilder();
-                    int found = 0;
-                    for (String[] t : targets) {
-                        if (installed.contains(t[0])) {
-                            found++;
-                        }
-                    }
-                    sb.append(T("本机命中 ","Found on this device: ")).append(found).append(T(" 项（清单共 "," of "))
-                            .append(targets.size()).append(T(" 项）\n"," listed\n"));
-                    for (String[] t : targets) {
-                        String state;
-                        if (installed.contains(t[0])) {
-                            state = T("待清理","pending cleanup");
-                        } else if (known.contains(t[0])) {
-                            state = T("已清理","already removed");
-                        } else {
-                            continue;
-                        }
-                        sb.append("· ").append(t[0]).append("  [").append(state).append("]\n   ")
-                                .append(N(t[1])).append('\n');
-                    }
-                    final String summary = sb.toString();
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            telemetryView.setText(summary);
-                        }
-                    });
-
-                    if (scanOnly) {
-                        log(T("扫描完成，未做改动。","Scan finished; nothing changed."));
-                        return;
-                    }
-
-                    int ok = 0;
-                    int fail = 0;
-                    for (String[] t : targets) {
-                        if (!installed.contains(t[0])) {
-                            continue;
-                        }
-                        String r = exec("pm uninstall --user 0 " + t[0]);
-                        String flat = r.trim().replace("\n", " ");
-                        if (flat.contains("Success")) {
-                            ok++;
-                            log(T("卸载 ","Uninstall ") + t[0] + T(" → 成功"," → success"));
-                            continue;
-                        }
-                        log(T("卸载 ","Uninstall ") + t[0] + " → " + (flat.isEmpty() ? T("无输出","no output") : flat));
-                        String d = exec("pm disable-user --user 0 " + t[0]);
-                        String dflat = d.trim().replace("\n", " ");
-                        if (dflat.contains("disabled")) {
-                            ok++;
-                            log(T("改建停用 ","Disabled instead: ") + t[0] + T(" → 成功"," → success"));
-                        } else {
-                            fail++;
-                            log(T("停用 ","Disable ") + t[0] + " → " + (dflat.isEmpty() ? T("无输出","no output") : dflat));
-                        }
-                    }
-                    log("");
-                    log(T("清理结束：成功 ","Cleanup finished: ") + ok + T(" 项，失败 ", " ok, ") + fail + T(" 项。", " failed."));
-                    if (fail > 0) {
-                        log(T("失败的通常是受系统保护的组件，需要 Root 或设备所有者权限才能动。","Failures are usually system-protected components; they need root or device owner to touch."));
-                    }
-                } catch (Throwable t) {
-                    log(T("出错：","Error: ") + t.getClass().getSimpleName() + " "
-                            + (t.getMessage() == null ? "" : t.getMessage()));
-                } finally {
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            busyClean = false;
-                            cleanButton.setEnabled(true);
-                            restoreButton.setEnabled(true);
-                            cleanButton.setText(T("扫描并清理","Scan and clean"));
-                        }
-                    });
-                }
-            }
-        }).start();
-    }
-
-    private void startRestore() {
-        if (busyClean) {
-            return;
-        }
-        if (targets.isEmpty()) {
-            for (String[] t : TELEMETRY) {
-                targets.add(new String[]{t[0], t[1]});
-            }
-        }
-        busyClean = true;
-        cleanButton.setEnabled(false);
-        restoreButton.setEnabled(false);
-        restoreButton.setText(T("恢复中…","Restoring…"));
-
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    if (!ensureShizuku()) {
-                        return;
-                    }
-                    Set<String> installed = listPackages(false);
-                    Set<String> known = listPackages(true);
-                    int ok = 0;
-                    for (String[] t : targets) {
-                        if (installed.contains(t[0]) || !known.contains(t[0])) {
-                            continue;
-                        }
-                        String r = exec("cmd package install-existing " + t[0]);
-                        String flat = r.trim().replace("\n", " ");
-                        if (flat.contains("installed for user") || flat.contains("Success")) {
-                            ok++;
-                            log(T("恢复 ","Restore ") + t[0] + T(" → 成功"," → success"));
-                        } else {
-                            exec("pm enable " + t[0]);
-                            log(T("恢复 ","Restore ") + t[0] + " → " + (flat.isEmpty() ? T("已尝试 pm enable","tried pm enable") : flat));
-                        }
-                    }
-                    log("");
-                    log(T("恢复结束，共处理 ","Restore finished, handled ") + ok + T(" 项。", " items."));
-                } catch (Throwable t) {
-                    log(T("出错：","Error: ") + t);
-                } finally {
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            busyClean = false;
-                            cleanButton.setEnabled(true);
-                            restoreButton.setEnabled(true);
-                            restoreButton.setText(T("恢复已清理的组件","Restore removed components"));
-                        }
-                    });
-                }
-            }
-        }).start();
-    }
-
-    private Set<String> listPackages(boolean includeRemoved) {
-        return ShellRunner.listPackages(includeRemoved);
-    }
 
     private boolean ensureShizuku() {
         if (!rikka.shizuku.Shizuku.pingBinder()) {

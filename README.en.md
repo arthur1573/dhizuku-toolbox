@@ -54,16 +54,13 @@ Then tap **激活 Dhizuku**. It pre-checks Shizuku, users and accounts, then run
 
 Only components that actually exist here are touched (device registration, analytics, auto-registration SMS and similar); missing ones are skipped.
 
-- **打开遥测组件清理** — enable "增强版" in its own settings, otherwise it only gets Shizuku-level permissions.
-- **扫描并清理** — lists the components first, then disables them after confirmation.
-- **恢复已清理的组件** — restores from the scan record.
-- **额外包名** — type a package name and tap "加入清单并扫描" for anything not in the list.
+Just one row: **打开遥测组件清理（设置里启动增强版）**. All cleanup happens inside it; enable "增强版" in its own settings, otherwise it only gets plain Shizuku permissions and cannot touch system-protected components.
 
 <p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=20261222" width="300"></p>
 
 ### Revert
 
-**取消 Dhizuku 激活（停止运行）** revokes device-owner status without uninstalling anything. It stays until you do.
+**打开 Dhizuku** — revoking device-owner status is done inside Dhizuku: top-right menu → Deactivate. Nothing is uninstalled, this app does not run the command for you, and it stays the owner until you do.
 
 <p align="center">
   <img src="https://dhizuku-toolbox.pages.dev/guide.gif?v=34" width="300" alt="Walkthrough (15 s, silent loop; Chinese UI)">
@@ -86,7 +83,7 @@ The log pane records each step plus raw device output, and mirrors it to `Androi
 | Install returns code 4 or stays pending | Leaving and re-entering the app re-reads state; if still wrong, tap the row to install again |
 | A row says "可升级到 x.x" | A newer build is bundled; tap the row to install over, settings kept |
 | In-app update says you are current while the page shows a newer build | Your copy is too old to see it — reinstall once from the page; data is kept |
-| vivo account or push breaks after cleanup | Tap "恢复已清理的组件" |
+| vivo account or push breaks after cleanup | Re-enable the component under Settings → Apps → Show system apps, or restore it from the app store |
 
 Use "复制日志（反馈问题用）" in the app when reporting an issue; the log also stays in `logs/toolbox.log`.
 
