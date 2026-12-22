@@ -318,7 +318,7 @@ public class MainActivity extends Activity {
         root.addView(buildDivider());
 
         TextView secTitle = new TextView(this);
-        secTitle.setText(T("② 激活","② Activate"));
+        secTitle.setText(T("② Shizuku 设置","② Shizuku setup"));
         secTitle.setTextColor(Color.WHITE);
         secTitle.setTextSize(18);
         secTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -371,7 +371,7 @@ public class MainActivity extends Activity {
         root.addView(buildDivider());
 
         TextView fixTitle = new TextView(this);
-        fixTitle.setText(T("清理阻塞项（按顺序做）","Clear blocking issues (in order)"));
+        fixTitle.setText(T("③ Dhizuku 设置","③ Dhizuku setup"));
         fixTitle.setTextColor(Color.WHITE);
         fixTitle.setTextSize(18);
         fixTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -468,7 +468,7 @@ public class MainActivity extends Activity {
         root.addView(buildDivider());
 
         TextView telTitle = new TextView(this);
-        telTitle.setText(T("③ 清理遥测","③ Clean telemetry"));
+        telTitle.setText(T("④ 清理遥测","④ Clean telemetry"));
         telTitle.setTextColor(Color.WHITE);
         telTitle.setTextSize(18);
         telTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1503,10 +1503,10 @@ public class MainActivity extends Activity {
             + "    开横幅，并在 i管家放行自启动与后台高耗电；六位码出现后别关弹窗，\n"
             + "    下拉通知栏展开 Shizuku 通知输入配对码，再回系统弹窗点「配对」。\n"
             + "    回到本页 Shizuku 状态行变绿，并在弹窗里点「允许」授权。\n\n"
-            + "3. 「清理阻塞项」三步按顺序做：\n"
+            + "3. 「③ Dhizuku 设置」里前三步按顺序做：\n"
             + "    ① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包。\n"
             + "    每步都有手动指引，做完回本页确认日志里账号为空、只剩机主用户。\n\n"
-            + "4. 回顶部点「④ 用 Shizuku 激活 Dhizuku」，等日志跑完。\n\n"
+            + "4. 同一区块最后点「④ 用 Shizuku 激活 Dhizuku」，等日志跑完。\n\n"
             + "5. 看激活区第一行：变绿显示「已激活运行中（设备所有者）」即成功。\n\n"
             + "6. 打开「遥测组件清理」，进它的设置把「增强版」开关打开——\n"
             + "    不打开就只走 Shizuku 的普通权限，增强功能不生效。\n\n"
