@@ -14,9 +14,9 @@ Installs Shizuku, Dhizuku, X Labs (幻实验室) and Telemetry Cleaner, then pro
 Android 8.x will not install. On Android 9 the X Labs row fails on its own; the other three work. Check yours: Settings → About phone → Android version.
 
 <p align="center">
-  <img src="docs/images/ui-1.png" width="248">
-  <img src="docs/images/ui-2.png" width="248">
-  <img src="docs/images/ui-3.png" width="248">
+  <img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=34" width="248">
+  <img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=34" width="248">
+  <img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=34" width="248">
 </p>
 
 <p align="center"><sub>Install / activation &amp; cleanup / telemetry &amp; deactivation</sub></p>

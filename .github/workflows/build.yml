@@ -256,6 +256,11 @@ jobs:
           gif = "docs/site/guide.gif"
           if os.path.exists(gif):
               shutil.copy(gif, os.path.join(out, "guide.gif"))
+          # README 的三张界面截图同样上站点：GitHub 对仓库内的相对图片会走 raw 域名，国内常白屏
+          for name in ("ui-1.png", "ui-2.png", "ui-3.png"):
+              src = os.path.join("docs", "images", name)
+              if os.path.exists(src):
+                  shutil.copy(src, os.path.join(out, name))
           manifest = {
               "version": version,
               "versionCode": vc,
