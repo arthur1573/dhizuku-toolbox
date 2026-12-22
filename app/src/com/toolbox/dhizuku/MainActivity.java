@@ -1416,6 +1416,9 @@ public class MainActivity extends Activity {
                 @Override
                 public void run() {
                     launchShizuku();
+                    Toast.makeText(MainActivity.this,
+                            T("Shizuku 未运行，已打开它；用无线调试启动后回来再点一次。","Shizuku is not running; it was opened. Start it over wireless debugging, then tap again."),
+                            Toast.LENGTH_LONG).show();
                 }
             });
             return;
@@ -1435,6 +1438,14 @@ public class MainActivity extends Activity {
             });
             setState(T("请在弹窗里允许 Shizuku 授权，然后再点一次。","Allow the Shizuku permission in the dialog, then tap again."));
             setStateColor(Color.parseColor("#FF9F43"));
+            handler.post(new Runnable() {
+                @Override
+                public void run() {
+                    Toast.makeText(MainActivity.this,
+                            T("还没授权 Shizuku，在弹窗里点「允许」后再点一次激活。","Shizuku is not authorized yet; tap Allow in the dialog, then activate again."),
+                            Toast.LENGTH_LONG).show();
+                }
+            });
             return;
         }
         log(T("Shizuku 已运行且已授权。","Shizuku is running and authorized."));
@@ -1484,6 +1495,11 @@ public class MainActivity extends Activity {
             log(T("结论：先清掉上面这些再激活，否则系统会直接拒绝。","Conclusion: clear the items above first, otherwise the system refuses outright."));
             setState(T("存在阻塞项：","Blocking issues: ") + (extraUsers.isEmpty() ? "" : T("额外用户 ","extra users "))
                     + (accountPackages.isEmpty() ? "" : T("系统账号 ","accounts ")));
+            final String blockMsg = T("系统会拒绝设置设备所有者，还差这几项：","The system refuses a device owner; still outstanding: ")
+                    + (extraUsers.isEmpty() ? "" : T("机主之外的用户 ","extra users ") + extraUsers.size() + T(" 个；",";"))
+                    + (accountPackages.isEmpty() ? "" : T("系统账号 ","accounts ") + accountPackages.size() + T(" 个。","."))
+                    + T("按顺序清理：① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包，清完再点激活。",
+                    "Clear them in order: ① delete accounts → ② reset Atomic Privacy System → ③ uninstall Doubao, then activate again.");
             handler.post(new Runnable() {
                 @Override
                 public void run() {
@@ -1495,8 +1511,7 @@ public class MainActivity extends Activity {
                         uninstallButton.setText(T("卸载账号所属应用（","Uninstall account apps (") + accountPackages.size() + T(" 个）",")"));
                         uninstallButton.setVisibility(View.VISIBLE);
                     }
-                    markWarn(removeUsersButton);
-                    markWarn(uninstallButton);
+                    showFailureDialog(blockMsg);
                 }
             });
             return;
@@ -1609,12 +1624,10 @@ public class MainActivity extends Activity {
                             if (!users.isEmpty()) {
                                 removeUsersButton.setText(T("删除非机主用户（","Remove extra users (") + users.size() + T(" 个）",")"));
                                 removeUsersButton.setVisibility(View.VISIBLE);
-                                markWarn(removeUsersButton);
                             }
                             if (!accts.isEmpty()) {
                                 uninstallButton.setText(T("卸载账号所属应用（","Uninstall account apps (") + accts.size() + T(" 个）",")"));
                                 uninstallButton.setVisibility(View.VISIBLE);
-                                markWarn(uninstallButton);
                             }
                         }
                     });
@@ -1785,13 +1798,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** 破坏性按钮：黑底黄字，和绿色引导按钮区分。 */
-    private void markWarn(final Button b) {
-        if (b == null) return;
-        b.setBackgroundColor(Color.BLACK);
-        b.setTextColor(Color.parseColor("#F2B33D"));
-    }
-
     /** 激活失败的小窗：原因 + 复制日志 + 知道了。 */
     private void showFailureDialog(final String reason) {
         try {
@@ -1806,7 +1812,8 @@ public class MainActivity extends Activity {
                     })
                     .setNegativeButton(T("知道了","OK"), null)
                     .show();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            Toast.makeText(this, reason, Toast.LENGTH_LONG).show();
         }
     }
 
