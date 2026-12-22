@@ -9,7 +9,6 @@ import android.os.Handler;
 import android.widget.Button;
 import android.widget.TextView;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
@@ -35,12 +34,13 @@ final class UpdateManager {
         void confirm(String title, String message, Runnable onOk);
     }
 
-    private static final String UPDATE_REPO = "arthur1573/dhizuku-toolbox";
-
     /**
      * 更新清单的镜像地址（国内直连，不必先连 GitHub）。清单格式：
      * {"version":"3.5","url":"...apk","size":11429143,"sha256":"..."}
      */
+    /** R2 上的同名包直链：Pages 边缘缓存没刷新时改走这里。 */
+    private static final String R2_BASE = "https://pub-a307354ef46d491a977537361a335951.r2.dev/";
+
     private static final String[] MIRROR_MANIFESTS = {
             "https://dhizuku-toolbox.pages.dev/latest.json",
             "https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-latest.json"
@@ -168,7 +168,7 @@ final class UpdateManager {
                         button.setEnabled(true);
                         button.setText(Text.T("检查更新", "Check for updates"));
                         if (rel == null) {
-                            status(Text.T("检查失败：网络不通或 GitHub 访问不了，可到 Release 页手动下载。", "Check failed: no network, or GitHub and the mirrors are unreachable. You can download manually from the release page."), C_ERR);
+                                                status(Text.T("检查失败：Pages 和 R2 都连不上，稍后重试。", "Check failed: both the Pages and R2 mirrors are unreachable. Try again later."), C_ERR);
                             return;
                         }
                         final String tag = rel[0];
@@ -213,50 +213,11 @@ final class UpdateManager {
     }
 
     /** 返回 {tag, 下载直链, 体积文本, sha256, versionCode}，失败返回 null。 */
+    /** 只认 Pages 与 R2 两份清单，两条都不通就直接报失败，不去连 GitHub。 */
     private String[] fetchLatest() {
-        String[] viaMirror = fetchFromMirror();
-        if (viaMirror != null) return viaMirror;
-        String[] viaApi = fetchViaApi();
-        if (viaApi != null) return viaApi;
-        return fetchViaRedirect();
+        return fetchFromMirror();
     }
 
-    private String[] fetchViaApi() {
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL(
-                    "https://api.github.com/repos/" + UPDATE_REPO + "/releases/latest").openConnection();
-            c.setConnectTimeout(12000);
-            c.setReadTimeout(15000);
-            c.setRequestProperty("User-Agent", "DhizukuToolbox");
-            c.setRequestProperty("Accept", "application/vnd.github+json");
-            if (c.getResponseCode() != 200) return null;
-            JSONObject o = new JSONObject(readAllText(c.getInputStream()));
-            String tag = o.optString("tag_name", "");
-            if (tag.length() == 0) return null;
-            String url = null;
-            long size = 0;
-            JSONArray arr = o.optJSONArray("assets");
-            if (arr != null) {
-                for (int i = 0; i < arr.length(); i++) {
-                    JSONObject a = arr.optJSONObject(i);
-                    if (a == null) continue;
-                    String u = a.optString("browser_download_url", "");
-                    if (u.endsWith(".apk")) {
-                        url = u;
-                        size = a.optLong("size", 0);
-                        break;
-                    }
-                }
-            }
-            if (url == null) url = assetUrl(tag);
-            return new String[]{tag, url, size > 0 ? (size / 1048576) + " MB" : Text.T("未知大小", "Unknown size"), "", ""};
-        } catch (Throwable t) {
-            return null;
-        } finally {
-            if (c != null) c.disconnect();
-        }
-    }
 
     /** 从镜像清单拿版本，成功返回 {tag, apk 地址, 体积文本, sha256, versionCode}。 */
     private String[] fetchFromMirror() {
@@ -304,35 +265,7 @@ final class UpdateManager {
         }
     }
 
-    private String assetUrl(String tag) {
-        return "https://github.com/" + UPDATE_REPO + "/releases/download/" + tag
-                + "/DhizukuToolbox-" + tag + ".apk";
-    }
 
-    /** API 限流时兜底：读 releases/latest 的跳转地址拿 tag。 */
-    private String[] fetchViaRedirect() {
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL(
-                    "https://github.com/" + UPDATE_REPO + "/releases/latest").openConnection();
-            c.setInstanceFollowRedirects(false);
-            c.setConnectTimeout(12000);
-            c.setReadTimeout(15000);
-            c.setRequestProperty("User-Agent", "DhizukuToolbox");
-            c.getResponseCode();
-            String loc = c.getHeaderField("Location");
-            if (loc == null) return null;
-            int idx = loc.lastIndexOf("/tag/");
-            if (idx < 0) return null;
-            String tag = loc.substring(idx + 5).trim();
-            if (tag.length() == 0) return null;
-            return new String[]{tag, assetUrl(tag), Text.T("约 11 MB", "about 11 MB"), ""};
-        } catch (Throwable t) {
-            return null;
-        } finally {
-            if (c != null) c.disconnect();
-        }
-    }
 
     private void downloadUpdate(final String url, final String tag, final String expectSha) {
         updating = true;
@@ -342,8 +275,9 @@ final class UpdateManager {
         // 候选：先镜像给的地址，再试 GitHub Release，任何一条通就够
         final java.util.List<String> candidates = new java.util.ArrayList<>();
         if (url != null && url.length() > 0) candidates.add(url);
-        String gh = assetUrl(tag);
-        if (!candidates.contains(gh)) candidates.add(gh);
+        String verNum = tag.startsWith("v") ? tag.substring(1) : tag;
+        String r2 = R2_BASE + "dhizuku-toolbox-" + verNum + ".apk";
+        if (!candidates.contains(r2)) candidates.add(r2);
         new Thread(new Runnable() {
             @Override
             public void run() {

@@ -1,0 +1,40 @@
+name: Site Only
+
+# 只重建站点（拉回线上现有文件 + 带上 functions），不动 APK、不改版本号。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect site files from production
+        run: |
+          set -euo pipefail
+          D="$RUNNER_TEMP/site"; mkdir -p "$D"
+          BASE=https://dhizuku-toolbox.pages.dev
+          curl -sS -L "$BASE/latest.json?cb=$RANDOM" -o "$D/latest.json"
+          APK=$(python3 -c "import json;print(json.load(open('$D/latest.json'))['file'])")
+          echo "apk: $APK"
+          curl -sS -L "$BASE/$APK?cb=$RANDOM" -o "$D/$APK"
+          curl -sS -L "$BASE/index.html?cb=$RANDOM" -o "$D/index.html"
+          for f in guide.gif ui-1.png ui-2.png ui-3.png; do
+            curl -sS -L -f "$BASE/$f?cb=$RANDOM" -o "$D/$f" || echo "skip $f"
+          done
+          cp -r docs/site/functions "$D/functions"
+          ls -l "$D"
+      - name: Deploy to Pages
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          ACCOUNT=$(curl -sS -H "Authorization: Bearer $CF_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts" \
+            | python3 -c "import json,sys;print(json.load(sys.stdin)['result'][0]['id'])")
+          export CLOUDFLARE_API_TOKEN="$CF_API_TOKEN" CLOUDFLARE_ACCOUNT_ID="$ACCOUNT"
+          npx --yes wrangler@3 pages deploy "$RUNNER_TEMP/site" \
+            --project-name=dhizuku-toolbox --branch=main --commit-dirty=true

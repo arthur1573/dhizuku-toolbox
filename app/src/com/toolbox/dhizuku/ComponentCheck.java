@@ -15,7 +15,8 @@ import java.net.URL;
 /**
  * 内置组件的版本检查：问一次上游最新 tag，跟 assets 里打的版本比，有更新就拼一行提示。
  *
- * <p>三项都是查 GitHub 的 releases/latest，跟 assets 里打的版本比。
+ * <p>上游版本走 Cloudflare 分发的 components.json（Pages 静态文件 + R2 对象），
+ * App 端不直连 GitHub；跟 assets 里打的版本比。
  * 每 6 小时最多查一轮，结果写进 prefs，断网时沿用上次的结论。
  */
 final class ComponentCheck {
@@ -33,6 +34,11 @@ final class ComponentCheck {
     private static final String KEY_ITEMS = "comp_check_items";
 
     /** {显示名, 内置版本, 上游仓库}；显示名走 Text.N，英文界面自动换名。 */
+    /** 组件版本由站点上的 Pages Function 实时抓取，读它就不必连 GitHub。 */
+    private static final String[] TAG_SOURCES = {
+            "https://dhizuku-toolbox.pages.dev/components.json"
+    };
+
     private static final String[][] REMOTE = {
             {"Shizuku", "13.6.0", "RikkaApps/Shizuku"},
             {"Dhizuku", "2.13.1", "iamr0s/Dhizuku"},
@@ -55,9 +61,10 @@ final class ComponentCheck {
             public void run() {
                 StringBuilder items = new StringBuilder();
                 int ok = 0;
+                final JSONObject tags = fetchTags();
                 for (String[] c : REMOTE) {
-                    String tag = latestTag(c[2]);
-                    if (tag == null) {
+                    String tag = tags == null ? "" : tags.optString(c[2], "").trim();
+                    if (tag.length() == 0) {
                         continue;
                     }
                     ok++;
@@ -97,62 +104,25 @@ final class ComponentCheck {
                 + Text.T("（上游已发布，可到各自项目页下载新版）", " (newer builds published upstream; get them from their project pages)");
     }
 
-    /** 取上游最新 release 的版本号（去掉 v 前缀），失败返回 null。 */
-    private static String latestTag(String repo) {
-        // 先读 releases/latest 的跳转地址：不打 API、不吃 60 次/小时的配额
-        String tag = tagViaRedirect(repo);
-        if (tag != null) return tag;
-        return tagViaApi(repo);
-    }
-
-    private static String tagViaRedirect(String repo) {
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL("https://github.com/" + repo + "/releases/latest").openConnection();
-            c.setInstanceFollowRedirects(false);
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(8000);
-            c.setRequestProperty("User-Agent", "DhizukuToolbox");
-            c.getResponseCode();
-            String loc = c.getHeaderField("Location");
-            if (loc == null) return null;
-            int i = loc.lastIndexOf("/tag/");
-            if (i < 0) return null;
-            return stripV(loc.substring(i + 5).trim());
-        } catch (Throwable t) {
-            return null;
-        } finally {
-            if (c != null) c.disconnect();
-        }
-    }
-
-    private static String tagViaApi(String repo) {
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL(
-                    "https://api.github.com/repos/" + repo + "/releases/latest").openConnection();
-            c.setConnectTimeout(8000);
-            c.setReadTimeout(8000);
-            c.setRequestProperty("User-Agent", "DhizukuToolbox");
-            c.setRequestProperty("Accept", "application/vnd.github+json");
-            if (c.getResponseCode() != 200) {
-                return null;
+    /** 读组件清单（{"仓库": "版本"}），失败返回 null。 */
+    private static JSONObject fetchTags() {
+        for (String u : TAG_SOURCES) {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL(u).openConnection();
+                c.setConnectTimeout(8000);
+                c.setReadTimeout(8000);
+                c.setRequestProperty("User-Agent", "DhizukuToolbox");
+                c.setRequestProperty("Cache-Control", "no-cache");
+                if (c.getResponseCode() != 200) continue;
+                return new JSONObject(readAll(c.getInputStream()));
+            } catch (Throwable t) {
+                // 换下一条
+            } finally {
+                if (c != null) c.disconnect();
             }
-            String tag = new JSONObject(readAll(c.getInputStream())).optString("tag_name", "").trim();
-            if (tag.length() == 0) return null;
-            return stripV(tag);
-        } catch (Throwable t) {
-            return null;
-        } finally {
-            if (c != null) c.disconnect();
         }
-    }
-
-    private static String stripV(String tag) {
-        if (tag.length() > 0 && (tag.charAt(0) == 'v' || tag.charAt(0) == 'V')) {
-            return tag.substring(1);
-        }
-        return tag;
+        return null;
     }
 
     private static String readAll(InputStream in) throws Exception {

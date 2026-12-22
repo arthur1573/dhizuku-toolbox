@@ -257,6 +257,10 @@ jobs:
           open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(html)
 
           shutil.copy(os.environ["APK_PATH"], os.path.join(out, apk_name))
+          # Pages Functions：/components.json 实时抓上游 tag，别让静态文件占路由
+          if os.path.isdir(os.path.join("docs", "site", "functions")):
+              shutil.copytree(os.path.join("docs", "site", "functions"),
+                              os.path.join(out, "functions"), dirs_exist_ok=True)
           # README 里嵌的操作示意 GIF：放在站点上，别用 GitHub raw（国内常加载不出来）
           gif = "docs/site/guide.gif"
           if os.path.exists(gif):
@@ -277,33 +281,11 @@ jobs:
           with open(os.path.join(out, "latest.json"), "w", encoding="utf-8") as fh:
               json.dump(manifest, fh, indent=2)
               fh.write("\n")
-          # 上游组件最新版本：随站点发到 Cloudflare，App 端读它而不直连 GitHub
-          tags = {}
-          for repo in ("RikkaApps/Shizuku", "iamr0s/Dhizuku", "eynnzerr/TelemetryCleaner"):
-              req = urllib.request.Request(
-                  f"https://api.github.com/repos/{repo}/releases/latest",
-                  headers={"Authorization": "token " + os.environ["GH_TOKEN"],
-                           "Accept": "application/vnd.github+json",
-                           "User-Agent": "dhizuku-toolbox-ci"})
-              try:
-                  with urllib.request.urlopen(req, timeout=20) as r:
-                      tag = json.load(r).get("tag_name", "")
-                  if tag:
-                      tags[repo] = tag.lstrip("vV")
-              except Exception as e:
-                  print("warn:", repo, e)
-          if tags:
-              with open(os.path.join(out, "components.json"), "w", encoding="utf-8") as fh:
-                  json.dump(tags, fh, indent=2, ensure_ascii=False)
-                  fh.write("\n")
-          else:
-              print("::warning::一个组件 tag 都没抓到，components.json 跳过")
           print("site ready:", sorted(os.listdir(out)))
           PY
 
           echo "→ R2 objects"
           pairs=("dhizuku-toolbox-$VERSION.apk:$APK" "dhizuku-toolbox-latest.json:$RUNNER_TEMP/site/latest.json")
-          [ -f "$RUNNER_TEMP/site/components.json" ] && pairs+=("dhizuku-toolbox-components.json:$RUNNER_TEMP/site/components.json")
           for pair in "${pairs[@]}"; do
             key="${pair%%:*}"; file="${pair#*:}"
             code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
