@@ -1,5 +1,9 @@
 # Dhizuku 工具箱 交付说明
 
+## 未发布（本地改动 43）
+
+- 点 ④ 时若 Shizuku 未运行，不再把「Shizuku 未运行，已打开 Shizuku。」写进 ② 的状态行（保留日志与 Toast）。
+
 ## 未发布（本地改动 42）
 
 - 去掉 X Labs 幻实验室：删内置 APK（约 5.5 MB）、APPS 那行、签名指纹、版本检查（含 AList 目录查询）、关键词扫描项；安装列表变三项，使用说明与中英 README、THIRD-PARTY-NOTICES 同步。APK 从 11.5 MB 降到 6.96 MB。

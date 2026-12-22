@@ -1269,8 +1269,6 @@ public class MainActivity extends Activity {
         log(T("① 检查 Shizuku 状态","① Check Shizuku state"));
         if (!rikka.shizuku.Shizuku.pingBinder()) {
             log(T("Shizuku 未运行。已帮你打开 Shizuku，用无线调试启动后回来再点一次。","Shizuku is not running. It has been opened for you; start it over wireless debugging, then tap again."));
-            setState(T("Shizuku 未运行，已打开 Shizuku。","Shizuku is not running; it has been opened."));
-            setStateColor(Color.parseColor("#FF9F43"));
             handler.post(new Runnable() {
                 @Override
                 public void run() {
