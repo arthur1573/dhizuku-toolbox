@@ -439,43 +439,6 @@ public class MainActivity extends Activity {
         stateView.setText(T("点下面的按钮，自动预检多用户与账号，再下发设备所有者。","The button below pre-checks users and accounts, then grants device owner."));
         root.addView(stateView);
 
-        dhizukuView = new TextView(this);
-        dhizukuView.setTextColor(Color.parseColor("#8E929A"));
-        dhizukuView.setTextSize(13);
-        dhizukuView.setPadding(0, 0, 0, dp(6));
-        root.addView(dhizukuView);
-
-        shizukuView = new TextView(this);
-        shizukuView.setTextColor(Color.parseColor("#8E929A"));
-        shizukuView.setTextSize(13);
-        shizukuView.setPadding(0, 0, 0, dp(10));
-        root.addView(shizukuView);
-
-        shizukuButton = buildButton(T("配对并启动 Shizuku","Pair and start Shizuku"), false);
-        shizukuButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                launchShizuku();
-            }
-        });
-        root.addView(shizukuButton);
-
-        pairView = new TextView(this);
-        pairView.setTextColor(Color.parseColor("#B9BEC7"));
-        pairView.setTextSize(12);
-        pairView.setPadding(0, dp(8), 0, 0);
-        pairView.setVisibility(View.GONE);
-        root.addView(pairView);
-
-        debugButton = buildButton(T("无线调试设置（启动 Shizuku 用）","Wireless debugging"), false);
-        debugButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openWirelessDebugSettings();
-            }
-        });
-        root.addView(debugButton);
-
         devButton = buildButton(T("开启开发者选项（含步骤）","Enable Developer options"), false);
         devButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -493,6 +456,43 @@ public class MainActivity extends Activity {
         });
         root.addView(devButton);
 
+        debugButton = buildButton(T("无线调试设置（启动 Shizuku 用）","Wireless debugging"), false);
+        debugButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openWirelessDebugSettings();
+            }
+        });
+        root.addView(debugButton);
+
+        shizukuButton = buildButton(T("配对并启动 Shizuku","Pair and start Shizuku"), false);
+        shizukuButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                launchShizuku();
+            }
+        });
+        root.addView(shizukuButton);
+
+        pairView = new TextView(this);
+        pairView.setTextColor(Color.parseColor("#B9BEC7"));
+        pairView.setTextSize(12);
+        pairView.setPadding(0, dp(8), 0, 0);
+        pairView.setVisibility(View.GONE);
+        root.addView(pairView);
+
+        dhizukuView = new TextView(this);
+        dhizukuView.setTextColor(Color.parseColor("#8E929A"));
+        dhizukuView.setTextSize(13);
+        dhizukuView.setPadding(0, 0, 0, dp(6));
+        root.addView(dhizukuView);
+
+        shizukuView = new TextView(this);
+        shizukuView.setTextColor(Color.parseColor("#8E929A"));
+        shizukuView.setTextSize(13);
+        shizukuView.setPadding(0, 0, 0, dp(10));
+        root.addView(shizukuView);
+
         activateButton = buildButton(T("激活 Dhizuku","Activate Dhizuku"), true);
         activateButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -501,6 +501,22 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(activateButton);
+
+        root.addView(buildDivider());
+
+        TextView fixTitle = new TextView(this);
+        fixTitle.setText(T("清理阻塞项（按顺序做）","Clear blocking issues (in order)"));
+        fixTitle.setTextColor(Color.WHITE);
+        fixTitle.setTextSize(18);
+        fixTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        root.addView(fixTitle);
+
+        TextView fixSub = new TextView(this);
+        fixSub.setTextColor(Color.parseColor("#8E929A"));
+        fixSub.setTextSize(12);
+        fixSub.setPadding(0, dp(8), 0, dp(4));
+        fixSub.setText(T("这三项任意一项没清，系统都会拒绝设置设备所有者。","Leave any one of these uncleared and the system refuses device owner."));
+        root.addView(fixSub);
 
         removeUsersButton = buildButton(T("删除非机主用户","Remove extra users"), false);
         removeUsersButton.setVisibility(View.GONE);
@@ -521,31 +537,6 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(uninstallButton);
-
-        dhizukuOpenButton = buildButton(T("打开遥测组件清理（设置里启动增强版）","Open Telemetry Cleaner"), false);
-        dhizukuOpenButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                launchTelemetryCleaner();
-            }
-        });
-        root.addView(dhizukuOpenButton);
-
-        root.addView(buildDivider());
-
-        TextView fixTitle = new TextView(this);
-        fixTitle.setText(T("清理阻塞项（按顺序做）","Clear blocking issues (in order)"));
-        fixTitle.setTextColor(Color.WHITE);
-        fixTitle.setTextSize(18);
-        fixTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        root.addView(fixTitle);
-
-        TextView fixSub = new TextView(this);
-        fixSub.setTextColor(Color.parseColor("#8E929A"));
-        fixSub.setTextSize(12);
-        fixSub.setPadding(0, dp(8), 0, dp(4));
-        fixSub.setText(T("这三项任意一项没清，系统都会拒绝设置设备所有者。","Leave any one of these uncleared and the system refuses device owner."));
-        root.addView(fixSub);
 
         Button accButton = buildButton(T("① 删除账户（含手动步骤）","① Delete accounts"), false);
         accButton.setOnClickListener(new View.OnClickListener() {
@@ -612,6 +603,15 @@ public class MainActivity extends Activity {
         telSub.setTextSize(12);
         telSub.setPadding(0, dp(6), 0, dp(10));
         root.addView(telSub);
+
+        dhizukuOpenButton = buildButton(T("打开遥测组件清理（设置里启动增强版）","Open Telemetry Cleaner"), false);
+        dhizukuOpenButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                launchTelemetryCleaner();
+            }
+        });
+        root.addView(dhizukuOpenButton);
 
         telemetryView = new TextView(this);
         telemetryView.setTextColor(Color.parseColor("#B9BEC7"));
@@ -1425,6 +1425,7 @@ public class MainActivity extends Activity {
             log(T("没检测到 Dhizuku 安装记录，仍然继续尝试：如果确实没装，系统会直接报 unknown admin。","No Dhizuku install record found; trying anyway. If it truly is not installed the system reports unknown admin."));
         }
         busyActivate = true;
+        setStateColor(Color.parseColor("#8E929A"));
         activateButton.setEnabled(false);
         activateButton.setText(T("处理中…","Working…"));
         logView.setText("");
@@ -1460,6 +1461,7 @@ public class MainActivity extends Activity {
         if (!rikka.shizuku.Shizuku.pingBinder()) {
             log(T("Shizuku 未运行。已帮你打开 Shizuku，用无线调试启动后回来再点一次。","Shizuku is not running. It has been opened for you; start it over wireless debugging, then tap again."));
             setState(T("Shizuku 未运行，已打开 Shizuku。","Shizuku is not running; it has been opened."));
+            setStateColor(Color.parseColor("#FF9F43"));
             handler.post(new Runnable() {
                 @Override
                 public void run() {
@@ -1482,6 +1484,7 @@ public class MainActivity extends Activity {
                 }
             });
             setState(T("请在弹窗里允许 Shizuku 授权，然后再点一次。","Allow the Shizuku permission in the dialog, then tap again."));
+            setStateColor(Color.parseColor("#FF9F43"));
             return;
         }
         log(T("Shizuku 已运行且已授权。","Shizuku is running and authorized."));
@@ -1558,6 +1561,7 @@ public class MainActivity extends Activity {
             log(T("Dhizuku 已成为设备所有者。","Dhizuku is now the device owner."));
             log(T("下一步：打开「遥测组件清理」→ 设置 → 启动「增强版」，它才会走 Dhizuku；只走 Shizuku 时是普通权限。","Next: open Telemetry Cleaner → Settings → enable Enhanced mode so it runs on Dhizuku; on Shizuku alone it only has plain permissions."));
             setState(T("已激活。去遥测组件清理 → 设置 → 启动「增强版」。","Activated. Go to Telemetry Cleaner → Settings → enable Enhanced mode."));
+            setStateColor(Color.parseColor("#8E929A"));
             handler.post(new Runnable() {
                 @Override
                 public void run() {
@@ -1567,9 +1571,95 @@ public class MainActivity extends Activity {
                 }
             });
         } else {
-            log(T("没有读到设备所有者状态。若命令成功但显示未变，可在 Dhizuku 里强制停止后重开。","Could not read the device-owner state. If the command succeeded but nothing changed, force-stop Dhizuku and reopen it."));
-            setState(T("命令已执行，状态待确认。","Command issued; state pending."));
+            final String reason = activationFailureReason(out);
+            log(T("激活失败：","Activation failed: ") + reason);
+            log(T("上面几行是 dpm 的原始输出；反馈时点「复制日志」一起发。","The lines above are dpm's raw output; include them via Copy log when reporting."));
+            setState(T("激活失败：","Activation failed: ") + reason);
+            setStateColor(Color.parseColor("#FF6B6B"));
+            handler.post(new Runnable() {
+                @Override
+                public void run() {
+                    Toast.makeText(MainActivity.this,
+                            T("激活失败：","Activation failed: ") + reason, Toast.LENGTH_LONG).show();
+                }
+            });
+            // 失败后再扫一遍阻塞项，把对应按钮露出来
+            refreshBlockers();
         }
+    }
+
+    /** 把 dpm 的输出翻译成用户能照做的一句话。 */
+    private String activationFailureReason(String out) {
+        String o = out == null ? "" : out.toLowerCase();
+        if (o.contains("already has accounts")) {
+            return T("系统里还有账号没删净。点下面「① 删除账户」，清完再点一次激活。",
+                    "Accounts still exist. Use ① Delete accounts below, then activate again.");
+        }
+        if (o.contains("unknown admin") || o.contains("does not exist") || o.contains("not found")) {
+            return T("系统里找不到 Dhizuku 的设备管理组件，可能是 Dhizuku 没装好或被杀掉了。先重装 Dhizuku 再试。",
+                    "Dhizuku's device-admin component is missing. Reinstall Dhizuku and try again.");
+        }
+        if (o.contains("multiple users") || o.contains("other users") || o.contains("has other")) {
+            return T("本机还有机主之外的用户（原子隐私系统或访客）。点下面「② 重置原子隐私系统」，确认只剩机主再试。",
+                    "Extra users exist (Atomic Privacy System or guest). Reset it and confirm only the owner remains.");
+        }
+        if (o.contains("already") && o.contains("owner")) {
+            return T("系统里已经有设备所有者，一个设备只能有一个。先在 Dhizuku 里撤销它，再点一次激活。",
+                    "Another device owner exists; only one is allowed. Revoke it in Dhizuku, then activate again.");
+        }
+        if (o.contains("not allowed") || o.contains("permission") || o.contains("denied") || o.contains("security")) {
+            return T("系统拒绝了这条命令，多半是厂商限制。先在 Dhizuku 里取消激活后重来；仍失败就复制日志反馈。",
+                    "The system rejected the command, most likely a vendor restriction. Revoke in Dhizuku and retry; if it still fails, copy the log.");
+        }
+        if (out == null || out.trim().isEmpty()) {
+            return T("命令没有回显、状态也没变。先在 Dhizuku 里强制停止再重开，然后点一次激活；仍不行就复制日志反馈。",
+                    "The command returned nothing and the state did not change. Force-stop and reopen Dhizuku, then activate again; otherwise copy the log.");
+        }
+        return T("命令执行了但状态没变。先在 Dhizuku 里强制停止再重开，然后重试；仍不行就复制日志反馈。",
+                "The command ran but the state did not change. Force-stop and reopen Dhizuku, then retry; otherwise copy the log.");
+    }
+
+    /** 失败后重新扫账号与用户，把可点的清理按钮露出来。 */
+    private void refreshBlockers() {
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final List<Integer> users = new ArrayList<>();
+                    Matcher um = Pattern.compile("UserInfo\\{(\\d+):").matcher(exec("pm list users"));
+                    while (um.find()) {
+                        int id = Integer.parseInt(um.group(1));
+                        if (id != 0) users.add(id);
+                    }
+                    final java.util.LinkedHashSet<String> accts = new java.util.LinkedHashSet<>();
+                    Matcher am = Pattern.compile("Account \\{name=([^,]+), type=([^}]+)\\}").matcher(exec("dumpsys account"));
+                    while (am.find()) accts.add(am.group(2).trim());
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!users.isEmpty()) {
+                                removeUsersButton.setText(T("删除非机主用户（","Remove extra users (") + users.size() + T(" 个）",")"));
+                                removeUsersButton.setVisibility(View.VISIBLE);
+                            }
+                            if (!accts.isEmpty()) {
+                                uninstallButton.setText(T("卸载账号所属应用（","Uninstall account apps (") + accts.size() + T(" 个）",")"));
+                                uninstallButton.setVisibility(View.VISIBLE);
+                            }
+                        }
+                    });
+                } catch (Throwable ignored) {
+                }
+            }
+        }).start();
+    }
+
+    private void setStateColor(final int color) {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (stateView != null) stateView.setTextColor(color);
+            }
+        });
     }
 
     private static final String FLOW_EN =
