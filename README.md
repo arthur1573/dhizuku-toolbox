@@ -13,14 +13,6 @@
 
 Android 8.x 装不上；Android 9 上幻实验室那一行会因版本过低失败，其余三项正常，主要功能可用。查版本：设置 → 关于手机 → Android 版本。
 
-<p align="center">
-  <img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=37" width="248">
-  <img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=37" width="248">
-  <img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=37" width="248">
-</p>
-
-<p align="center"><sub>界面：安装 / 激活与清障 / 遥测清理与停用</sub></p>
-
 ## 下载
 
 手机打开 **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)**，点下载安装，首次需允许「安装未知应用」。新版本直接覆盖，不用卸载。
@@ -31,24 +23,38 @@ Android 8.x 装不上；Android 9 上幻实验室那一行会因版本过低失�
 | Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-4.0.apk |
 | GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v4.0/DhizukuToolbox-v4.0.apk |
 
-应用内「检查更新」也能升级。若它一直提示已是最新、而网页上的 versionCode 更高，说明装的版本旧了，按网页重装一次即可。
-
 ## 怎么用
 
-1. **装组件**：点「一键安装全部」，等四行都显示「已安装」。显示「可升级到 x.x」的行点一下覆盖安装。
-2. **开开发者选项与无线调试**：点「开启开发者选项（含步骤）」，连点「软件版本号」七次，再打开「无线调试」。缺这步 Shizuku 起不来。
-3. **配对并启动 Shizuku**：点「一键配对并启动 Shizuku」。配对码在系统通知里，不在应用内；先给 Shizuku 开通知权限、关静默、允许横幅，i管家放行自启动与后台高耗电。码出现后别关系统弹窗，下拉通知栏输入六位码，再回弹窗点「配对」。
-4. **清障**：点「清理阻塞项」，按 ①删除账户 → ②重置原子隐私系统 → ③卸载豆包 做。设备上还有账号、或除机主外还有用户时，下一步必然失败。
-5. **激活**：点「一键激活 Dhizuku」，第一行变绿「已激活运行中（设备所有者）」即成功。
-6. **遥测清理**：打开「遥测组件清理」，在设置里启用「增强版」，否则只走 Shizuku 普通权限。
+三步，顺序不能错。页面顶部有一条「下一步」提示，跟着它走就行；嫌一个个点麻烦，就点「一键开始（自动三步）」，它会自动装组件、拉起配对、接着激活，卡在哪一步就停在哪一步等你。
 
-还原用页尾「取消 Dhizuku 激活」。
+### ① 装齐组件
+
+点「一键安装全部」，等四行都显示「已安装」。显示「可升级到 x.x」的行点一下覆盖安装。
+
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=38" width="300"></p>
+
+### ② 激活
+
+先让 Shizuku 跑起来：点「一键配对并启动 Shizuku」，配对码出现在**系统通知栏**里（不在应用内），输完六位码点「配对」。没开开发者选项和无线调试的，按页面提示先打开。
+
+Shizuku 状态变绿后点「一键激活 Dhizuku」，第一行变绿「已激活运行中（设备所有者）」即成功。
+
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=38" width="300"></p>
+
+激活报「已有账号」或「除机主外还有用户」，说明还有阻塞项：按「清理阻塞项」顺序做 ① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包，再点一次激活。
+
+### ③ 清理遥测
+
+点「打开遥测组件清理」，在它自己的设置里启动「增强版」，否则只走 Shizuku 普通权限。
+
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=38" width="300"></p>
+
+还原用页尾「取消 Dhizuku 激活」；不取消就一直保持设备所有者身份。
 
 <p align="center">
-  <img src="https://dhizuku-toolbox.pages.dev/guide.gif?v=34" width="300" alt="六步操作示意（15 秒，静音循环）">
+  <img src="https://dhizuku-toolbox.pages.dev/guide.gif?v=34" width="300" alt="三步操作示意（15 秒，静音循环）">
 </p>
 <p align="center"><sub><a href="https://dhizuku-toolbox.pages.dev/guide.gif">动图不显示？直接打开 GIF</a></sub></p>
-
 
 ## 常见问题
 
@@ -59,6 +65,7 @@ Android 8.x 装不上；Android 9 上幻实验室那一行会因版本过低失�
 | 激活报「除机主外还有其他用户」 | 原子隐私系统是额外用户，走「②重置原子隐私系统」，确认只剩机主 |
 | 取消激活报 `Attempt to remove non-test admin` | 厂商禁止外部移除，只能在 Dhizuku 应用内取消 |
 | 安装返回结果码 4 或一直「待安装」 | 点「刷新安装状态」，仍不对点「重启本应用（刷新包信息）」 |
+| 应用内检查更新一直提示已是最新，网页上版本更高 | 装的是旧版本，按网页重装一次即可，数据不丢 |
 | 清理遥测后账号或推送异常 | 点「恢复已清理的组件」，按扫描记录还原 |
 
 反馈问题点应用内「复制日志」。
