@@ -25,36 +25,34 @@ Android 8.x 装不上；Android 9 上幻实验室那一行会因版本过低失�
 
 ## 怎么用
 
-四步，顺序不能错。页面顶部有一条「下一步」提示，跟着它走就行；嫌一个个点麻烦，就点「一键开始（自动三步）」，它会自动装组件、拉起配对、接着激活，卡在哪一步就停在哪一步等你。
+三步，顺序不能错。页面顶部有一条「下一步」提示，跟着它走就行；嫌一个个点麻烦，就点「一键开始（自动三步）」，它会自动装组件、拉起配对、接着激活，卡在哪一步就停在哪一步等你。
 
 ### ① 装齐组件
 
 点「一键安装全部」，等四行都显示「已安装」。显示「可升级到 x.x」的行点一下覆盖安装。
 
-<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=39" width="300"></p>
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=38" width="300"></p>
 
-### ② 启动 Shizuku
+### ② 激活
 
-点「一键配对并启动 Shizuku」，配对码出现在**系统通知栏**里（不在应用内），输完六位码点「配对」。没开开发者选项和无线调试的，按页面提示先打开。这一步只能手动输一次，之后不用再配。
-
-<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=39" width="300"></p>
-
-### ③ 激活
+先让 Shizuku 跑起来：点「一键配对并启动 Shizuku」，配对码出现在**系统通知栏**里（不在应用内），输完六位码点「配对」。没开开发者选项和无线调试的，按页面提示先打开。
 
 Shizuku 状态变绿后点「一键激活 Dhizuku」，第一行变绿「已激活运行中（设备所有者）」即成功。
 
-报「已有账号」或「除机主外还有用户」，说明还有阻塞项：按「清理阻塞项」顺序做 ① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包，再点一次激活。
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=38" width="300"></p>
 
-### ④ 清理遥测
+激活报「已有账号」或「除机主外还有用户」，说明还有阻塞项：按「清理阻塞项」顺序做 ① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包，再点一次激活。
 
-点「扫描并一键清理」，先看清单再停用，**全程在本页完成，不用打开别的应用**。个别组件停不掉，再点「打开遥测组件清理开『增强版』」，这一步是可选的。
+### ③ 清理遥测
 
-<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=39" width="300"></p>
+点「打开遥测组件清理」，在它自己的设置里启动「增强版」，否则只走 Shizuku 普通权限。
+
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=38" width="300"></p>
 
 还原用页尾「取消 Dhizuku 激活」；不取消就一直保持设备所有者身份。
 
 <p align="center">
-  <img src="https://dhizuku-toolbox.pages.dev/guide.gif?v=34" width="300" alt="操作示意（15 秒，静音循环）">
+  <img src="https://dhizuku-toolbox.pages.dev/guide.gif?v=34" width="300" alt="三步操作示意（15 秒，静音循环）">
 </p>
 <p align="center"><sub><a href="https://dhizuku-toolbox.pages.dev/guide.gif">动图不显示？直接打开 GIF</a></sub></p>
 

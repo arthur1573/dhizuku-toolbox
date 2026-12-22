@@ -113,9 +113,6 @@ public class MainActivity extends Activity {
     /** 配对等待提示：配对码在通知栏里，这里盯着结果。 */
     private TextView pairView;
 
-    /** 清理成功过的标记，用来判断「最后一步」有没有做完。 */
-    private static final String PREF_CLEANED = "clean/done";
-
     private static final int WIZ_NONE = 0;
     private static final int WIZ_INSTALL = 1;
     private static final int WIZ_PAIR = 2;
@@ -544,6 +541,15 @@ public class MainActivity extends Activity {
         });
         root.addView(uninstallButton);
 
+        dhizukuOpenButton = buildButton(T("打开遥测组件清理（设置里启动增强版）","Open Telemetry Cleaner"), false);
+        dhizukuOpenButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                launchTelemetryCleaner();
+            }
+        });
+        root.addView(dhizukuOpenButton);
+
         root.addView(buildDivider());
 
         TextView fixTitle = new TextView(this);
@@ -620,7 +626,7 @@ public class MainActivity extends Activity {
         root.addView(telTitle);
 
         TextView telSub = new TextView(this);
-        telSub.setText(T("设备注册、行为分析、自动注册短信这类上报组件，只动本机真实存在的那几个。本页直接停用，不用打开遥测组件清理。","Registration, analytics and auto-registration-SMS reporters; only the ones actually present. Handled right here — no need to open Telemetry Cleaner."));
+        telSub.setText(T("设备注册、行为分析、自动注册短信这类上报组件，只动本机真实存在的那几个","Registration, analytics and auto-registration-SMS reporters; only the ones actually present on this device are touched"));
         telSub.setTextColor(Color.parseColor("#767B84"));
         telSub.setTextSize(12);
         telSub.setPadding(0, dp(6), 0, dp(10));
@@ -631,7 +637,7 @@ public class MainActivity extends Activity {
         telemetryView.setTextSize(12);
         telemetryView.setBackgroundColor(Color.parseColor("#1B1D22"));
         telemetryView.setPadding(dp(14), dp(12), dp(14), dp(12));
-        telemetryView.setText(T("还没扫描。点下面的按钮先看清单，再一键停用。","Not scanned yet. Scan below to see the list, then disable them in one tap."));
+        telemetryView.setText(T("还没扫描。点下面的按钮先看清单。","Not scanned yet. Use the button below to see the list first."));
         root.addView(telemetryView);
 
         cleanButton = buildButton(T("扫描并一键清理","Scan and clean"), true);
@@ -642,16 +648,6 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(cleanButton);
-
-        // 可选增强：极少数组件用 shell 停不掉时，才需要到它自己的设置里开「增强版」
-        dhizukuOpenButton = buildButton(T("个别组件停不掉？打开遥测组件清理开「增强版」（可选）","Some component refuses? Open Telemetry Cleaner and enable Enhanced mode (optional)"), false);
-        dhizukuOpenButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                launchTelemetryCleaner();
-            }
-        });
-        root.addView(dhizukuOpenButton);
 
         restoreButton = buildButton(T("恢复已清理的组件","Restore removed components"), false);
         restoreButton.setOnClickListener(new View.OnClickListener() {
@@ -854,14 +850,6 @@ public class MainActivity extends Activity {
 
     // ---------------- 引导：顶部「下一步」+ 一键开始 ----------------
 
-    private boolean cleanedOnce() {
-        try {
-            return getSharedPreferences("prefs", MODE_PRIVATE).getBoolean(PREF_CLEANED, false);
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
     /** 还差几个组件（未装或可升级），本机不支持的项跳过。 */
     private int pendingCount() {
         int n = 0;
@@ -895,11 +883,8 @@ public class MainActivity extends Activity {
         } else if (!dhizukuOwnerCached) {
             text = T("下一步：激活 → 点「一键激活 Dhizuku」", "Next: activate → tap Activate Dhizuku");
             color = Color.parseColor("#F2B33D");
-        } else if (!cleanedOnce()) {
-            text = T("最后一步：清理遥测 → 点「扫描并一键清理」", "Last step: clean telemetry → tap Scan and clean");
-            color = Color.parseColor("#F2B33D");
         } else {
-            text = T("已就绪：设备所有者已激活，遥测已清理", "Ready: device owner active, telemetry cleaned");
+            text = T("已就绪：设备所有者已激活", "Ready: device owner is active");
             color = Color.parseColor("#4CD07D");
         }
         nextView.setText(text);
@@ -1698,15 +1683,24 @@ public class MainActivity extends Activity {
     }
 
     private static final String FLOW_EN =
-            "Target device: vivo (OriginOS / Funtouch OS). On other brands use the equivalent screens.\n\n"
-            + "1. Install components: tap Install all until every row reads Installed.\n\n"
-            + "2. Start Shizuku: tap Pair and start Shizuku. The six-digit code lives in a system notification;\n"
-            + "    type it, confirm, then tap Allow in the permission dialog.\n\n"
-            + "3. Activate: tap Activate Dhizuku; the first row turning green means success.\n"
-            + "    If it reports existing accounts or extra users, clear the blockers below first.\n\n"
-            + "4. Clean telemetry: tap Scan and clean; it runs right here, no other app needed.\n\n"
-            + "Rather not tap through it? Use Start (all three steps) at the top: it installs, pairs and activates\n"
-            + "on its own and stops at whatever step needs you.";
+            "Target device: vivo (OriginOS / Funtouch OS).\n"
+            + "The cleanup steps follow vivo's Atomic Privacy System and vivo account model; on other brands use the equivalent screens.\n\n"
+            + "Do it top to bottom, do not skip steps\n\n"
+            + "1. Install all four components until every row reads Installed.\n\n"
+            + "2. Pair and start Shizuku: enable Wireless debugging → in Shizuku tap Start via wireless debugging.\n"
+            + "    The pairing field is really a notification and is often collapsed: grant Shizuku notification\n"
+            + "    permission, disable silent notifications, enable heads-up, and in iManager allow auto-start\n"
+            + "    and background high-power use. When the six digits appear do not close the dialog;\n"
+            + "    pull down the shade, expand the Shizuku notification, type the code, then tap Pair.\n"
+            + "    Back here the Shizuku row turns green; tap Allow in the permission dialog.\n\n"
+            + "3. Clear blocking issues, three steps in order:\n"
+            + "    ① delete accounts → ② reset Atomic Privacy System → ③ uninstall Doubao.\n"
+            + "    Each has a manual walkthrough; afterwards confirm the log shows no accounts and only the owner user.\n\n"
+            + "4. Back at the top, tap Activate Dhizuku and let the log finish.\n\n"
+            + "5. Check the first row of the activation panel: green \"active as device owner\" means success.\n\n"
+            + "6. Open Telemetry Cleaner and switch on Enhanced mode in its settings —\n"
+            + "    without it, cleanup only gets plain Shizuku permissions.\n\n"
+            + "7. Doubao can be reinstalled afterwards; Revoke Dhizuku at the bottom is only for rolling back.";
 
     /** 开发者选项未开时的指引：没有它就没有无线调试，Shizuku 起不来。 */
     private static final String DEV_GUIDE =
@@ -1773,15 +1767,23 @@ public class MainActivity extends Activity {
     }
 
     private static final String FLOW =
-            "适用机型：vivo（OriginOS / Funtouch OS）。其它品牌请把入口换成对应项。\n\n"
-            + "1. 装组件：点「一键安装全部」，四行都显示「已安装」。\n\n"
-            + "2. 启动 Shizuku：点「一键配对并启动 Shizuku」，配对码在系统通知栏里，\n"
-            + "    输完六位码点「配对」；弹窗里还要点一次「允许」授权。\n\n"
-            + "3. 激活：点「一键激活 Dhizuku」，第一行变绿即成功。\n"
-            + "    报「已有账号」或「除机主外还有用户」，先做下面的「清理阻塞项」。\n\n"
-            + "4. 清理遥测：点「扫描并一键清理」，本页直接停用，不用打开别的应用。\n\n"
-            + "懒得一步步点，就点顶部「一键开始（自动三步）」：装组件、起 Shizuku、激活会自己往下走，\n"
-            + "卡在哪一步就停在哪一步等你。";
+            "适用机型：vivo（OriginOS / Funtouch OS）。\n"
+            + "清理步骤是按 vivo 的原子隐私系统、vivo 账号结构写的，其它品牌请换成对应入口。\n\n"
+            + "操作流程（从上往下做，别跳步）\n\n"
+            + "1. 四个组件逐个装好，四行都显示「已安装」才算完。\n\n"
+            + "2. 「一键配对并启动 Shizuku」：开无线调试 → 在 Shizuku 里点「通过无线调试启动」。\n"
+            + "    配对输入框其实是一条通知，常被系统折叠：先给 Shizuku 开通知权限、关「静默通知」、\n"
+            + "    开横幅，并在 i管家放行自启动与后台高耗电；六位码出现后别关弹窗，\n"
+            + "    下拉通知栏展开 Shizuku 通知输入配对码，再回系统弹窗点「配对」。\n"
+            + "    回到本页 Shizuku 状态行变绿，并在弹窗里点「允许」授权。\n\n"
+            + "3. 「清理阻塞项」三步按顺序做：\n"
+            + "    ① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包。\n"
+            + "    每步都有手动指引，做完回本页确认日志里账号为空、只剩机主用户。\n\n"
+            + "4. 回顶部点「一键激活 Dhizuku」，等日志跑完。\n\n"
+            + "5. 看激活区第一行：变绿显示「已激活运行中（设备所有者）」即成功。\n\n"
+            + "6. 打开「遥测组件清理」，进它的设置把「增强版」开关打开——\n"
+            + "    不打开就只走 Shizuku 的普通权限，增强功能不生效。\n\n"
+            + "7. 之后可把豆包装回来；页尾的「取消 Dhizuku 激活」只在需要回退时用。";
 
     private static final String ACC_GUIDE =
             "厂商系统里账号常常删不掉，按下面的步骤走最稳：\n\n"
@@ -2204,9 +2206,6 @@ public class MainActivity extends Activity {
                         }
                     }
                     log("");
-                    if (fail == 0 && ok > 0) {
-                        getSharedPreferences("prefs", MODE_PRIVATE).edit().putBoolean(PREF_CLEANED, true).apply();
-                    }
                     log(T("清理结束：成功 ","Cleanup finished: ") + ok + T(" 项，失败 ", " ok, ") + fail + T(" 项。", " failed."));
                     if (fail > 0) {
                         log(T("失败的通常是受系统保护的组件，需要 Root 或设备所有者权限才能动。","Failures are usually system-protected components; they need root or device owner to touch."));
@@ -2222,7 +2221,6 @@ public class MainActivity extends Activity {
                             cleanButton.setEnabled(true);
                             restoreButton.setEnabled(true);
                             cleanButton.setText(T("扫描并一键清理","Scan and clean"));
-                            updateNextHint();
                         }
                     });
                 }

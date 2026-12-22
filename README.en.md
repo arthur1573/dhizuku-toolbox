@@ -25,31 +25,29 @@ Open **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)** on your
 
 ## How to use
 
-Four steps, in this order. A "next step" line at the top of the app tells you which one you are on; if you would rather not tap through it yourself, tap "一键开始（自动三步）" and it installs, starts pairing and activates on its own, stopping at whatever step needs you.
+Three steps, in this order. A "next step" line at the top of the app tells you which one you are on; if you would rather not tap through it yourself, tap "一键开始（自动三步）" and it installs, starts pairing and activates on its own, stopping at whatever step needs you.
 
 ### ① Install components
 
 Tap "一键安装全部" until all four rows are installed. A row showing "可升级到 x.x" upgrades when tapped.
 
-<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=39" width="300"></p>
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=38" width="300"></p>
 
-### ② Start Shizuku
+### ② Activate
 
-Tap "一键配对并启动 Shizuku". The six-digit code appears in a **system notification**, not in the app — type it and confirm. If Developer options and Wireless debugging are off, the app walks you through turning them on. This one code is the only manual input; afterwards pairing is remembered.
-
-<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=39" width="300"></p>
-
-### ③ Activate
+Start Shizuku first: tap "一键配对并启动 Shizuku". The six-digit code appears in a **system notification**, not in the app — type it and confirm. If Developer options and Wireless debugging are off, the app walks you through turning them on.
 
 Once the Shizuku line turns green, tap "一键激活 Dhizuku"; success shows a green "已激活运行中（设备所有者）".
 
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-2.png?v=38" width="300"></p>
+
 If activation reports an existing account or extra users, blockers remain: run "清理阻塞项" in order — ① delete accounts → ② reset Atomic Privacy System → ③ uninstall Doubao — then activate again.
 
-### ④ Clean telemetry
+### ③ Clean telemetry
 
-Tap "扫描并一键清理": it lists what it found, then disables it — **all inside this app, no need to open anything else**. If a component refuses to stop, "打开遥测组件清理开「增强版」" is there as an optional fallback.
+Tap "打开遥测组件清理" and enable "增强版" in its own settings; otherwise it only gets Shizuku-level permissions.
 
-<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=39" width="300"></p>
+<p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-3.png?v=38" width="300"></p>
 
 Undo with "取消 Dhizuku 激活" at the bottom; until then the app stays device owner.
 
