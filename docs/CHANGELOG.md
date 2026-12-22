@@ -1,9 +1,11 @@
 # Dhizuku 工具箱 交付说明
 
-## 未发布（本地改动 48、49）
+## 未发布（本地改动 48、49、50、51）
 
 - 日志区与「复制日志」按钮移到页面最下方（使用说明之后），中间用分隔线隔开。
 - Dhizuku 状态行（未激活黄字 / 已激活绿字）从「② Shizuku 设置」末尾移到「④ 用 Shizuku 激活 Dhizuku」按钮下方；使用说明第 5 步与 README 措辞同步。
+- 页面最下方新增 Shell 区块：输入框 + 「执行」，经 Shizuku 以 shell 身份跑任意命令，输出显示在输入框下方并同步写入日志。用于排查设置里看不到的账号（`dumpsys account`）、用户（`pm list users`）。
+- Shell 区块内置 6 条常备命令（`dumpsys account`、`pm list users`、账号类型提取、`dpm list-owners`、`dumpsys device_policy`、`dpm set-device-owner`），点一下即复制到剪贴板并填入输入框。
 
 ## 未发布（本地改动 47）
 

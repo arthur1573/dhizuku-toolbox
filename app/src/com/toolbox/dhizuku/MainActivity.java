@@ -51,6 +51,16 @@ public class MainActivity extends Activity {
     private static final String DOUBAO_PKG = "com.larus.nova";
     private static final String TELEMETRY_PKG = "com.eynnzerr.telemetrycleaner";
     private static final String DHIZUKU_ADMIN = "com.rosan.dhizuku/.server.DhizukuDAReceiver";
+
+    /** Shell 区块下方的常备命令：点一下复制并填入输入框。 */
+    private static final String[] SHELL_PRESETS = {
+            "dumpsys account",
+            "pm list users",
+            "dumpsys account | grep -o \"type=[^},]*\"",
+            "dpm list-owners",
+            "dumpsys device_policy",
+            "dpm set-device-owner com.rosan.dhizuku/.server.DhizukuDAReceiver"
+    };
     private static final int REQ_SHIZUKU = 4211;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -68,6 +78,8 @@ public class MainActivity extends Activity {
 
     private volatile boolean busyActivate = false;
     private TextView dhizukuView;
+    private EditText shellInput;
+    private TextView shellOut;
     private TextView shizukuView;
     private Button shizukuButton;
     private Button debugButton;
@@ -560,6 +572,88 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(copyLog);
+
+        root.addView(buildDivider());
+
+        TextView shellTitle = new TextView(this);
+        shellTitle.setText(T("Shell","Shell"));
+        shellTitle.setTextColor(Color.WHITE);
+        shellTitle.setTextSize(18);
+        shellTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        root.addView(shellTitle);
+
+        TextView shellSub = new TextView(this);
+        shellSub.setTextColor(Color.parseColor("#8E929A"));
+        shellSub.setTextSize(12);
+        shellSub.setPadding(0, dp(8), 0, 0);
+        shellSub.setText(T("以 shell 身份执行命令，需要 Shizuku 授权。下面几条点一下即复制并填入输入框。",
+                "Runs commands as shell; needs Shizuku permission. Tap a row below to copy it into the input."));
+        root.addView(shellSub);
+
+        for (final String preset : SHELL_PRESETS) {
+            TextView chip = new TextView(this);
+            chip.setText(preset);
+            chip.setTextColor(Color.parseColor("#B9BEC7"));
+            chip.setTextSize(12);
+            chip.setTypeface(Typeface.MONOSPACE);
+            chip.setTextIsSelectable(false);
+            chip.setPadding(dp(12), dp(10), dp(12), dp(10));
+            chip.setBackgroundColor(Color.parseColor("#1A1C21"));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            clp.topMargin = dp(8);
+            chip.setLayoutParams(clp);
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    copyText(preset);
+                    if (shellInput != null) {
+                        shellInput.setText(preset);
+                        shellInput.setSelection(preset.length());
+                    }
+                    Toast.makeText(MainActivity.this, T("已复制","Copied"), Toast.LENGTH_SHORT).show();
+                }
+            });
+            root.addView(chip);
+        }
+
+        shellInput = new EditText(this);
+        shellInput.setSingleLine(true);
+        shellInput.setTextSize(13);
+        shellInput.setTypeface(Typeface.MONOSPACE);
+        shellInput.setTextColor(Color.WHITE);
+        shellInput.setHintTextColor(Color.parseColor("#767B84"));
+        shellInput.setHint(T("输入命令，例如 dumpsys account","Type a command, e.g. dumpsys account"));
+        shellInput.setBackgroundColor(Color.parseColor("#08090B"));
+        shellInput.setPadding(dp(12), dp(12), dp(12), dp(12));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = dp(10);
+        shellInput.setLayoutParams(slp);
+        root.addView(shellInput);
+
+        Button shellRun = buildButton(T("执行","Run"), false);
+        shellRun.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                runShell();
+            }
+        });
+        root.addView(shellRun);
+
+        shellOut = new TextView(this);
+        shellOut.setTextColor(Color.parseColor("#B9BEC7"));
+        shellOut.setTextSize(11);
+        shellOut.setTypeface(Typeface.MONOSPACE);
+        shellOut.setTextIsSelectable(true);
+        shellOut.setPadding(dp(12), dp(12), dp(12), dp(12));
+        shellOut.setBackgroundColor(Color.parseColor("#08090B"));
+        LinearLayout.LayoutParams solp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        solp.topMargin = dp(10);
+        shellOut.setLayoutParams(solp);
+        shellOut.setVisibility(View.GONE);
+        root.addView(shellOut);
 
         scroll.addView(root);
         setContentView(scroll);
@@ -1546,6 +1640,48 @@ public class MainActivity extends Activity {
     }
 
     /** 把日志区内容复制到剪贴板，失败弹提示。 */
+    /** 底部 Shell：命令交给 Shizuku 跑，结果留在本条日志里方便复制。 */
+    private void runShell() {
+        if (shellInput == null) return;
+        final String cmd = shellInput.getText().toString().trim();
+        if (cmd.length() == 0) {
+            Toast.makeText(this, T("先输入命令","Type a command first"), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!ensureShizuku()) return;
+        if (shellOut != null) {
+            shellOut.setText(T("执行中…","Running…"));
+            shellOut.setVisibility(View.VISIBLE);
+        }
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                final String out = ShellRunner.exec(cmd);
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (shellOut != null) {
+                            String body = out == null ? "" : out.trim();
+                            shellOut.setText(body.length() == 0
+                                    ? T("（无输出）", "(no output)") : body);
+                        }
+                    }
+                });
+                log("$ " + cmd);
+                if (out != null && out.trim().length() > 0) log(out.trim());
+            }
+        }).start();
+    }
+
+    private void copyText(String text) {
+        try {
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("toolbox-shell", text));
+        } catch (Throwable ignored) {
+        }
+    }
+
     private void copyLogToClipboard() {
         try {
             android.content.ClipboardManager cm =
