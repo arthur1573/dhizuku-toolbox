@@ -42,7 +42,6 @@ public class MainActivity extends Activity {
     private static final String[][] APPS = {
             {"Shizuku", "moe.shizuku.privileged.api", "Shizuku-v13.6.0.apk", "权限桥，无线调试启动"},
             {"Dhizuku", "com.rosan.dhizuku", "Dhizuku_v2.13.1.apk", "设备所有者共享工具"},
-            {"X Labs 幻实验室", "com.itos.shellbox", "幻实验室_5.0.apk", "执行 shell 命令"},
             {"遥测组件清理", "com.eynnzerr.telemetrycleaner", "TelemetryCleaner-v1.7.apk", "清理预装遥测组件"}
     };
 
@@ -94,11 +93,6 @@ public class MainActivity extends Activity {
         // 第一件事就装兜底，后面无论哪一步炸都能留下堆栈
         CrashGuard.install(getApplicationContext());
         super.onCreate(savedInstanceState);
-        try {
-            Text.setEnglish(getSharedPreferences("prefs", MODE_PRIVATE).getBoolean(Text.PREF_LANG,
-                    !java.util.Locale.getDefault().getLanguage().startsWith("zh")));
-        } catch (Throwable ignored) {
-        }
         try {
             buildUi();
         } catch (Throwable t) {
@@ -264,34 +258,8 @@ public class MainActivity extends Activity {
         titleRow.addView(title, new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        // 语言开关：中文界面时显示 EN，英文界面时显示 中文
-        Button langButton = new Button(this);
-        langButton.setText(Text.isEnglish() ? "中文" : "EN");
-        langButton.setTextSize(12);
-        langButton.setAllCaps(false);
-        langButton.setTextColor(Color.parseColor("#B9BEC7"));
-        langButton.setBackgroundColor(Color.parseColor("#2A2D33"));
-        langButton.setPadding(dp(12), 0, dp(12), 0);
-        langButton.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)));
-        langButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                boolean next = !Text.isEnglish();
-                Text.setEnglish(next);
-                getSharedPreferences("prefs", MODE_PRIVATE).edit().putBoolean(Text.PREF_LANG, next).apply();
-                recreate();
-            }
-        });
-        titleRow.addView(langButton);
+        titleRow.setPadding(0, 0, 0, dp(16));
         root.addView(titleRow);
-
-        TextView sub = new TextView(this);
-        sub.setText(T("vivo / OriginOS 专用 · 四个组件已内置，装完用 Shizuku 激活 Dhizuku","For vivo / OriginOS · four components bundled; activate Dhizuku with Shizuku"));
-        sub.setTextColor(Color.parseColor("#8E929A"));
-        sub.setTextSize(13);
-        sub.setPadding(0, dp(8), 0, dp(20));
-        root.addView(sub);
 
 
 
@@ -792,7 +760,6 @@ public class MainActivity extends Activity {
     private static final String[] APK_CERT_SHA = {
             "268b5590e868fb08bae7e0ac413564cd1ff88f5ccff74af9dbd0dc918e30db30", // Shizuku 13.6.0
             "8934df3b402d650e0ec7b5d1e3a8cfcc1181b4378e1b8df257ea126d474c685a", // Dhizuku 2.13.1
-            "47608da93d2147b926043475951234dfc423626344e3b322430b6bd2ae68d6d7", // X Labs 幻实验室 5.0
             "1ba42519397788d5c86d983f5316786e3983d5da5853631673ca092b46714d35"  // 遥测组件清理 1.7
     };
 
@@ -1001,7 +968,7 @@ public class MainActivity extends Activity {
         // 按关键词把真实存在的相近包名列出来，防止包名再次对不上
         try {
             StringBuilder kw = new StringBuilder(T("含关键词的已装包：\n","Installed packages matching keywords:\n"));
-            String[] keys = {"shizuku", "dhizuku", "shellbox", "telemetry", "labs"};
+            String[] keys = {"shizuku", "dhizuku", "telemetry"};
             int hit = 0;
             for (android.content.pm.PackageInfo pi : getPackageManager().getInstalledPackages(0)) {
                 String lower = pi.packageName.toLowerCase();
@@ -1026,7 +993,7 @@ public class MainActivity extends Activity {
             if (rikka.shizuku.Shizuku.pingBinder()
                     && rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
                 String out = exec("pm list packages | grep -iE "
-                        + "\"shizuku|dhizuku|shellbox|telemetry\"");
+                        + "\"shizuku|dhizuku|telemetry\"");
                 log(T("shell 核查（pm list packages）：\n","Shell check (pm list packages):\n") + (out.trim().isEmpty() ? T("（空）","(empty)") : out.trim()));
                 for (String[] app : APPS) {
                     String path = exec("pm path " + app[1]).trim();
@@ -1496,26 +1463,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    private static final String FLOW_EN =
-            "Target device: vivo (OriginOS / Funtouch OS).\n"
-            + "The cleanup steps follow vivo's Atomic Privacy System and vivo account model; on other brands use the equivalent screens.\n\n"
-            + "Do it top to bottom, do not skip steps\n\n"
-            + "1. Install all four components until every row reads Installed.\n\n"
-            + "2. Pair and start Shizuku: enable Wireless debugging → in Shizuku tap Start via wireless debugging.\n"
-            + "    The pairing field is really a notification and is often collapsed: grant Shizuku notification\n"
-            + "    permission, disable silent notifications, enable heads-up, and in iManager allow auto-start\n"
-            + "    and background high-power use. When the six digits appear do not close the dialog;\n"
-            + "    pull down the shade, expand the Shizuku notification, type the code, then tap Pair.\n"
-            + "    Back here the Shizuku row turns green; tap Allow in the permission dialog.\n\n"
-            + "3. Clear blocking issues, three steps in order:\n"
-            + "    ① delete accounts → ② reset Atomic Privacy System → ③ uninstall Doubao.\n"
-            + "    Each has a manual walkthrough; afterwards confirm the log shows no accounts and only the owner user.\n\n"
-            + "4. Back at the top, tap ④ Activate Dhizuku via Shizuku and let the log finish.\n\n"
-            + "5. Check the first row of the activation panel: green \"active as device owner\" means success.\n\n"
-            + "6. Open Telemetry Cleaner and switch on Enhanced mode in its settings —\n"
-            + "    without it, cleanup only gets plain Shizuku permissions.\n\n"
-            + "7. Doubao can be reinstalled afterwards; Revoke Dhizuku at the bottom is only for rolling back.";
-
     /** 开发者选项未开时的指引：没有它就没有无线调试，Shizuku 起不来。 */
     private static final String DEV_GUIDE =
             "Dhizuku 要成为设备所有者，最后一步是 dpm set-device-owner，这条命令只能由 shell 执行。"
@@ -1531,60 +1478,28 @@ public class MainActivity extends Activity {
             + "手机已 root 的话也可以跳过 Shizuku，直接在 root shell 里执行：\n"
             + "dpm set-device-owner com.rosan.dhizuku/.server.DhizukuDAReceiver";
 
-    private static final String DEV_GUIDE_EN =
-            "For Dhizuku to become device owner the last step is dpm set-device-owner, and only a shell can run it. "
-            + "Without root that shell is Shizuku, and starting Shizuku needs Wireless debugging, which lives in Developer options.\n\n"
-            + "1. Open Settings → About phone (on some builds Settings → System → About phone).\n\n"
-            + "2. Find Software version (sometimes Build number) and tap it 7 times.\n\n"
-            + "3. Enter your screen lock; you should see You are now a developer.\n\n"
-            + "4. Go back to Settings → System → Developer options and turn the master switch on.\n\n"
-            + "5. Inside, enable Wireless debugging (keep the phone on Wi-Fi).\n\n"
-            + "6. Come back here and tap Pair and start Shizuku.\n\n"
-            + "If Dhizuku is already active you do not need any of this: device owner persists, and it keeps working with Developer options off. "
-            + "Only the Shizuku-dependent cleanup and telemetry steps will say Shizuku is not running.\n\n"
-            + "On a rooted phone you can skip Shizuku entirely and run this in a root shell:\n"
-            + "dpm set-device-owner com.rosan.dhizuku/.server.DhizukuDAReceiver";
-
-    private static final String ACC_GUIDE_EN =
-            "Vendor ROMs often refuse to delete accounts. This path is the reliable one:\n\n"
-            + "1. Open Settings → Accounts and sync (called Accounts on some builds).\n\n"
-            + "2. Open each account in the list: vivo, Google, and app accounts.\n\n"
-            + "3. Tap the ⋮ in the top right or scroll to the bottom, choose Remove account and confirm.\n\n"
-            + "4. If the account belongs to an app (Doubao, WeChat and the like), deleting the account is not enough:\n"
-            + "    Settings → Apps → that app → Storage → Clear data; or just uninstall the app.\n\n"
-            + "5. Back here run Try deleting automatically or Refresh install state; an empty account list in the log means it passed.\n\n"
-            + "Note: while any account remains, dpm always answers already has accounts, which is the most common failure.";
-
-    private static final String PRIVACY_GUIDE_EN =
-            "The Atomic Privacy System is really an extra Android user; while it exists device owner cannot be set:\n\n"
-            + "1. Open Settings → Atomic Privacy System.\n\n"
-            + "2. Top-right ⋮ / Settings → Reset Atomic Privacy System.\n\n"
-            + "3. Enter your screen lock and wait for the reset (everything inside it is erased).\n\n"
-            + "4. If you cannot find the entry: long-press the Atomic Privacy System icon on the home screen → App info → Storage → Clear data, then turn the feature off in Settings.\n\n"
-            + "5. Back here run Remove that user automatically; a user list showing only UserInfo{0:...} means it passed.";
-
     /** 按当前语言取操作流程 / 三份指引。 */
     private String flowText() {
-        return Text.isEnglish() ? FLOW_EN : FLOW;
+        return FLOW;
     }
 
     private String accGuide() {
-        return Text.isEnglish() ? ACC_GUIDE_EN : ACC_GUIDE;
+        return ACC_GUIDE;
     }
 
     private String privacyGuide() {
-        return Text.isEnglish() ? PRIVACY_GUIDE_EN : PRIVACY_GUIDE;
+        return PRIVACY_GUIDE;
     }
 
     private String devGuide() {
-        return Text.isEnglish() ? DEV_GUIDE_EN : DEV_GUIDE;
+        return DEV_GUIDE;
     }
 
     private static final String FLOW =
             "适用机型：vivo（OriginOS / Funtouch OS）。\n"
             + "清理步骤是按 vivo 的原子隐私系统、vivo 账号结构写的，其它品牌请换成对应入口。\n\n"
             + "操作流程（从上往下做，别跳步）\n\n"
-            + "1. 四个组件逐个装好，四行都显示「已安装」才算完。\n\n"
+            + "1. 三个组件逐个装好，三行都显示「已安装」才算完。\n\n"
             + "2. 「启动 Shizuku」：开无线调试 → 在 Shizuku 里点「通过无线调试启动」。\n"
             + "    配对输入框其实是一条通知，常被系统折叠：先给 Shizuku 开通知权限、关「静默通知」、\n"
             + "    开横幅，并在 i管家放行自启动与后台高耗电；六位码出现后别关弹窗，\n"

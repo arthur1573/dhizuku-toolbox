@@ -15,7 +15,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
- * 四个内置组件的安装流程：PackageInstaller 会话逐个拉起，轮询包状态，装完自动进下一个。
+ * 三个内置组件的安装流程：PackageInstaller 会话逐个拉起，轮询包状态，装完自动进下一个。
  *
  * <p>失败退路有两条，顺序固定：会话被拒 → 立刻切系统安装器；25 秒没等到确认界面 →
  * 同样切系统安装器（同一个包，ApkProvider 提供 content:// 地址）。
@@ -23,14 +23,14 @@ import java.io.OutputStream;
  */
 final class Installer {
 
-    /** 宿主需要回答三件事：某个包装了没、内置包里是不是更新、刷新四行状态。 */
+    /** 宿主需要回答三件事：某个包装了没、内置包里是不是更新、刷新三行状态。 */
     interface Host {
         boolean isInstalled(String pkg);
 
         /** 已装版本低于内置包的 versionCode（需要覆盖升级）。未安装返回 false。 */
         boolean needsUpgrade(int index);
 
-        /** 内置包要求的 Android 版本高于本机（目前只有幻实验室 5.0 要 Android 10）。 */
+        /** 内置包要求的 Android 版本高于本机。 */
         boolean unsupported(int index);
 
         /** 内置包的签名证书是否与记录一致，不一致就不装。 */

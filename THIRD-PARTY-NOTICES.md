@@ -9,7 +9,6 @@
 | Shizuku | 13.6.0 | https://github.com/RikkaApps/Shizuku | Apache-2.0 | [Shizuku-Apache-2.0.txt](licenses/Shizuku-Apache-2.0.txt) |
 | Dhizuku | 2.13.1 | https://github.com/iamr0s/Dhizuku | GPL-3.0 | [GPL-3.0.txt](licenses/GPL-3.0.txt) |
 | TelemetryCleaner | 1.7 | https://github.com/Eynnzerr/TelemetryCleaner | MIT | [TelemetryCleaner-MIT.txt](licenses/TelemetryCleaner-MIT.txt) |
-| X Labs 幻实验室 | 5.0 | 无公开仓库；作者 ItosEO，官方下载 https://down.itostar.com.cn/itos%E5%BC%80%E5%8F%91%E7%9A%84app/%E5%B9%BB%C2%B7%E5%AE%9E%E9%AA%8C%E5%AE%A4 | 未公开声明 | — |
 
 ## 各许可证对本仓库的要求
 
@@ -18,8 +17,6 @@
 **GPL-3.0（Dhizuku）**：允许再分发二进制，条件是随附完整许可证文本、保留版权声明，并能获取对应源码。本仓库随附 [GPL-3.0.txt](licenses/GPL-3.0.txt)，对应源码在上游仓库 https://github.com/iamr0s/Dhizuku 公开可取。
 
 **MIT（TelemetryCleaner）**：允许再分发，需保留版权声明与许可证全文，见 [TelemetryCleaner-MIT.txt](licenses/TelemetryCleaner-MIT.txt)。
-
-**X Labs 幻实验室**：作者未公开源码与许可证。本仓库保存该 APK 仅为让工具箱开箱可用，版权归原作者所有；若作者提出异议会立即移除，并改为在文档中只给官方获取方式。
 
 ## 如果你要再分发本工具箱
 

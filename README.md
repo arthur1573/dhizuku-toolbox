@@ -1,6 +1,6 @@
 # Dhizuku 工具箱
 
-给 vivo / OriginOS 手机用的 Dhizuku 部署工具。APK 里打包了 Shizuku、Dhizuku、X Labs 幻实验室、遥测组件清理四个应用，用来把它们装上、把 Dhizuku 设为设备所有者，并停用系统遥测组件。全程不需要 Root，也不需要电脑。
+给 vivo / OriginOS 手机用的 Dhizuku 部署工具。APK 里打包了 Shizuku、Dhizuku、遥测组件清理三个应用，用来把它们装上、把 Dhizuku 设为设备所有者，并停用系统遥测组件。全程不需要 Root，也不需要电脑。
 
 仅支持 vivo（OriginOS / Funtouch OS）。其它品牌要用的话，需要自己换成本机的对应入口。
 
@@ -11,9 +11,8 @@
 | 工具箱本体、遥测组件清理 1.7 | **Android 9.0**（API 28） |
 | Shizuku 13.6.0 | Android 7.0（无线调试配对需 Android 11+，更低系统要用电脑 `adb` 激活） |
 | Dhizuku 2.13.1 | Android 6.0 |
-| X Labs 幻实验室 5.0 | **Android 10.0**（API 29） |
 
-Android 8.x 装不上。Android 9 上幻实验室那一行会因版本过低失败，其余三项正常。查版本：设置 → 关于手机 → Android 版本。
+Android 8.x 装不上。查版本：设置 → 关于手机 → Android 版本。
 
 ## 下载
 
@@ -31,7 +30,7 @@ Android 8.x 装不上。Android 9 上幻实验室那一行会因版本过低失�
 
 ### ① 安装组件
 
-**安装全部**：按顺序装 Shizuku、Dhizuku、X Labs 幻实验室、遥测组件清理。首次需要允许本应用安装未知应用。每行右侧显示装没装、装的是哪个版本；内置版本更新时写「可升级到 x.x」，点这一行覆盖安装；系统版本不够时写「本机不支持」。
+**安装全部**：按顺序装 Shizuku、Dhizuku、遥测组件清理。首次需要允许本应用安装未知应用。每行右侧显示装没装、装的是哪个版本；内置版本更新时写「可升级到 x.x」，点这一行覆盖安装；系统版本不够时写「本机不支持」。
 
 <p align="center"><img src="https://dhizuku-toolbox.pages.dev/ui-1.png?v=20261222" width="300"></p>
 
@@ -95,15 +94,14 @@ Android 8.x 装不上。Android 9 上幻实验室那一行会因版本过低失�
 
 ## 组件来源
 
-四个组件打包在 APK 内，均为上游原版未修改，版权归各自作者，许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+三个组件打包在 APK 内，均为上游原版未修改，版权归各自作者，许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
 | 组件 | 版本 | 来源 |
 |---|---|---|
 | Shizuku | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) |
 | Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) |
-| X Labs 幻实验室 | 5.0 | [官方下载页](https://down.itostar.com.cn/itos%E5%BC%80%E5%8F%91%E7%9A%84app/%E5%B9%BB%C2%B7%E5%AE%9E%E9%AA%8C%E5%AE%A4)（作者 ItosEO） |
 | 遥测组件清理 | 1.7 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) |
 
 ---
 
-MIT © arthur1573　·　[English](README.en.md)　·　版本历史 [docs/CHANGELOG.md](docs/CHANGELOG.md)
+MIT © arthur1573　·　版本历史 [docs/CHANGELOG.md](docs/CHANGELOG.md)
