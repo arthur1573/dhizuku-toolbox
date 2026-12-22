@@ -8,14 +8,16 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
  * 内置组件的版本检查：问一次上游最新 tag，跟 assets 里打的版本比，有更新就拼一行提示。
  *
- * <p>只查有公开仓库的三个组件；X Labs 幻实验室没有公开仓库，跳过。
- * 每 6 小时最多查一轮（三个请求，走未登录配额），结果写进 prefs，断网时沿用上次的结论。
+ * <p>Shizuku / Dhizuku / 遥测组件清理查 GitHub 的 releases/latest，X Labs 幻实验室没有公开仓库，
+ * 改查作者资源站（AList）的目录列表，从文件名里取版本。
+ * 每 6 小时最多查一轮，结果写进 prefs，断网时沿用上次的结论。
  */
 final class ComponentCheck {
 
@@ -30,6 +32,11 @@ final class ComponentCheck {
     /** 缓存的是「组件名<tab>内置版本<tab>上游版本」这种中间数据，不是成句文案 ——
      *  切换语言时要用当时的语言重新拼一次。 */
     private static final String KEY_ITEMS = "comp_check_items";
+
+    /** 幻实验室：没有公开仓库，只有作者的资源站，列目录取文件名里的版本。 */
+    private static final String SHELLBOX_PATH = "/itos开发的app/幻·实验室";
+    private static final java.util.regex.Pattern SHELLBOX_NAME =
+            java.util.regex.Pattern.compile("幻[·.]?实验室[_vV\\- ]?([0-9]+(?:\\.[0-9]+)*)");
 
     /** {显示名, 内置版本, 上游仓库}；显示名走 Text.N，英文界面自动换名。 */
     private static final String[][] REMOTE = {
@@ -65,6 +72,14 @@ final class ComponentCheck {
                         items.append(c[0]).append('\t').append(c[1]).append('\t').append(tag);
                     }
                 }
+                String box = latestShellBox();
+                if (box != null) {
+                    ok++;
+                    if (UpdateManager.cmpVersion(box, "5.0") > 0) {
+                        if (items.length() > 0) items.append('\n');
+                        items.append("X Labs 幻实验室").append('\t').append("5.0").append('\t').append(box);
+                    }
+                }
                 // 一条都没问到（没网 / 被限流）时沿用上次结论，别把提示清掉
                 final String finalItems = ok == 0 ? cachedItems : items.toString();
                 if (ok > 0) {
@@ -94,6 +109,48 @@ final class ComponentCheck {
         if (sb.length() == 0) return "";
         return Text.T("组件有新版本：", "Component updates: ") + sb
                 + Text.T("（上游已发布，可到各自项目页下载新版）", " (newer builds published upstream; get them from their project pages)");
+    }
+
+    /**
+     * 幻实验室的最新版本：向作者的资源站（AList）列一次目录，从 幻·实验室_5.0.apk
+     * 这类文件名里取版本号，多个文件取最大的一版。站点不可用或命名变了返回 null。
+     */
+    private static String latestShellBox() {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL("https://down.itostar.com.cn/api/fs/list").openConnection();
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(8000);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setRequestProperty("User-Agent", "DhizukuToolbox");
+            byte[] body = ("{\"path\":\"" + SHELLBOX_PATH
+                    + "\",\"password\":\"\",\"page\":1,\"per_page\":100}").getBytes("UTF-8");
+            OutputStream out = c.getOutputStream();
+            out.write(body);
+            out.flush();
+            out.close();
+            if (c.getResponseCode() != 200) return null;
+            JSONObject data = new JSONObject(readAll(c.getInputStream())).optJSONObject("data");
+            if (data == null) return null;
+            org.json.JSONArray arr = data.optJSONArray("content");
+            if (arr == null) return null;
+            String best = null;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject f = arr.optJSONObject(i);
+                if (f == null || f.optBoolean("is_dir")) continue;
+                java.util.regex.Matcher m = SHELLBOX_NAME.matcher(f.optString("name", ""));
+                if (!m.find()) continue;
+                String v = m.group(1);
+                if (best == null || UpdateManager.cmpVersion(v, best) > 0) best = v;
+            }
+            return best;
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (c != null) c.disconnect();
+        }
     }
 
     /** 取上游最新 release 的版本号（去掉 v 前缀），失败返回 null。 */

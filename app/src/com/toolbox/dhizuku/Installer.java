@@ -30,6 +30,12 @@ final class Installer {
         /** 已装版本低于内置包的 versionCode（需要覆盖升级）。未安装返回 false。 */
         boolean needsUpgrade(int index);
 
+        /** 内置包要求的 Android 版本高于本机（目前只有幻实验室 5.0 要 Android 10）。 */
+        boolean unsupported(int index);
+
+        /** 内置包的签名证书是否与记录一致，不一致就不装。 */
+        boolean signatureOk(int index);
+
         void refreshInstalled();
     }
 
@@ -43,6 +49,7 @@ final class Installer {
 
     private volatile boolean busy = false;
     private volatile boolean fallbackTried = false;
+    private volatile long busySince = 0L;
     private int currentIndex = -1;
 
     Installer(Activity act, Handler handler, String[][] apps, TextView[] statusViews,
@@ -81,21 +88,36 @@ final class Installer {
         }
         int next = -1;
         for (int i = 0; i < apps.length; i++) {
+            if (host.unsupported(i)) continue;
             if (!host.isInstalled(apps[i][1]) || host.needsUpgrade(i)) {
                 next = i;
                 break;
             }
         }
         if (next == -1) {
-            installHint.setText(Text.T("四个组件都已是最新，可以点下面的「一键激活」。", "All four components are up to date; you can activate below."));
+            installHint.setText(Text.T("可装的组件都已是最新，可以点下面的「一键激活」。", "Every installable component is up to date; you can activate below."));
             return;
         }
         installAt(next);
     }
 
     void installAt(final int index) {
+        if (host.unsupported(index)) {
+            statusViews[index].setText(Text.T("本机不支持", "Not supported"));
+            statusViews[index].setTextColor(Color.parseColor("#767B84"));
+            advanceFrom(index);
+            return;
+        }
         if (host.isInstalled(apps[index][1]) && !host.needsUpgrade(index)) {
             advanceFrom(index);
+            return;
+        }
+        if (!host.signatureOk(index)) {
+            statusViews[index].setText(Text.T("校验失败", "Check failed"));
+            statusViews[index].setTextColor(Color.parseColor("#E05B5B"));
+            installHint.setText(Text.N(apps[index][0]) + Text.T(
+                    " 的内置安装包签名与记录不一致，已停止安装：请重新下载本应用，不要用被改动过的版本。",
+                    "'s bundled APK does not match its recorded signature; install stopped. Re-download this app instead of using a modified copy."));
             return;
         }
         if (!canInstall()) {
@@ -103,6 +125,7 @@ final class Installer {
             return;
         }
         busy = true;
+        busySince = System.currentTimeMillis();
         fallbackTried = false;
         currentIndex = index;
         installButton.setEnabled(false);
@@ -153,6 +176,7 @@ final class Installer {
     /** 备用通道：把 assets 里的包交给系统安装器，绕开会话被拒的情况。 */
     void fallbackInstall(final int index) {
         busy = true;
+        busySince = System.currentTimeMillis();
         currentIndex = index;
         installButton.setEnabled(false);
         installButton.setText(Text.T("安装中…", "Installing…"));
@@ -232,6 +256,33 @@ final class Installer {
         }, 900);
     }
 
+    /**
+     * 回到前台时对账：安装过程中本应用可能被系统杀掉（vivo 后台管理很激进），
+     * 广播就丢了，界面会一直停在「安装中」。这里按真实的包状态收尾，不依赖广播。
+     */
+    void reconcile() {
+        if (!busy || currentIndex < 0) return;
+        if (System.currentTimeMillis() - busySince < 15000L) return; // 刚发起，交给轮询
+        int i = currentIndex;
+        if (host.isInstalled(apps[i][1]) && !host.needsUpgrade(i)) {
+            host.refreshInstalled();
+            busy = false;
+            installButton.setEnabled(true);
+            installButton.setText(Text.T("一键安装全部", "Install all"));
+            installHint.setText(Text.N(apps[i][0]) + Text.T(" 已装好，继续下一个。", " is installed; moving on."));
+            advanceFrom(i);
+            return;
+        }
+        busy = false;
+        installButton.setEnabled(true);
+        installButton.setText(Text.T("继续安装", "Resume install"));
+        statusViews[i].setText(Text.T("未完成", "Not finished"));
+        statusViews[i].setTextColor(Color.parseColor("#8E929A"));
+        installHint.setText(Text.N(apps[i][0]) + Text.T(
+                " 没有装完：可能被系统拦下，或本应用在安装过程中被结束。点「继续安装」再试一次。",
+                " did not finish: the system may have blocked it, or this app was killed mid-install. Tap Resume install to retry."));
+    }
+
     private void advanceFrom(int index) {
         for (int i = index + 1; i < apps.length; i++) {
             if (!host.isInstalled(apps[i][1]) || host.needsUpgrade(i)) {
@@ -248,7 +299,7 @@ final class Installer {
         host.refreshInstalled();
         installButton.setEnabled(true);
         installButton.setText(Text.T("一键安装全部", "Install all"));
-        installHint.setText(Text.T("四个组件都已是最新，可以点下面的「一键激活」。", "All four components are up to date; you can activate below."));
+        installHint.setText(Text.T("可装的组件都已是最新，可以点下面的「一键激活」。", "Every installable component is up to date; you can activate below."));
     }
 
     /**

@@ -133,6 +133,16 @@ public class MainActivity extends Activity {
                     }
 
                     @Override
+                    public boolean unsupported(int index) {
+                        return MainActivity.this.unsupported(index);
+                    }
+
+                    @Override
+                    public boolean signatureOk(int index) {
+                        return MainActivity.this.signatureOk(index);
+                    }
+
+                    @Override
                     public void refreshInstalled() {
                         MainActivity.this.refreshInstalled();
                     }
@@ -174,6 +184,7 @@ public class MainActivity extends Activity {
         refreshInstalled();
         refreshShizukuState();
         refreshDhizukuState();
+        installer.reconcile();
     }
 
     @Override
@@ -576,7 +587,9 @@ public class MainActivity extends Activity {
                             (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                     cm.setPrimaryClip(android.content.ClipData.newPlainText(
                             "toolbox-log", logView.getText().toString()));
-                    Toast.makeText(MainActivity.this, T("日志已复制","Log copied"), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this,
+                            T("日志已复制，文件：","Log copied. File: ") + LogFile.file(MainActivity.this).getAbsolutePath(),
+                            Toast.LENGTH_LONG).show();
                 } catch (Throwable t) {
                     Toast.makeText(MainActivity.this, T("复制失败：","Copy failed: ") + t.getClass().getSimpleName(),
                             Toast.LENGTH_SHORT).show();
@@ -705,6 +718,12 @@ public class MainActivity extends Activity {
 
     private void refreshInstalled() {
         for (int i = 0; i < APPS.length; i++) {
+            if (unsupported(i)) {
+                statusViews[i].setText(T("本机不支持", "Not supported") + T("（需 Android ", " (needs Android ")
+                        + androidName(bundledMinSdk(i)) + "）");
+                statusViews[i].setTextColor(Color.parseColor("#767B84"));
+                continue;
+            }
             String version = installedVersion(APPS[i][1]);
             if (version == null) {
                 statusViews[i].setText(T("待安装","Not installed"));
@@ -722,6 +741,88 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** 内置包签名证书的 SHA-256（apksigner 打印的那串），装之前核对，防止 assets 被换掉。 */
+    private static final String[] APK_CERT_SHA = {
+            "268b5590e868fb08bae7e0ac413564cd1ff88f5ccff74af9dbd0dc918e30db30", // Shizuku 13.6.0
+            "8934df3b402d650e0ec7b5d1e3a8cfcc1181b4378e1b8df257ea126d474c685a", // Dhizuku 2.13.1
+            "47608da93d2147b926043475951234dfc423626344e3b322430b6bd2ae68d6d7", // X Labs 幻实验室 5.0
+            "1ba42519397788d5c86d983f5316786e3983d5da5853631673ca092b46714d35"  // 遥测组件清理 1.7
+    };
+
+    private final java.util.HashMap<Integer, Boolean> certCache = new java.util.HashMap<>();
+
+    /** 内置包签名是否与记录一致；取不到证书按不一致处理，宁可不装。 */
+    boolean signatureOk(int index) {
+        Boolean cached = certCache.get(index);
+        if (cached != null) return cached;
+        boolean ok = false;
+        try {
+            java.io.File f = bundledFile(index);
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageArchiveInfo(
+                    f.getAbsolutePath(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+            android.content.pm.Signature[] sigs = pi == null || pi.signingInfo == null
+                    ? null : pi.signingInfo.getApkContentsSigners();
+            if (sigs != null && sigs.length > 0) {
+                java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+                byte[] dig = md.digest(sigs[0].toByteArray());
+                StringBuilder sb = new StringBuilder();
+                for (byte b : dig) sb.append(String.format("%02x", b));
+                ok = sb.toString().equalsIgnoreCase(APK_CERT_SHA[index]);
+            }
+        } catch (Throwable ignored) {
+        }
+        certCache.put(index, ok);
+        return ok;
+    }
+
+    /** assets 里的包先落到 cacheDir，返回那个文件；解析版本和校验证书都用它。 */
+    private java.io.File bundledFile(int index) throws java.io.IOException {
+        String asset = APPS[index][2];
+        java.io.File f = new java.io.File(getCacheDir(), "bundle-" + asset);
+        if (!f.exists() || f.length() == 0) {
+            java.io.InputStream in = getAssets().open(asset);
+            java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+            out.close();
+            in.close();
+        }
+        return f;
+    }
+
+    /** 内置包要求的最低 API 高于本机时为 true，安装入口整条跳过。 */
+    boolean unsupported(int index) {
+        int min = bundledMinSdk(index);
+        return min > 0 && min > android.os.Build.VERSION.SDK_INT;
+    }
+
+    private int bundledMinSdk(int index) {
+        android.content.pm.PackageInfo info = bundledInfo(index);
+        if (info == null || info.applicationInfo == null) return 0;
+        return info.applicationInfo.minSdkVersion;
+    }
+
+    /** API 级别换成系统版本名，用于「需 Android 10」这种提示。 */
+    private static String androidName(int api) {
+        switch (api) {
+            case 26: return "8.0";
+            case 27: return "8.1";
+            case 28: return "9";
+            case 29: return "10";
+            case 30: return "11";
+            case 31: return "12";
+            case 32: return "12L";
+            case 33: return "13";
+            case 34: return "14";
+            case 35: return "15";
+            case 36: return "16";
+            default: return api > 0 ? "API " + api : "?";
+        }
+    }
+
     /** 仓库里内置包的版本号缓存：assets 先落到 cacheDir，再交给 PackageManager 解析。 */
     private final java.util.HashMap<String, android.content.pm.PackageInfo> bundledCache = new java.util.HashMap<>();
 
@@ -732,19 +833,7 @@ public class MainActivity extends Activity {
         }
         android.content.pm.PackageInfo info = null;
         try {
-            java.io.File f = new java.io.File(getCacheDir(), "bundle-" + asset);
-            if (!f.exists() || f.length() == 0) {
-                java.io.InputStream in = getAssets().open(asset);
-                java.io.FileOutputStream out = new java.io.FileOutputStream(f);
-                byte[] buf = new byte[65536];
-                int n;
-                while ((n = in.read(buf)) > 0) {
-                    out.write(buf, 0, n);
-                }
-                out.close();
-                in.close();
-            }
-            info = getPackageManager().getPackageArchiveInfo(f.getAbsolutePath(), 0);
+            info = getPackageManager().getPackageArchiveInfo(bundledFile(index).getAbsolutePath(), 0);
         } catch (Throwable ignored) {
         }
         bundledCache.put(asset, info);
@@ -1891,6 +1980,7 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 logView.append(text + "\n");
+                LogFile.append(MainActivity.this, text);
             }
         });
     }

@@ -252,6 +252,10 @@ jobs:
           open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(html)
 
           shutil.copy(os.environ["APK_PATH"], os.path.join(out, apk_name))
+          # README 里嵌的操作示意 GIF：放在站点上，别用 GitHub raw（国内常加载不出来）
+          gif = "docs/site/guide.gif"
+          if os.path.exists(gif):
+              shutil.copy(gif, os.path.join(out, "guide.gif"))
           manifest = {
               "version": version,
               "versionCode": vc,
