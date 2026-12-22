@@ -19,14 +19,14 @@ import java.net.URL;
  */
 final class ComponentCheck {
 
-    /** 结果回调，保证在主线程上。 */
+    /** 结果回调，保证在主线程上；tags 是「上游仓库 → 最新版本」。 */
     interface Callback {
-        void onResult(String line, int state);
+        void onResult(java.util.Map<String, String> tags, int state);
     }
 
     /** 三个组件都是最新。 */
     static final int ST_NONE = 0;
-    /** 有组件更新，line 是拼好的提示。 */
+    /** 有组件更新，由调用方判断。 */
     static final int ST_UPDATE = 1;
     /** 清单拿不到，一条都没问出来。 */
     static final int ST_FAIL = 2;
@@ -47,50 +47,29 @@ final class ComponentCheck {
     private ComponentCheck() {
     }
 
-    /** 点一次查一次：读站点上的清单，跟内置版本比。 */
+    /** 点一次查一次：读站点上的清单，把每个仓库的最新版交给调用方去比。 */
     static void check(final Activity act, final Handler handler, final Callback cb) {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                StringBuilder items = new StringBuilder();
-                int ok = 0;
                 final JSONObject tags = fetchTags();
+                final java.util.Map<String, String> out = new java.util.HashMap<String, String>();
+                int hit = 0;
                 for (String[] c : REMOTE) {
                     String tag = tags == null ? "" : tags.optString(c[2], "").trim();
-                    if (tag.length() == 0) {
-                        continue;
-                    }
-                    ok++;
-                    if (UpdateManager.cmpVersion(tag, c[1]) > 0) {
-                        if (items.length() > 0) items.append('\n');
-                        items.append(c[0]).append('\t').append(c[1]).append('\t').append(tag);
-                    }
+                    if (tag.length() == 0) continue;
+                    hit++;
+                    out.put(c[2], tag);
                 }
-                final int state = ok == 0 ? ST_FAIL : (items.length() == 0 ? ST_NONE : ST_UPDATE);
-                final String line = state == ST_UPDATE ? compose(items.toString()) : "";
+                final int state = hit == 0 ? ST_FAIL : ST_NONE;
                 handler.post(new Runnable() {
                     @Override
                     public void run() {
-                        cb.onResult(line, state);
+                        cb.onResult(out, state);
                     }
                 });
             }
         }).start();
-    }
-
-    /** 把中间数据拼成当前语言的一句话；没有条目返回空串。 */
-    private static String compose(String items) {
-        if (items == null || items.length() == 0) return "";
-        StringBuilder sb = new StringBuilder();
-        for (String row : items.split("\n")) {
-            String[] p = row.split("\t");
-            if (p.length < 3) continue;
-            if (sb.length() > 0) sb.append(Text.T("、", ", "));
-            sb.append(Text.N(p[0])).append(' ').append(p[1]).append(" → ").append(p[2]);
-        }
-        if (sb.length() == 0) return "";
-        return Text.T("组件有新版本：", "Component updates: ") + sb
-                + Text.T("（上游已发布，可到各自项目页下载新版）", " (newer builds published upstream; get them from their project pages)");
     }
 
     /** 读组件清单（{"仓库": "版本"}），失败返回 null。 */

@@ -72,7 +72,13 @@ public class MainActivity extends Activity {
     private Button uninstallButton;
     private TextView installHint;
     /** 顶部临时提示：配对、增强版这类一次性指引放这里，不挤在安装区。 */
-    private TextView compView;
+    /** 上游仓库，跟 APPS 的下标一一对应。 */
+    private static final String[] REPOS = {
+            "RikkaApps/Shizuku", "iamr0s/Dhizuku", "eynnzerr/TelemetryCleaner"
+    };
+
+    /** 点「检查更新」后拿到的上游最新版本（仓库 → tag），没查过就是空。 */
+    private final java.util.Map<String, String> latestTags = new java.util.HashMap<String, String>();
     private TextView stateView;
 
     private volatile boolean busyActivate = false;
@@ -297,13 +303,6 @@ public class MainActivity extends Activity {
         installHint.setPadding(0, dp(10), 0, 0);
         installHint.setText(T("首次安装需允许本应用安装未知应用。","First install needs permission to install unknown apps for this app."));
         root.addView(installHint);
-
-        compView = new TextView(this);
-        compView.setTextColor(Color.parseColor("#F2B33D"));
-        compView.setTextSize(12);
-        compView.setPadding(0, dp(8), 0, 0);
-        compView.setVisibility(View.GONE);
-        root.addView(compView);
 
         updateButton = buildButton(T("检查更新","Check for updates"), false);
         updateButton.setOnClickListener(new View.OnClickListener() {
@@ -626,22 +625,18 @@ public class MainActivity extends Activity {
 
     private void checkUpdate() {
         update.check();
-        compView.setVisibility(View.VISIBLE);
-        compView.setTextColor(Color.parseColor("#8E929A"));
-        compView.setText(T("正在检查组件…", "Checking components…"));
         ComponentCheck.check(this, handler, new ComponentCheck.Callback() {
             @Override
-            public void onResult(String line, int state) {
-                if (state == ComponentCheck.ST_UPDATE) {
-                    compView.setTextColor(Color.parseColor("#F2B33D"));
-                    compView.setText(line);
-                } else if (state == ComponentCheck.ST_NONE) {
-                    compView.setTextColor(Color.parseColor("#4CC38A"));
-                    compView.setText(T("三个组件都是最新。", "All three components are up to date."));
-                } else {
-                    compView.setTextColor(Color.parseColor("#FF6B6B"));
-                    compView.setText(T("组件检查失败，稍后重试。", "Component check failed. Try again later."));
+            public void onResult(java.util.Map<String, String> tags, int state) {
+                if (state == ComponentCheck.ST_FAIL) {
+                    Toast.makeText(MainActivity.this,
+                            T("组件检查失败，稍后重试。", "Component check failed. Try again later."),
+                            Toast.LENGTH_SHORT).show();
+                    return;
                 }
+                latestTags.clear();
+                latestTags.putAll(tags);
+                refreshInstalled();
             }
         });
     }
@@ -815,6 +810,18 @@ public class MainActivity extends Activity {
         if (version == null) {
             statusViews[i].setText(T("待安装", "Not installed"));
             statusViews[i].setTextColor(Color.parseColor("#8E929A"));
+            return;
+        }
+        // 查过上游就以线上版本为准，没查过只报装了什么
+        String upstream = REPOS.length > i ? latestTags.get(REPOS[i]) : null;
+        if (upstream != null && upstream.length() > 0) {
+            if (UpdateManager.cmpVersion(upstream, version) > 0) {
+                statusViews[i].setText(T("已安装 ", "Installed ") + version + T(" · 可升级到 ", " · update to ") + upstream);
+                statusViews[i].setTextColor(Color.parseColor("#F2B33D"));
+            } else {
+                statusViews[i].setText(T("已是最新版 ", "Up to date, ") + upstream);
+                statusViews[i].setTextColor(Color.parseColor("#4CC38A"));
+            }
             return;
         }
         String bundled = bundledVersionName(i);
