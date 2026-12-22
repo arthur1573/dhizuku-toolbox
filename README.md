@@ -45,8 +45,9 @@ Android 8.x 装不上；Android 9 上幻实验室那一行会因版本过低失�
 还原用页尾「取消 Dhizuku 激活」。
 
 <p align="center">
-  <img src="https://dhizuku-toolbox.pages.dev/guide.gif" width="300" alt="六步操作示意（15 秒，静音循环）">
+  <img src="https://dhizuku-toolbox.pages.dev/guide.gif?v=34" width="300" alt="六步操作示意（15 秒，静音循环）">
 </p>
+<p align="center"><sub><a href="https://dhizuku-toolbox.pages.dev/guide.gif">动图不显示？直接打开 GIF</a></sub></p>
 
 
 ## 常见问题

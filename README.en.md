@@ -45,8 +45,9 @@ Open **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)** on your
 Undo: "取消 Dhizuku 激活" at the bottom.
 
 <p align="center">
-  <img src="https://dhizuku-toolbox.pages.dev/guide.gif" width="300" alt="Walkthrough (15 s, silent loop; Chinese UI)">
+  <img src="https://dhizuku-toolbox.pages.dev/guide.gif?v=34" width="300" alt="Walkthrough (15 s, silent loop; Chinese UI)">
 </p>
+<p align="center"><sub><a href="https://dhizuku-toolbox.pages.dev/guide.gif">GIF not loading? Open it directly</a></sub></p>
 
 
 ## Troubleshooting
