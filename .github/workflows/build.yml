@@ -299,7 +299,8 @@ jobs:
 
           echo "→ Pages 部署"
           export CLOUDFLARE_API_TOKEN="$CF_API_TOKEN" CLOUDFLARE_ACCOUNT_ID="$ACCOUNT"
-          npx --yes wrangler@3 pages deploy "$RUNNER_TEMP/site" \
+          cd "$RUNNER_TEMP/site"
+          npx --yes wrangler@3 pages deploy . \
             --project-name=dhizuku-toolbox --branch=main --commit-dirty=true
 
           echo "→ 回读校验"
