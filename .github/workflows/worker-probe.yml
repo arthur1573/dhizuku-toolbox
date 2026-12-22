@@ -24,14 +24,15 @@ jobs:
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
         run: |
-          set -uo pipefail
+          set -u
           AUTH=(-H "Authorization: Bearer $CF_API_TOKEN")
           ACCOUNT=$(curl -sS "${AUTH[@]}" https://api.cloudflare.com/client/v4/accounts \
             | python3 -c "import json,sys;print(json.load(sys.stdin)['result'][0]['id'])")
           echo "account: $ACCOUNT"
 
           echo "--- 现有 Workers 脚本"
-          curl -sS "${AUTH[@]}" "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/scripts" | head -c 300; echo
+          curl -sS "${AUTH[@]}" "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/scripts" -o "$RUNNER_TEMP/scripts.json" || true
+          python3 -c "import json;d=json.load(open('$RUNNER_TEMP/scripts.json'));print('现有脚本:',[x['id'] for x in d.get('result',[])])" || cat "$RUNNER_TEMP/scripts.json"
 
           mkdir -p "$RUNNER_TEMP/wk" && cd "$RUNNER_TEMP/wk"
           cat > worker.js <<'JS'
@@ -74,12 +75,14 @@ jobs:
             "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/scripts/dhizuku-components" \
             "${AUTH[@]}" \
             -F 'metadata={"main_module":"worker.js"};type=application/json' \
-            -F 'worker.js=@worker.js;type=application/javascript' | tail -c 600
+            -F 'worker.js=@worker.js;type=application/javascript' -o "$RUNNER_TEMP/deploy.json" || true
+          head -c 600 "$RUNNER_TEMP/deploy.json"; echo
 
           echo "--- 开 workers.dev 子域"
           curl -sS -w '\nHTTP:%{http_code}\n' -X POST \
             "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/scripts/dhizuku-components/subdomain" \
-            "${AUTH[@]}" -H "Content-Type: application/json" -d '{"enabled":true}' | tail -c 300
+            "${AUTH[@]}" -H "Content-Type: application/json" -d '{"enabled":true}' -o "$RUNNER_TEMP/sub.json" || true
+          head -c 300 "$RUNNER_TEMP/sub.json"; echo
 
           echo "--- 子域"
           SUB=$(curl -sS "${AUTH[@]}" "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/subdomain" \
@@ -87,5 +90,6 @@ jobs:
           echo "subdomain: $SUB"
           if [ "$SUB" != "none" ]; then
             echo "--- 自测"
-            curl -sS -m 20 "https://dhizuku-components.$SUB.workers.dev/components.json" | head -c 400; echo
+            curl -sS -m 20 "https://dhizuku-components.$SUB.workers.dev/components.json" -o "$RUNNER_TEMP/self.json" || true
+            head -c 400 "$RUNNER_TEMP/self.json"; echo
           fi
