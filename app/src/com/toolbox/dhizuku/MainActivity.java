@@ -356,12 +356,6 @@ public class MainActivity extends Activity {
         pairView.setVisibility(View.GONE);
         root.addView(pairView);
 
-        dhizukuView = new TextView(this);
-        dhizukuView.setTextColor(Color.parseColor("#8E929A"));
-        dhizukuView.setTextSize(13);
-        dhizukuView.setPadding(0, 0, 0, dp(6));
-        root.addView(dhizukuView);
-
         shizukuView = new TextView(this);
         shizukuView.setTextColor(Color.parseColor("#8E929A"));
         shizukuView.setTextSize(13);
@@ -464,6 +458,12 @@ public class MainActivity extends Activity {
         });
         root.addView(activateButton);
 
+        dhizukuView = new TextView(this);
+        dhizukuView.setTextColor(Color.parseColor("#8E929A"));
+        dhizukuView.setTextSize(13);
+        dhizukuView.setPadding(0, dp(10), 0, 0);
+        root.addView(dhizukuView);
+
 
         root.addView(buildDivider());
 
@@ -489,31 +489,6 @@ public class MainActivity extends Activity {
             }
         });
         root.addView(openCleaner);
-
-        logView = new TextView(this);
-        logView.setTextColor(Color.parseColor("#B9BEC7"));
-        logView.setTextSize(11);
-        logView.setTypeface(Typeface.MONOSPACE);
-        logView.setPadding(dp(12), dp(12), dp(12), dp(12));
-        logView.setBackgroundColor(Color.parseColor("#08090B"));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(14);
-        logView.setLayoutParams(lp);
-        logView.setText(T("等待操作…","Waiting for input…"));
-        logView.setTextIsSelectable(true);
-        root.addView(logView);
-
-        Button copyLog = buildButton(T("复制日志（反馈问题用）","Copy log (for bug reports)"), false);
-        copyLog.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                copyLogToClipboard();
-            }
-        });
-        root.addView(copyLog);
-
-        root.addView(buildDivider());
 
         TextView stopTitle = new TextView(this);
         stopTitle.setText(T("⑤ 完成","⑤ Done"));
@@ -560,6 +535,31 @@ public class MainActivity extends Activity {
         flp.bottomMargin = dp(8);
         flow.setLayoutParams(flp);
         root.addView(flow);
+
+        root.addView(buildDivider());
+
+        logView = new TextView(this);
+        logView.setTextColor(Color.parseColor("#B9BEC7"));
+        logView.setTextSize(11);
+        logView.setTypeface(Typeface.MONOSPACE);
+        logView.setPadding(dp(12), dp(12), dp(12), dp(12));
+        logView.setBackgroundColor(Color.parseColor("#08090B"));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(14);
+        logView.setLayoutParams(lp);
+        logView.setText(T("等待操作…","Waiting for input…"));
+        logView.setTextIsSelectable(true);
+        root.addView(logView);
+
+        Button copyLog = buildButton(T("复制日志（反馈问题用）","Copy log (for bug reports)"), false);
+        copyLog.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                copyLogToClipboard();
+            }
+        });
+        root.addView(copyLog);
 
         scroll.addView(root);
         setContentView(scroll);
@@ -1507,7 +1507,7 @@ public class MainActivity extends Activity {
             + "    ① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包。\n"
             + "    每步都有手动指引，做完回本页确认日志里账号为空、只剩机主用户。\n\n"
             + "4. 同一区块最后点「④ 用 Shizuku 激活 Dhizuku」，等日志跑完。\n\n"
-            + "5. 看激活区第一行：变绿显示「已激活运行中（设备所有者）」即成功。\n\n"
+            + "5. 看「④ 用 Shizuku 激活 Dhizuku」下面那一行：变绿显示「已激活运行中（设备所有者）」即成功。\n\n"
             + "6. 打开「遥测组件清理」，进它的设置把「增强版」开关打开——\n"
             + "    不打开就只走 Shizuku 的普通权限，增强功能不生效。\n\n"
             + "7. 之后可把豆包装回来；要撤销激活，用页尾「⑤ 完成」里的「取消激活」。";
