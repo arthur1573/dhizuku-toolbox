@@ -108,6 +108,14 @@ final class UpdateManager {
         }
     }
 
+    private static int safeInt(String s) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
     static int cmpVersion(String a, String b) {
         int[] x = versionNums(a);
         int[] y = versionNums(b);
@@ -203,7 +211,7 @@ final class UpdateManager {
                                 new Runnable() {
                                     @Override
                                     public void run() {
-                                        downloadUpdate(url, tag, rel[3]);
+                                        downloadUpdate(url, tag, rel.length > 4 ? safeInt(rel[4]) : 0, rel[3]);
                                     }
                                 });
                     }
@@ -267,7 +275,7 @@ final class UpdateManager {
 
 
 
-    private void downloadUpdate(final String url, final String tag, final String expectSha) {
+    private void downloadUpdate(final String url, final String tag, final int vc, final String expectSha) {
         updating = true;
         button.setEnabled(false);
         button.setText(Text.T("下载中 0%", "Downloading 0%"));
@@ -276,8 +284,13 @@ final class UpdateManager {
         final java.util.List<String> candidates = new java.util.ArrayList<>();
         if (url != null && url.length() > 0) candidates.add(url);
         String verNum = tag.startsWith("v") ? tag.substring(1) : tag;
-        String r2 = R2_BASE + "dhizuku-toolbox-" + verNum + ".apk";
-        if (!candidates.contains(r2)) candidates.add(r2);
+        // R2 对象名跟 Pages 上一样带 versionCode；旧的不带 vc 的对象留作兜底（校验不过会换线）
+        if (vc > 0) {
+            String r2 = R2_BASE + "dhizuku-toolbox-" + verNum + "-vc" + vc + ".apk";
+            if (!candidates.contains(r2)) candidates.add(r2);
+        }
+        String legacy = R2_BASE + "dhizuku-toolbox-" + verNum + ".apk";
+        if (!candidates.contains(legacy)) candidates.add(legacy);
         new Thread(new Runnable() {
             @Override
             public void run() {

@@ -8,9 +8,9 @@
 
 | 线路 | 地址 |
 |---|---|
-| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/DhizukuToolbox-v4.0.apk |
-| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-4.0.apk |
-| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/download/v4.0/DhizukuToolbox-v4.0.apk |
+| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/ （文件名带 versionCode，以 [latest.json](https://dhizuku-toolbox.pages.dev/latest.json) 的 `file` 为准） |
+| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/ （对象名同 `file`，把 `DhizukuToolbox` 换成 `dhizuku-toolbox`） |
+| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/latest |
 
 需要 Android 9 以上（Shizuku 的无线调试配对要 Android 11 以上）。查版本：设置 → 关于手机 → Android 版本。
 
