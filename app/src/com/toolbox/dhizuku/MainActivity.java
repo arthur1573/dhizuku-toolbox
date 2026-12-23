@@ -18,6 +18,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.text.TextUtils;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -62,6 +63,11 @@ public class MainActivity extends Activity {
             "dpm set-device-owner com.rosan.dhizuku/.server.DhizukuDAReceiver"
     };
     private static final int REQ_SHIZUKU = 4211;
+
+    /** 等用户去设置里开「安装未知应用」时记下来意：-1 无，-2 安装全部，>=0 单个组件。 */
+    private static final int PENDING_NONE = -1;
+    private static final int PENDING_ALL = -2;
+    private int pendingInstall = PENDING_NONE;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final TextView[] statusViews = new TextView[APPS.length];
@@ -217,8 +223,22 @@ public class MainActivity extends Activity {
             refreshShizukuState();
             refreshDhizukuState();
             if (installer != null) installer.reconcile();
+            resumePendingInstall();
         } catch (Throwable t) {
             log(T("刷新状态时出错：", "Error while refreshing state: ") + t.getClass().getSimpleName());
+        }
+    }
+
+    /** 从「安装未知应用」设置页回来且权限已给，就接着装原来那一项。 */
+    private void resumePendingInstall() {
+        if (pendingInstall == PENDING_NONE) return;
+        final int pending = pendingInstall;
+        pendingInstall = PENDING_NONE;   // 先清，避免重复触发
+        if (installer == null || installer.isBusy() || !installer.canInstall()) return;
+        if (pending == PENDING_ALL) {
+            installer.startAll();
+        } else {
+            installer.installAt(pending);
         }
     }
 
@@ -694,11 +714,18 @@ public class MainActivity extends Activity {
         desc.setText(N(APPS[index][3]) + "  ·  " + APPS[index][1]);
         desc.setTextColor(Color.parseColor("#767B84"));
         desc.setTextSize(11);
+        // 单行：包名长了就省略，别把行高撑起来
+        desc.setSingleLine(true);
+        desc.setEllipsize(TextUtils.TruncateAt.END);
         textBox.addView(desc);
         row.addView(textBox);
 
         TextView status = new TextView(this);
         status.setTextSize(12);
+        status.setMaxLines(2);
+        status.setEllipsize(TextUtils.TruncateAt.END);
+        status.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        status.setMaxWidth(dp(132));
         statusViews[index] = status;
         row.addView(status);
 
@@ -706,6 +733,7 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 if (!installer.isBusy()) {
+                    if (!installer.canInstall()) pendingInstall = index;
                     installAt(index);
                 }
             }
@@ -816,7 +844,8 @@ public class MainActivity extends Activity {
         String upstream = REPOS.length > i ? latestTags.get(REPOS[i]) : null;
         if (upstream != null && upstream.length() > 0) {
             if (UpdateManager.cmpVersion(upstream, version) > 0) {
-                statusViews[i].setText(T("已安装 ", "Installed ") + version + T(" · 可升级到 ", " · update to ") + upstream);
+                statusViews[i].setText(T("已安装 ", "Installed ") + shortVersion(version)
+                    + T(" · 可升级到 ", " · update to ") + upstream);
                 statusViews[i].setTextColor(Color.parseColor("#F2B33D"));
             } else {
                 statusViews[i].setText(T("已是最新版 ", "Up to date, ") + upstream);
@@ -826,10 +855,11 @@ public class MainActivity extends Activity {
         }
         String bundled = bundledVersionName(i);
         if (needsUpgrade(i) && bundled != null) {
-            statusViews[i].setText(T("已安装 ", "Installed ") + version + T(" · 可升级到 ", " · update to ") + bundled);
+            statusViews[i].setText(T("已安装 ", "Installed ") + shortVersion(version)
+                    + T(" · 可升级到 ", " · update to ") + bundled);
             statusViews[i].setTextColor(Color.parseColor("#F2B33D"));
         } else {
-            statusViews[i].setText(T("已安装 ", "Installed ") + version);
+            statusViews[i].setText(T("已安装 ", "Installed ") + shortVersion(version));
             statusViews[i].setTextColor(Color.parseColor("#8E929A"));
         }
     }
@@ -948,6 +978,25 @@ public class MainActivity extends Activity {
         }
         bundledCache.put(asset, info);
         return info;
+    }
+
+    /** 展示用的短版本号：Shizuku 那种 13.6.0.r1086.2650830c 只留 13.6.0，跟上游 tag 对得上。 */
+    private static String shortVersion(String v) {
+        if (v == null || v.length() == 0) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < v.length(); i++) {
+            char c = v.charAt(i);
+            if ((c >= '0' && c <= '9') || c == '.') {
+                b.append(c);
+            } else {
+                break;
+            }
+        }
+        String out = b.toString();
+        while (out.endsWith(".")) {
+            out = out.substring(0, out.length() - 1);
+        }
+        return out.length() == 0 ? v : out;
     }
 
     private String bundledVersionName(int index) {
@@ -1087,6 +1136,8 @@ public class MainActivity extends Activity {
 
     /** 重启本进程，用于确认是否为包信息缓存未刷新。 */
     private void onInstallClick() {
+        if (installer == null) return;
+        if (!installer.canInstall()) pendingInstall = PENDING_ALL;
         installer.startAll();
     }
 

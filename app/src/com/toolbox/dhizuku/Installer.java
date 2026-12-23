@@ -77,7 +77,8 @@ final class Installer {
             return;
         }
         if (!canInstall()) {
-            installHint.setText(Text.T("请在本页打开「允许安装未知应用」，返回后再点一次。", "Enable install-unknown-apps for this app on this screen, then come back and tap again."));
+            installHint.setText(Text.T("请在本页打开「允许安装未知应用」，返回后会自动继续。",
+                    "Enable install-unknown-apps for this app on this screen; it continues automatically when you come back."));
             try {
                 act.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:" + act.getPackageName())));
@@ -125,7 +126,14 @@ final class Installer {
             return;
         }
         if (!canInstall()) {
-            installHint.setText(Text.T("请先允许安装未知应用。", "Allow installing unknown apps first."));
+            installHint.setText(Text.T("请先允许安装未知应用，返回后会自动继续。",
+                    "Allow installing unknown apps first; it continues automatically when you come back."));
+            try {
+                act.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + act.getPackageName())));
+            } catch (Throwable t2) {
+                act.startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+            }
             return;
         }
         if (!assetReady(index)) {

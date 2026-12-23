@@ -1,7 +1,9 @@
 package com.toolbox.dhizuku;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
+import android.net.Uri;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.View;
@@ -15,13 +17,20 @@ import android.widget.Toast;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.io.BufferedReader;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 /** 日志单独一页：主界面只留「查看日志」入口。 */
 public class LogActivity extends Activity {
 
     /** 只展示尾部这么多字符，日志文件轮转到 512 KB 时界面也不至于卡住。 */
     private static final int TAIL_CHARS = 100 * 1024;
+
+    /** 存成文件时走系统文件选择器，不需要存储权限。 */
+    private static final int REQ_SAVE = 4301;
 
     private TextView logView;
     private ScrollView scroll;
@@ -52,8 +61,8 @@ public class LogActivity extends Activity {
         sub.setTextColor(Color.parseColor("#8E929A"));
         sub.setTextSize(12);
         sub.setPadding(0, dp(8), 0, 0);
-        sub.setText(T("记录本应用的每一次操作。反馈问题时把这里的内容复制出去。",
-                "Every action this app performed. Copy it out when reporting a problem."));
+        sub.setText(T("记录本应用的每一次操作。反馈问题时可复制，也可存成文件。",
+                "Every action this app performed. Copy it or save it to a file when reporting a problem."));
         root.addView(sub);
 
         logView = new TextView(this);
@@ -77,6 +86,15 @@ public class LogActivity extends Activity {
             }
         });
         root.addView(copy);
+
+        Button save = buildButton(T("保存日志", "Save log"), false);
+        save.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                saveLog();
+            }
+        });
+        root.addView(save);
 
         Button close = buildButton(T("关闭", "Close"), true);
         close.setOnClickListener(new View.OnClickListener() {
@@ -153,6 +171,54 @@ public class LogActivity extends Activity {
         } catch (Throwable t) {
             Toast.makeText(this, T("复制失败：", "Copy failed: ") + t.getClass().getSimpleName(),
                     Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** 拉起系统「另存为」：文件名带时间，内容取整份日志而不是界面上的尾部。 */
+    private void saveLog() {
+        try {
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TITLE, "dhizuku-toolbox-"
+                    + new SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(new Date()) + ".log");
+            startActivityForResult(i, REQ_SAVE);
+        } catch (Throwable t) {
+            Toast.makeText(this, T("打不开保存界面：", "Cannot open the save dialog: ")
+                    + t.getClass().getSimpleName(), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_SAVE || resultCode != RESULT_OK || data == null) return;
+        Uri uri = data.getData();
+        if (uri == null) return;
+        writeLogTo(uri);
+    }
+
+    private void writeLogTo(Uri uri) {
+        FileInputStream in = null;
+        OutputStream out = null;
+        try {
+            File f = LogFile.file(this);
+            in = new FileInputStream(f);
+            out = getContentResolver().openOutputStream(uri, "wt");
+            if (out == null) throw new java.io.IOException("no stream");
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+            out.flush();
+            Toast.makeText(this, T("日志已保存。", "Log saved."), Toast.LENGTH_SHORT).show();
+        } catch (Throwable t) {
+            Toast.makeText(this, T("保存失败：", "Save failed: ") + t.getClass().getSimpleName(),
+                    Toast.LENGTH_SHORT).show();
+        } finally {
+            try { if (in != null) in.close(); } catch (Throwable ignored) { }
+            try { if (out != null) out.close(); } catch (Throwable ignored) { }
         }
     }
 
