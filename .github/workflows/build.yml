@@ -152,6 +152,9 @@ jobs:
           set -euo pipefail
           APK="$RUNNER_TEMP/DhizukuToolbox-$TAG-vc$VC.apk"
           BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -1)
+          echo "SDK=$ANDROID_SDK_ROOT BT=$BT VC=$VC"; ls -l "$APK" || true
+          ls "$BT" | tr '\n' ' '; echo
+          "$BT/apksigner" version 2>&1 | head -2 || true
 
           BADGE=$("$BT/aapt2" dump badging "$APK")
           PKG=$(printf '%s\n' "$BADGE" | grep -oP "package: name='\K[^']+" | head -1)
