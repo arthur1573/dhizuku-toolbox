@@ -421,15 +421,7 @@ public class MainActivity extends Activity {
         accButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showGuide(T("① 删除账户","① Delete accounts"),
-                        accGuide(),
-                        T("自动尝试删除","Try deleting automatically"),
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                removeAllAccounts();
-                            }
-                        });
+                showGuide(T("① 删除账户","① Delete accounts"), accGuide());
             }
         });
         root.addView(accButton);
@@ -456,7 +448,7 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 confirmRun(T("卸载豆包","Uninstall Doubao"),
-                        T("豆包自己就挂着一个账号，不卸载无法激活。卸载后需要重新安装使用。确定继续？","Doubao holds an account of its own and activation cannot succeed until it is gone. You will need to reinstall it afterwards. Continue?"),
+                        T("豆包（com.larus.nova）会在系统账户里注册一个自己的账号 —— 这不是它登录的普通账号，而是挂在 AccountManager 里的账号，在「用户与账号」里手动删不掉。","Doubao (com.larus.nova) registers its own account in AccountManager - not a normal login account, and it cannot be removed from Users & accounts."),
                         new Runnable() {
                             @Override
                             public void run() {
@@ -1646,23 +1638,19 @@ public class MainActivity extends Activity {
             + "7. 之后可把豆包装回来；要撤销激活，用页尾「⑤ 完成」里的「取消激活」。";
 
     private static final String ACC_GUIDE =
-            "厂商系统里账号常常删不掉，按下面的步骤走最稳：\n\n"
-            + "1. 打开「设置 → 账户与同步」（部分机型叫「账户」）。\n\n"
-            + "2. 逐个点开列表里的账户：vivo 账号、Google、以及各大 App 账号。\n\n"
-            + "3. 点右上角「⋮」或滑到页面底部，选「移除账户」并确认。\n\n"
-            + "4. 如果账号是某个 App 自己挂的（豆包 / 微信 这类），光删账号不行：\n"
-            + "    设置 → 应用 → 该应用 → 存储 → 清除数据；或者直接卸载该应用。\n\n"
-            + "5. 清完回本页点「自动尝试删除」或「复查安装状态」，日志里账号列表为空即通过。\n\n"
-            + "提示：账号没清完时，dpm 一定报「already has accounts」，这是最常见的失败原因。";
+            "账号请手动删除：设置 → 用户与账号 → 点该账号 → 底部「删除账号」。";
 
     private static final String PRIVACY_GUIDE =
-            "原子隐私系统本质是系统创建的一个独立用户，存在就无法设置设备所有者：\n\n"
-            + "1. 打开「设置 → 原子隐私系统」。\n\n"
-            + "2. 页面右上角「⋮ / 设置」→ 选「重置原子隐私系统」。\n\n"
-            + "3. 输入锁屏密码确认，等待重置完成（空间内数据会全部清空）。\n\n"
-            + "4. 找不到入口时：桌面长按「原子隐私系统」图标 → 应用信息 → 存储 → 清除数据，\n"
-            + "    再回设置里关闭该功能。\n\n"
-            + "5. 回本页点「自动移除该用户」，用户列表只剩 UserInfo{0:...} 即通过。";
+            "原子隐私系统会占一个用户，重置会清空其中数据：进原子隐私系统 → 打开里面的「设置」→ 更多设置 → 底部「重置原子隐私系统」。";
+
+    /** 只有说明、没有后续动作的提示框。 */
+    private void showGuide(String title, String guide) {
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(guide)
+                .setNegativeButton(T("知道了","Got it"), null)
+                .show();
+    }
 
     private void showGuide(String title, String guide, String autoLabel, final Runnable auto) {
         new android.app.AlertDialog.Builder(this)
@@ -1770,61 +1758,6 @@ public class MainActivity extends Activity {
                     }
                 })
                 .show();
-    }
-
-    /** ① 删除系统里所有账号：账号本质属于其应用，清应用数据即可连带删除账号。 */
-    private void removeAllAccounts() {
-        if (busyActivate) {
-            return;
-        }
-        busyActivate = true;
-        log("");
-        log(T("① 删除账户","① Delete accounts"));
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    if (!requireShizuku()) {
-                        return;
-                    }
-                    String dump = exec("dumpsys account");
-                    java.util.LinkedHashSet<String> types = new java.util.LinkedHashSet<>();
-                    Matcher am = Pattern.compile("Account \\{name=([^,]+), type=([^}]+)\\}").matcher(dump);
-                    while (am.find()) {
-                        types.add(am.group(2).trim());
-                        log(T("账号 ","Account ") + am.group(1).trim() + " → " + am.group(2).trim());
-                    }
-                    if (types.isEmpty()) {
-                        log(T("没有账号，已通过。","No accounts. Passed."));
-                        return;
-                    }
-                    for (String type : types) {
-                        String pkg = type;
-                        if (!isInstalled(pkg)) {
-                            log(T("账号类型 ","Account type ") + type + T(" 不对应已安装应用，需要在 设置→账号 里手动删除。"," matches no installed app; remove it manually in Settings → Accounts."));
-                            continue;
-                        }
-                        String r = exec("pm clear " + pkg);
-                        log("pm clear " + pkg + " → " + r.trim().replace("\n", " "));
-                    }
-                    String after = exec("dumpsys account");
-                    Matcher am2 = Pattern.compile("Account \\{name=([^,]+), type=([^}]+)\\}").matcher(after);
-                    int left = 0;
-                    while (am2.find()) {
-                        left++;
-                        log(T("仍存在：","Still present: ") + am2.group(1).trim() + " → " + am2.group(2).trim());
-                    }
-                    log(left == 0 ? T("账号已全部清空。","All accounts cleared.") : T("还剩 ","Remaining: ") + left + T(" 个账号，去 设置→账号 手动删掉。", " accounts. Remove them in Settings → Accounts."));
-                } finally {
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            busyActivate = false;
-                        }
-                    });
-                }
-            }
-        }).start();
     }
 
     /** ② 原子隐私系统会创建一个额外用户，直接 remove-user 即可解除阻塞。 */
