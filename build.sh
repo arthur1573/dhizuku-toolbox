@@ -37,6 +37,16 @@ fi
 export JAVA_HOME
 export PATH="$BT${JAVA_HOME:+:$JAVA_HOME/bin}:$PATH"
 
+# versionCode 单独存在仓库根的 version.txt；manifest 里那个 33 只是兜底
+VC_ARGS=()
+if [ -f "$ROOT/version.txt" ]; then
+  VCODE="$(tr -dc '0-9' < "$ROOT/version.txt")"
+  [ -n "$VCODE" ] || { echo "version.txt 里没有数字：$ROOT/version.txt" >&2; exit 1; }
+  # --version-code 只在 manifest 没有该字段时注入，必须配 --replace-version 才覆盖
+  VC_ARGS=(--version-code "$VCODE" --replace-version)
+  echo "versionCode=$VCODE（来自 version.txt）"
+fi
+
 rm -rf build
 mkdir -p build/gen build/classes build/dex build/res
 
@@ -47,6 +57,7 @@ mkdir -p build/gen build/classes build/dex build/res
   --manifest app/AndroidManifest.xml \
   -A app/assets \
   --java build/gen \
+  "${VC_ARGS[@]}" \
   build/res/res.zip
 
 javac -source 8 -target 8 -encoding UTF-8 \

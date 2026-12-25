@@ -72,11 +72,13 @@ jobs:
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
           "$SDK_ROOT"/build-tools/34.0.0/aapt2 version
 
-      - name: Read version from manifest
+      - name: Read version
         id: meta
         run: |
           set -euo pipefail
-          VC=$(grep -oP 'android:versionCode="\K[0-9]+' app/AndroidManifest.xml | head -1)
+          # versionCode 单独存在仓库根的 version.txt；manifest 里的 33 只是兜底
+          VC=$(tr -dc '0-9' < version.txt)
+          [ -n "$VC" ] || { echo "::error::version.txt 里没有数字"; exit 1; }
           VN=$(grep -oP 'android:versionName="\K[^"]+' app/AndroidManifest.xml | head -1)
           # 分支名就是版本名，tag 加 v 前缀，和已有 Release 的命名一致
           VERSION="${GITHUB_REF_NAME}"
@@ -84,10 +86,11 @@ jobs:
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           echo "versionCode=$VC" >> "$GITHUB_OUTPUT"
           echo "versionName=$VN" >> "$GITHUB_OUTPUT"
-          echo "分支 $VERSION → tag v$VERSION，manifest versionCode=$VC versionName=$VN"
+          echo "分支 $VERSION → tag v$VERSION，version.txt=$VC versionName=$VN"
 
-      # 分支名固定（4.0）、版本名不改，靠 versionCode 单调递增来区分每次发布
-      - name: Bump versionCode
+      # versionCode 单独存在 version.txt，改代码时手动 +1；
+      # 这里只守门：必须大于已发布资产里的最大值（资产名带 -vcNN，按名字解析，不下载）
+      - name: Check versionCode
         id: vc
         env:
           GH_TOKEN: ${{ github.token }}
@@ -95,31 +98,18 @@ jobs:
           MANIFEST_VC: ${{ steps.meta.outputs.versionCode }}
         run: |
           set -euo pipefail
-          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -1)
-          # 资产名带 versionCode 后，同一个 tag 下会累积多个包：
-          # 必须逐个读 versionCode 取最大，不能靠顺序或文件名
           PREV=0
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            while read -r url; do
-              [ -n "$url" ] || continue
-              curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/octet-stream" \
-                "$url" -o "$RUNNER_TEMP/prev.apk"
-              V=$("$BT/aapt2" dump badging "$RUNNER_TEMP/prev.apk" | grep -oP "versionCode='\K[0-9]+" | head -1)
-              V=${V:-0}
-              echo "  已发布资产 versionCode=$V"
-              if [ "$V" -gt "$PREV" ]; then PREV=$V; fi
-            done < <(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
-              -q '.assets[] | select(.name | endswith(".apk")) | .url')
+            PREV=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+              -q '.assets[].name' | sed -n 's/.*-vc\([0-9]*\)\.apk$/\1/p' | sort -n | tail -1)
+            PREV=${PREV:-0}
           fi
-          if [ "$PREV" -ge "$MANIFEST_VC" ]; then
-            VC=$((PREV + 1))
-          else
-            VC=$MANIFEST_VC
+          echo "version.txt=$MANIFEST_VC 已发布最大=$PREV"
+          if [ "$MANIFEST_VC" -le "$PREV" ]; then
+            echo "::error::versionCode 没递增（version.txt $MANIFEST_VC ≤ 已发布 $PREV）：先改 version.txt 再推"
+            exit 1
           fi
-          echo "manifest=$MANIFEST_VC 上一版=$PREV → 本次=$VC"
-          sed -i "s/android:versionCode=\"[0-9]*\"/android:versionCode=\"$VC\"/" app/AndroidManifest.xml
-          grep -o 'android:versionCode="[0-9]*"' app/AndroidManifest.xml
-          echo "versionCode=$VC" >> "$GITHUB_OUTPUT"
+          echo "versionCode=$MANIFEST_VC" >> "$GITHUB_OUTPUT"
 
       - name: Restore keystore
         env:
@@ -172,31 +162,8 @@ jobs:
           fi
           echo "包名 $PKG，minSdk $MIN，签名 $CERT"
 
-          # versionCode 只增不减；同一个 tag 重发时允许相等（覆盖本 Release）
-          set +e
-          # 资产累积多个包，逐个读 versionCode 取最大，再和本次比
-          PREV_VC=0
-          while read -r url; do
-            [ -n "$url" ] || continue
-            curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/octet-stream" \
-              "$url" -o "$RUNNER_TEMP/prev.apk"
-            V=$("$BT/aapt2" dump badging "$RUNNER_TEMP/prev.apk" | grep -oP "versionCode='\K[0-9]+" | head -1)
-            V=${V:-0}
-            if [ "$V" -gt "$PREV_VC" ]; then PREV_VC=$V; fi
-          done < <(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
-            -q '.assets[] | select(.name | endswith(".apk")) | .url' 2>/dev/null)
-          if [ "$PREV_VC" -gt 0 ]; then
-            echo "上一版 $TAG 的 versionCode=$PREV_VC，本次=$VC"
-            if [ "$VC" -lt "$PREV_VC" ]; then
-              echo "::error::versionCode 不能回退（$VC < $PREV_VC）"
-              exit 1
-            fi
-            if [ "$VC" -eq "$PREV_VC" ]; then
-              echo "::warning::versionCode 没变（$VC），应用内「检查更新」不会提示这次发版"
-            fi
-          else
-            echo "Release $TAG 还不存在，首次发布"
-          fi
+          # 递增由 Check versionCode 步骤守住，这里只回显
+          echo "本次 versionCode=$VC（写在 version.txt 里）"
 
       # 每次推送都发版：Release 名与 tag 取分支名，资产直接覆盖
       - name: Create or update GitHub Release

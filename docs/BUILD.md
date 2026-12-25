@@ -28,7 +28,7 @@ KS_PASS=你的口令 bash build.sh
 
 - 签名用仓库外的 `keystore.jks`，`.gitignore` 已排除，不随仓库分发。口令只从环境变量 `KS_PASS` 读取，脚本里不再落明文；没有 keystore 时脚本直接报错退出，不会自动生成，避免有人拿一次性密钥签了发布包。
 - 已发布版本签名证书 SHA-256：`178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`。换签名会导致无法覆盖安装，用户必须先卸载。
-- 升级规则：**同名同签名，`versionCode` 只增不减**。`versionName` 固定 4.0，`versionCode` 由 CI 每次自动重算（见下节），本地构建时才会用 manifest 里写死的值（33），所以本地测试包不参与发版编号。
+- 升级规则：**同名同签名，`versionCode` 只增不减**。`versionName` 固定 4.0，`versionCode` 单独存在仓库根的 `version.txt` 里，**每次改代码就手动 +1 并一起提交**，CI 不再自己算号，只检查有没有递增（见下节）。
 
 ## 目录
 
@@ -69,7 +69,7 @@ done
 | 触发 | push 到 `4.0`（改 README / docs 不触发）、手动 Run workflow |
 | Release 名 / tag | 分支名 `4.0` → tag `v4.0`、标题 `Dhizuku 工具箱 4.0` |
 | 发版方式 | tag 已存在就 `gh release upload --clobber` 上传**新的资产名**（不覆盖历史包），不存在则 `gh release create` |
-| versionCode | **CI 自动递增**：遍历同 tag 全部 apk 资产、逐个读 versionCode 取最大值 `PREV`，再算 `max(manifest, PREV+1)` 写进 `AndroidManifest.xml` 后构建（详见下节） |
+| versionCode | **单独一个文件**：仓库根的 `version.txt`（一行数字），推送前必须已手动 +1；`build.sh` 用 `aapt2 link --version-code` 打进去，CI 只和 Release 里已发布的最大号比对，没变大就判失败（详见下节） |
 | 并发 | 同一 ref 连续推送取消上一轮，只留最新 |
 
 仓库需配置两个 Secret：
@@ -84,24 +84,22 @@ done
 1. 包名必须还是 `com.toolbox.dhizuku`；
 2. `apksigner --print-certs` 的证书 SHA-256 必须等于 `178ea311…4879cc`；
 3. `v3` 签名方案必须为 `true`；`minSdk < 28` 时还要求 `v2`（`minSdk ≥ 28` 时 apksigner 只出 v3，v3 自 Android 9 起支持，属正常结果）；
-4. `versionCode` 不能小于同名 Release 里的包。自动递增之后这条恒成立，留着当保险：万一前一步没读到旧包，会在这里拦住。
+4. `versionCode` 递增由 `Check versionCode` 步骤把关（见下节），这里只回显。
 
 发完 Release 还要更新 Pages / R2 的 `latest.json`（yournote 仓库的 `r2-put.yml`、`pages-deploy.yml`），以及 README 的下载链接与版本号。SHA-256 只出现在 Release 说明和 `latest.json` 里，README 不写死——构建不可复现，写进文档每次都得改。
 
 ### versionCode 与产物文件名
 
-分支名和 `versionName` 都固定成 `4.0`，每次发布只能靠 `versionCode` 区分。计算在 `Bump versionCode` 步骤里，四步：
+分支名和 `versionName` 都固定成 `4.0`，每次发布只能靠 `versionCode` 区分，所以它**单独存一个文件**：
 
-1. 读 `app/AndroidManifest.xml` 的 `android:versionCode`（仓库里写死 33）→ 下限 `MANIFEST_VC`；
-2. 列出 Release `v4.0` 下所有 `.apk` 资产的 URL；
-3. 逐个下载、`aapt2 dump badging` 读出各自 versionCode，取最大值 `PREV`；
-4. `PREV >= MANIFEST_VC` 时 `VC = PREV + 1`，否则 `VC = MANIFEST_VC`，随后 `sed` 写回 manifest 再构建。
+- 位置：仓库根的 `version.txt`，就一行数字（如 `72`）；
+- 规矩：**每次改代码时手动 +1**，和代码改动一起提交，值等于这次要发的号；
+- 怎么打进去：`build.sh` 读 `version.txt`，通过 `aapt2 link --version-code <n> --replace-version` 写进 APK；`--version-code` 只在 manifest 缺这个字段时注入，必须配 `--replace-version` 才会覆盖，`app/AndroidManifest.xml` 里的 `versionCode="33"` 只是兜底，正常构建用不到；
+- CI 只守门：`Check versionCode` 读 `version.txt` 的值，再从 Release 已有资产名里解析 `-vcNN` 取最大号，不更大就报错退出，不自动改号、也不覆盖旧资产。
 
-manifest 里那个 33 只是兜底：Release 为空或资产全都比 33 旧时才会用上。
+产物文件名一律带 versionCode：GitHub 资产 `DhizukuToolbox-v4.0-vc72.apk`、Pages 同路径、R2 对象 `dhizuku-toolbox-4.0-vc72.apk`。同一个 tag 下会累积多个包，Assets 列表里按名字排序和版本新旧没有关系——要比较就解析名字里的 `-vcNN`，或者直接 `aapt2 dump badging` 读包。历史上 `head -1` 取「第一个资产」算出过重复号，撞掉了同名资产，才改成现在这样。
 
-产物文件名一律带 versionCode：GitHub 资产 `DhizukuToolbox-v4.0-vc71.apk`、Pages 同路径、R2 对象 `dhizuku-toolbox-4.0-vc71.apk`。所以同一个 tag 下会累积多个包，**不要**用 `head -1`、`sort`、文件名排序去挑「最新那个」——文件名里的 `4.0.apk` 和 `4.0-vc71.apk` 字典序关系会骗人，只能读包里的 versionCode 比较。曾经因为 `head -1` 只读到最早的 vc69，算出的新号撞上已存在的 vc70，导致同名资产被覆盖、版本号停在同一数字。
-
-App 侧下载只认 `latest.json` 的 `url`（Pages），R2 只作兜底：先试带 `-vc<code>` 的对象名，再回退旧的不带 vc 的对象。
+本地构建读同一个 `version.txt`，所以本地测试包和正式包里号一致；装了测试包之后 App 内「检查更新」不会提示同号的正式包，这是预期行为。
 
 ### Cloudflare 镜像（可选）
 
