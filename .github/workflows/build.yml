@@ -165,7 +165,9 @@ jobs:
           # 递增由 Check versionCode 步骤守住，这里只回显
           echo "本次 versionCode=$VC（写在 version.txt 里）"
 
-      # 每次推送都发版：Release 名与 tag 取分支名，资产直接覆盖
+      # 每次推送都发版：Release 名与 tag 取分支名；
+      # 资产只留最新一个 APK（旧版本和无版本号的历史包都清掉），
+      # 否则 Release 页会堆出一排同名 APK，第三方索引抓到的还可能是旧包
       - name: Create or update GitHub Release
         if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run != 'true'
         env:
@@ -189,17 +191,34 @@ jobs:
             printf -- '- 由 GitHub Actions 构建，签名证书 SHA-256：`%s`\n' "$EXPECTED_CERT_SHA256"
             printf -- '- APK SHA-256：`%s`\n' "$SHA256"
             printf -- '- 同包名、同签名，可直接覆盖旧版，无需卸载\n'
-            printf -- '- Release 名取分支名，同名分支再次推送会覆盖这里的资产\n'
+            printf -- '- 只保留最新一个 APK，旧版本资产在发版时自动清理\n'
           } > "$RUNNER_TEMP/notes.md"
 
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $TAG 已存在，更新资产与说明"
-            gh release upload "$TAG" "$APK" "$RUNNER_TEMP/latest.json" --repo "$GITHUB_REPOSITORY" --clobber
+            # 只传 APK：latest.json 是给 App 读的清单，只在 Pages / R2 各放一份，
+            # 别让它进 Release（以前留过，是为了 App 回落到 GitHub 读，那条路径已删）
+            gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
               --title "Dhizuku 工具箱 ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+            # 先传新的再清旧的：中途失败也不会留下没有 APK 的空 Release
+            # 用 REST 删资产，不依赖 runner 上 gh 的版本（delete-asset 要 gh ≥ 2.28）
+            # 白名单只有本次 APK，历史遗留的 latest.json 等一并清掉
+            KEEP="DhizukuToolbox-$TAG-vc$VC.apk"
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+              --jq '.assets[] | [.id, .name] | @tsv' \
+              | awk -F'\t' -v keep="$KEEP" '$2 != keep {print $1 "\t" $2}' \
+              | while IFS=$'\t' read -r id name; do
+                  [ -n "${id:-}" ] || continue
+                  echo "清理旧资产 $name (id=$id)"
+                  gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"
+                done
+            echo "剩余资产："
+            gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+              --jq '.assets[] | "\(.name)  \(.size)"'
           else
             echo "创建 Release $TAG"
-            gh release create "$TAG" "$APK" "$RUNNER_TEMP/latest.json" \
+            gh release create "$TAG" "$APK" \
               --repo "$GITHUB_REPOSITORY" --title "Dhizuku 工具箱 ${TAG#v}" \
               --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" --latest
           fi
