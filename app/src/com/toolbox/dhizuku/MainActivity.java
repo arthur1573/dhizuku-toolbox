@@ -1682,14 +1682,15 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * 查询设备所有者：优先 dpm list-owners（Android 11+，输出形如 “User  0: admin=…,DeviceOwner”）；
-     * 有的 ROM 在 help 里列了这条却报 Unknown command，退回 dumpsys device_policy 里找 owner / admin 行。
+     * 查询设备所有者：优先 dpm list-owners（Android 11+，输出形如 “User  0: admin=…,DeviceOwner”）。
+     * 有的 ROM 在 help 里列了这条却报 Unknown command，有的干脆静默返回空（日志里见过 `（无输出）`），
+     * 这两种都退回 dumpsys device_policy 里找 owner / admin 行。
      */
     private String deviceOwners() {
         String out = exec("dpm list-owners");
         String t = out == null ? "" : out.trim();
         String lower = t.toLowerCase(java.util.Locale.ROOT);
-        if (!lower.contains("unknown command") && !lower.contains("usage:")) {
+        if (!t.isEmpty() && !lower.contains("unknown command") && !lower.contains("usage:")) {
             return t;
         }
         StringBuilder sb = new StringBuilder();
@@ -1767,8 +1768,7 @@ public class MainActivity extends Activity {
 
     /** 开发者选项未开时的指引：没有它就没有无线调试，Shizuku 起不来。 */
     private static final String DEV_GUIDE_ZH =
-            "Dhizuku 要成为设备所有者，最后一步是 dpm set-device-owner，这条命令只能由 shell 执行。"
-            + "免 root 时这个 shell 就是 Shizuku，而 Shizuku 的启动依赖「无线调试」，无线调试开关只在开发者选项里。\n\n"
+            "Shizuku 免电脑启动依赖「无线调试」，而无线调试开关只在开发者选项里。\n\n"
             + "1. 打开「设置 → 关于手机」（部分机型在「设置 → 系统 → 关于手机」）。\n\n"
             + "2. 找到「软件版本号」（有的机型叫「版本号」），连点 7 次。\n\n"
             + "3. 输入锁屏密码，提示「您已处于开发者模式」。\n\n"
@@ -1776,13 +1776,10 @@ public class MainActivity extends Activity {
             + "5. 在开发者选项里找到「无线调试」并打开（手机保持连 Wi-Fi）。\n\n"
             + "6. 回本页点「启动 Shizuku」。\n\n"
             + "已经激活过 Dhizuku 的话不需要这一步：设备所有者身份持久保存，关掉开发者选项也照常工作，"
-            + "只有依赖 Shizuku 的清障与遥测清理会提示「Shizuku 未运行」。\n\n"
-            + "手机已 root 的话也可以跳过 Shizuku，直接在 root shell 里执行：\n"
-            + "dpm set-device-owner com.rosan.dhizuku/.server.DhizukuDAReceiver";
+            + "只有依赖 Shizuku 的清障与遥测清理会提示「Shizuku 未运行」。";
 
     private static final String DEV_GUIDE_EN =
-            "Making Dhizuku the device owner ends with dpm set-device-owner, and that command can only run from a shell.\n"
-            + "Without root that shell is Shizuku, and Shizuku starts from Wireless debugging — which only exists in Developer options.\n\n"
+            "Starting Shizuku without a computer needs Wireless debugging, which only exists in Developer options.\n\n"
             + "1. Open Settings → About phone (on some models: Settings → System → About phone).\n\n"
             + "2. Find Software version (sometimes Build number) and tap it 7 times.\n\n"
             + "3. Enter your lock-screen password; the system says “You are now a developer”.\n\n"
@@ -1790,9 +1787,7 @@ public class MainActivity extends Activity {
             + "5. Inside Developer options, enable Wireless debugging (keep the phone on Wi-Fi).\n\n"
             + "6. Come back to this page and tap Start Shizuku.\n\n"
             + "If Dhizuku is already activated you can skip all this: the device-owner role persists, so Developer options can stay off.\n"
-            + "Only the Shizuku-based blockers and telemetry cleanup will report “Shizuku is not running”.\n\n"
-            + "On a rooted phone you can skip Shizuku and run this in a root shell:\n"
-            + "dpm set-device-owner com.rosan.dhizuku/.server.DhizukuDAReceiver";
+            + "Only the Shizuku-based blockers and telemetry cleanup will report “Shizuku is not running”.";
 
     /** 按当前语言取操作流程 / 三份指引。 */
     private String flowText() {
