@@ -1,5 +1,12 @@
 # Dhizuku 工具箱 交付说明
 
+## 未发布（本地改动 82）
+
+- 发布产物文件名改回固定（`DhizukuToolbox-v4.0.apk`，R2 为 `dhizuku-toolbox-4.0.apk`）：第三方索引（如 Shizuku Apps Directory）抓到的下载链接不会再指向已删除的旧包，Release 每次发版覆盖同名资产；代价是 Release 下载计数每次归零。换掉原先带 versionCode 的命名，那条 2026-12-23 的决定作废。
+- latest.json 的 `url` 带 `?v=<versionCode>`，避免固定文件名被 CDN 当成旧资源返回。
+- 发版时顺手清理 R2 里按 versionCode 命名的历史对象。
+- 新增 `shizu_store.json` 与 `fastlane/metadata/android/en-US/images/icon.png`，供 Shizuku 类索引读取包名、分类与真实图标。
+
 ## 未发布（本地改动 48–69）
 
 - 日志区与「复制日志」按钮移到页面最下方（使用说明之后），中间用分隔线隔开。

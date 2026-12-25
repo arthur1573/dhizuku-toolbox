@@ -89,7 +89,8 @@ jobs:
           echo "分支 $VERSION → tag v$VERSION，version.txt=$VC versionName=$VN"
 
       # versionCode 单独存在 version.txt，改代码时手动 +1；
-      # 这里只守门：必须大于已发布资产里的最大值（资产名带 -vcNN，按名字解析，不下载）
+      # 这里只守门：必须大于上一次发布的 versionCode。
+      # 资产名固定不带 vc，所以从 Release 说明里读上一次的 versionCode（说明由本工作流生成）
       - name: Check versionCode
         id: vc
         env:
@@ -100,11 +101,11 @@ jobs:
           set -euo pipefail
           PREV=0
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            PREV=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
-              -q '.assets[].name' | sed -n 's/.*-vc\([0-9]*\)\.apk$/\1/p' | sort -n | tail -1)
+            PREV=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body -q '.body' \
+              | grep -oE 'versionCode [0-9]+' | grep -oE '[0-9]+' | head -1 || true)
             PREV=${PREV:-0}
           fi
-          echo "version.txt=$MANIFEST_VC 已发布最大=$PREV"
+          echo "version.txt=$MANIFEST_VC 已发布=$PREV"
           if [ "$MANIFEST_VC" -le "$PREV" ]; then
             echo "::error::versionCode 没递增（version.txt $MANIFEST_VC ≤ 已发布 $PREV）：先改 version.txt 再推"
             exit 1
@@ -129,7 +130,7 @@ jobs:
         env:
           KS: ${{ runner.temp }}/keystore.jks
           KS_PASS: ${{ secrets.KS_PASS }}
-          OUT: ${{ runner.temp }}/DhizukuToolbox-${{ steps.meta.outputs.tag }}-vc${{ steps.vc.outputs.versionCode }}.apk
+          OUT: ${{ runner.temp }}/DhizukuToolbox-${{ steps.meta.outputs.tag }}.apk
         run: bash build.sh
 
       # 覆盖安装闸门：包名、签名、签名方案、versionCode 任一不对，用户就得先卸载
@@ -140,7 +141,7 @@ jobs:
           VC: ${{ steps.vc.outputs.versionCode }}
         run: |
           set -euo pipefail
-          APK="$RUNNER_TEMP/DhizukuToolbox-$TAG-vc$VC.apk"
+          APK="$RUNNER_TEMP/DhizukuToolbox-$TAG.apk"
           BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -1)
           BADGE=$("$BT/aapt2" dump badging "$APK")
           PKG=$(printf '%s\n' "$BADGE" | grep -oP "package: name='\K[^']+" | head -1)
@@ -176,14 +177,8 @@ jobs:
           VC: ${{ steps.vc.outputs.versionCode }}
         run: |
           set -euo pipefail
-          APK="$RUNNER_TEMP/DhizukuToolbox-$TAG-vc$VC.apk"
+          APK="$RUNNER_TEMP/DhizukuToolbox-$TAG.apk"
           SHA256=$(sha256sum "$APK" | cut -d' ' -f1)
-          SIZE=$(stat -c%s "$APK")
-          printf '{"version":"%s","versionCode":%s,"file":"%s","url":"%s","size":%s,"sha256":"%s"}\n' \
-            "${TAG#v}" "$VC" "DhizukuToolbox-$TAG-vc$VC.apk" \
-            "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/DhizukuToolbox-$TAG-vc$VC.apk" \
-            "$SIZE" "$SHA256" > "$RUNNER_TEMP/latest.json"
-          cat "$RUNNER_TEMP/latest.json"
 
           {
             printf '**Dhizuku 工具箱 %s（versionCode %s）**\n' "${TAG#v}" "$VC"
@@ -191,6 +186,7 @@ jobs:
             printf -- '- 由 GitHub Actions 构建，签名证书 SHA-256：`%s`\n' "$EXPECTED_CERT_SHA256"
             printf -- '- APK SHA-256：`%s`\n' "$SHA256"
             printf -- '- 同包名、同签名，可直接覆盖旧版，无需卸载\n'
+            printf -- '- 资产名固定为 `DhizukuToolbox-%s.apk`，每次发版覆盖，外部索引随时能下到最新包\n' "$TAG"
             printf -- '- 只保留最新一个 APK，旧版本资产在发版时自动清理\n'
           } > "$RUNNER_TEMP/notes.md"
 
@@ -204,7 +200,7 @@ jobs:
             # 先传新的再清旧的：中途失败也不会留下没有 APK 的空 Release
             # 用 REST 删资产，不依赖 runner 上 gh 的版本（delete-asset 要 gh ≥ 2.28）
             # 白名单只有本次 APK，历史遗留的 latest.json 等一并清掉
-            KEEP="DhizukuToolbox-$TAG-vc$VC.apk"
+            KEEP="DhizukuToolbox-$TAG.apk"
             gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
               --jq '.assets[] | [.id, .name] | @tsv' \
               | awk -F'\t' -v keep="$KEEP" '$2 != keep {print $1 "\t" $2}' \
@@ -241,7 +237,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${TAG#v}"
-          APK="$RUNNER_TEMP/DhizukuToolbox-$TAG-vc$VC.apk"
+          APK="$RUNNER_TEMP/DhizukuToolbox-$TAG.apk"
           SHA256=$(sha256sum "$APK" | cut -d' ' -f1)
           SIZE_BYTES=$(stat -c%s "$APK")
           export APK_PATH="$APK" SIZE_BYTES SHA256 VERSION VC
@@ -259,7 +255,7 @@ jobs:
           vc = int(os.environ["VC"])
           size = int(os.environ["SIZE_BYTES"])
           sha = os.environ["SHA256"]
-          apk_name = f"DhizukuToolbox-v{version}-vc{vc}.apk"
+          apk_name = f"DhizukuToolbox-v{version}.apk"
           out = os.path.join(os.environ["RUNNER_TEMP"], "site")
 
           html = open("docs/site/index.html", encoding="utf-8").read()
@@ -288,7 +284,8 @@ jobs:
               "version": version,
               "versionCode": vc,
               "file": apk_name,
-              "url": f"https://dhizuku-toolbox.pages.dev/{apk_name}",
+              # 文件名固定后同一个 URL 会被反复覆盖：带上 versionCode 让 CDN 当新资源取，避免下载到旧包
+              "url": f"https://dhizuku-toolbox.pages.dev/{apk_name}?v={vc}",
               "size": size,
               "sha256": sha,
           }
@@ -321,7 +318,7 @@ jobs:
           # R2 与 Pages 并行：两边都要上传这个 7MB 的包，串行等于等两遍
           echo "→ R2 objects（后台，和 Pages 部署并行）"
           (
-            pairs=("dhizuku-toolbox-$VERSION-vc$VC.apk:$APK" "dhizuku-toolbox-latest.json:$RUNNER_TEMP/site/latest.json")
+            pairs=("dhizuku-toolbox-$VERSION.apk:$APK" "dhizuku-toolbox-latest.json:$RUNNER_TEMP/site/latest.json")
             for pair in "${pairs[@]}"; do
               key="${pair%%:*}"; file="${pair#*:}"
               code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
@@ -343,6 +340,25 @@ jobs:
             --project-name=dhizuku-toolbox --branch=main --commit-dirty=true
 
           wait "$R2_PID" || { echo "::error::R2 上传失败（见上面的状态码）"; exit 1; }
+
+          # 文件名已固定，历史上按 versionCode 命名的 R2 对象不再被引用，顺手清掉省额度
+          echo "→ 清理 R2 里按 versionCode 命名的旧对象"
+          (
+            list_json="$RUNNER_TEMP/r2-list.json"
+            curl -sS -H "Authorization: Bearer $CF_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/r2/buckets/yournote-apk/objects?per_page=1000&prefix=dhizuku-toolbox-" \
+              -o "$list_json" || exit 0
+            # 从 list 结果里挑出按 versionCode 命名的对象（API 返回紧凑 JSON，直接按模式抽 key）
+            grep -o '"key":"dhizuku-toolbox-[^"]*-vc[0-9]*\.apk"' "$list_json" \
+              | sed 's/^"key":"//; s/"$//' > "$RUNNER_TEMP/r2-old.txt" || true
+            while read -r key; do
+              [ -n "$key" ] || continue
+              code=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE \
+                "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/r2/buckets/yournote-apk/objects/$key" \
+                -H "Authorization: Bearer $CF_API_TOKEN")
+              echo "  删除 $key -> $code"
+            done < "$RUNNER_TEMP/r2-old.txt"
+          ) || echo "::warning::R2 旧对象清理没跑完，不影响本次发布"
 
           echo "→ 回读校验"
           for i in 1 2 3; do

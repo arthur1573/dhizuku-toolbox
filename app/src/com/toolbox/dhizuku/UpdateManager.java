@@ -289,13 +289,14 @@ final class UpdateManager {
         final java.util.List<String> candidates = new java.util.ArrayList<>();
         if (url != null && url.length() > 0) candidates.add(url);
         String verNum = tag.startsWith("v") ? tag.substring(1) : tag;
-        // R2 对象名跟 Pages 上一样带 versionCode；旧的不带 vc 的对象留作兜底（校验不过会换线）
+        // 镜像上的包名固定（不带 versionCode），每次发版覆盖同名对象，所以这条永远指向最新包
+        String r2 = R2_BASE + "dhizuku-toolbox-" + verNum + ".apk";
+        if (!candidates.contains(r2)) candidates.add(r2);
+        // 早期发版按 versionCode 命名，镜像里可能还留着：作为最后一条兜底，校验不过会自动换线
         if (vc > 0) {
-            String r2 = R2_BASE + "dhizuku-toolbox-" + verNum + "-vc" + vc + ".apk";
-            if (!candidates.contains(r2)) candidates.add(r2);
+            String r2Old = R2_BASE + "dhizuku-toolbox-" + verNum + "-vc" + vc + ".apk";
+            if (!candidates.contains(r2Old)) candidates.add(r2Old);
         }
-        String legacy = R2_BASE + "dhizuku-toolbox-" + verNum + ".apk";
-        if (!candidates.contains(legacy)) candidates.add(legacy);
         new Thread(new Runnable() {
             @Override
             public void run() {

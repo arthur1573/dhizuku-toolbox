@@ -1,0 +1,22 @@
+{
+  "name": "Dhizuku 工具箱",
+  "name_en": "Dhizuku Toolbox",
+  "package_name": "com.toolbox.dhizuku",
+  "version": "4.0",
+  "short_description": "vivo / OriginOS 免 Root 部署 Dhizuku 的工具箱：内置 Shizuku、Dhizuku 与遥测组件清理，用 Shizuku 把 Dhizuku 激活为设备所有者。",
+  "description": "面向 vivo（OriginOS / Funtouch OS）的免 Root 部署工具。\n\n- 内置 Shizuku 13.6.0、Dhizuku 2.13.1、TelemetryCleaner 1.7，装完即用，不必另找 APK\n- 用无线调试启动 Shizuku，再借它的 shell 权限执行 dpm set-device-owner，把 Dhizuku 激活为设备所有者（不 root、不接电脑）\n- 激活前先清掉会阻塞设备所有者下发的几项：AccountManager 里手动删不掉的豆包账号、原子隐私系统、多余用户\n- 内置遥测组件清理与 Shell 命令区，账号、用户、设备所有者状态都能自查\n- 界面中英双语、可选跟随系统，桌面图标名跟着变；应用内检查更新，覆盖安装即可升级",
+  "category": "Vendor-specific",
+  "license": "MIT",
+  "app_website": "https://dhizuku-toolbox.pages.dev/",
+  "source_code": "https://github.com/arthur1573/dhizuku-toolbox",
+  "requires_shizuku": true,
+  "minimum_android": "9.0",
+  "tags": [
+    "dhizuku",
+    "shizuku",
+    "device-owner",
+    "vivo",
+    "originos",
+    "debloat"
+  ]
+}
