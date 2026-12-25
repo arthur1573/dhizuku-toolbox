@@ -81,16 +81,20 @@ jobs:
         run: |
           set -euo pipefail
           BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -1)
+          # 资产名带 versionCode 后，同一个 tag 下会累积多个包：
+          # 必须逐个读 versionCode 取最大，不能靠顺序或文件名
           PREV=0
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            PREV_URL=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
-              -q '.assets[] | select(.name | endswith(".apk")) | .url' | head -1)
-            if [ -n "$PREV_URL" ]; then
+            while read -r url; do
+              [ -n "$url" ] || continue
               curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/octet-stream" \
-                "$PREV_URL" -o "$RUNNER_TEMP/prev.apk"
-              PREV=$("$BT/aapt2" dump badging "$RUNNER_TEMP/prev.apk" | grep -oP "versionCode='\K[0-9]+" | head -1)
-              PREV=${PREV:-0}
-            fi
+                "$url" -o "$RUNNER_TEMP/prev.apk"
+              V=$("$BT/aapt2" dump badging "$RUNNER_TEMP/prev.apk" | grep -oP "versionCode='\K[0-9]+" | head -1)
+              V=${V:-0}
+              echo "  已发布资产 versionCode=$V"
+              if [ "$V" -gt "$PREV" ]; then PREV=$V; fi
+            done < <(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+              -q '.assets[] | select(.name | endswith(".apk")) | .url')
           fi
           if [ "$PREV" -ge "$MANIFEST_VC" ]; then
             VC=$((PREV + 1))
@@ -155,15 +159,18 @@ jobs:
 
           # versionCode 只增不减；同一个 tag 重发时允许相等（覆盖本 Release）
           set +e
-          # 资产名带 versionCode 后同名 tag 会累积多个包，取文件名排序最大的那个
-          PREV_URL=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
-            -q '.assets[] | select(.name | endswith(".apk")) | "\(.name) \(.url)"' 2>/dev/null \
-            | sort -V | tail -1 | cut -d' ' -f2)
-          set -e
-          if [ -n "$PREV_URL" ]; then
+          # 资产累积多个包，逐个读 versionCode 取最大，再和本次比
+          PREV_VC=0
+          while read -r url; do
+            [ -n "$url" ] || continue
             curl -sL -H "Authorization: token $GH_TOKEN" -H "Accept: application/octet-stream" \
-              "$PREV_URL" -o "$RUNNER_TEMP/prev.apk"
-            PREV_VC=$("$BT/aapt2" dump badging "$RUNNER_TEMP/prev.apk" | grep -oP "versionCode='\K[0-9]+" | head -1)
+              "$url" -o "$RUNNER_TEMP/prev.apk"
+            V=$("$BT/aapt2" dump badging "$RUNNER_TEMP/prev.apk" | grep -oP "versionCode='\K[0-9]+" | head -1)
+            V=${V:-0}
+            if [ "$V" -gt "$PREV_VC" ]; then PREV_VC=$V; fi
+          done < <(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets \
+            -q '.assets[] | select(.name | endswith(".apk")) | .url' 2>/dev/null)
+          if [ "$PREV_VC" -gt 0 ]; then
             echo "上一版 $TAG 的 versionCode=$PREV_VC，本次=$VC"
             if [ "$VC" -lt "$PREV_VC" ]; then
               echo "::error::versionCode 不能回退（$VC < $PREV_VC）"
