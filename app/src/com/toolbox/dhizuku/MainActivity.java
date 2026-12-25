@@ -677,11 +677,11 @@ public class MainActivity extends Activity {
         shellOut.setVisibility(View.GONE);
         root.addView(shellOut);
 
-        // ===== 6 设置：只有语言一项，放页面最底下 =====
+        // ===== 设置：只有语言一项，放页面最底下（不属于操作流程，不编号） =====
         root.addView(buildDivider());
 
         TextView setTitle = new TextView(this);
-        setTitle.setText(T("6 设置", "6 Settings"));
+        setTitle.setText(T("设置", "Settings"));
         setTitle.setTextColor(Color.WHITE);
         setTitle.setTextSize(18);
         setTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1770,7 +1770,7 @@ public class MainActivity extends Activity {
             + "5. 看「3.4 用 Shizuku 激活 Dhizuku」下面那一行：变绿显示「已激活运行中（设备所有者）」即成功。\n\n"
             + "6. 打开「遥测组件清理」，进它的设置把「增强版」开关打开——\n"
             + "    不打开就只走 Shizuku 的普通权限，增强功能不生效。\n\n"
-            + "7. 之后可把豆包装回来；要撤销激活，用页尾「5 完成」里的「取消激活」。";
+            + "7. 之后可把豆包装回来；要撤销激活，用「5 完成」里的「取消激活」，再按提示手动取消。";
 
     private static final String FLOW_EN =
             "Applies to vivo phones (OriginOS / Funtouch OS).\n"
@@ -1789,7 +1789,7 @@ public class MainActivity extends Activity {
             + "5. Watch the line under 3.4: green “active as device owner” means success.\n\n"
             + "6. Open Telemetry Cleaner, go into its settings and turn on Enhanced mode —\n"
             + "    without it only plain Shizuku permissions apply and the extra cleanup does nothing.\n\n"
-            + "7. You can reinstall Doubao afterwards. To revoke activation, use Deactivate under 5 Done at the bottom of the page.";
+            + "7. You can reinstall Doubao afterwards. To revoke activation, use Deactivate under 5 Done and confirm it manually.";
 
     private static final String ACC_GUIDE_ZH =
             "账号请手动删除：设置 → 用户与账号 → 点该账号 → 底部「删除账号」。";
@@ -1943,7 +1943,7 @@ public class MainActivity extends Activity {
 
 
     /** 撤销设备所有者只能在 Dhizuku 里做，这里只给说明并把它打开。 */
-    /** 取消激活：直接打开 Dhizuku，再用底部小提示告诉用户点哪里。 */
+    /** 取消激活：打开 Dhizuku，再由提示告诉用户手动取消。 */
     private void confirmRevoke() {
         if (!isInstalled(DHIZUKU_PKG)) {
             Toast.makeText(this, T("没装 Dhizuku，先在「1 安装组件」里装好。",
@@ -1951,8 +1951,8 @@ public class MainActivity extends Activity {
             return;
         }
         openDhizuku();
-        Toast.makeText(this, T("已打开 Dhizuku：点右上角菜单 →「取消激活」",
-                "Dhizuku opened: top-right menu → Deactivate"), Toast.LENGTH_LONG).show();
+        Toast.makeText(this, T("已打开，请手动取消激活",
+                "Opened. Please deactivate manually."), Toast.LENGTH_LONG).show();
     }
 
     /** 打开 Dhizuku；撤销设备所有者由用户在它自己的界面里手动完成。 */
@@ -1964,12 +1964,14 @@ public class MainActivity extends Activity {
                 it.setComponent(new ComponentName(DHIZUKU_PKG,
                         "com.rosan.dhizuku.ui.activity.SettingsActivity"));
                 if (startActivityQuiet(it)) {
-                    log(T("在 Dhizuku 里点右上角菜单 →「取消激活」，完成后回本页复查。","In Dhizuku use the top-right menu → Deactivate, then come back here to re-check."));
+                    log(T("请手动取消激活，完成后回本页复查。",
+                            "Please deactivate manually, then come back here to re-check."));
                     return;
                 }
                 Intent main = getPackageManager().getLaunchIntentForPackage(DHIZUKU_PKG);
                 if (main != null && startActivityQuiet(main)) {
-                    log(T("在 Dhizuku 里找到「取消激活 / 停用」，完成后回本页复查。","Find Deactivate in Dhizuku, then come back here to re-check."));
+                    log(T("请手动取消激活，完成后回本页复查。",
+                            "Please deactivate manually, then come back here to re-check."));
                     return;
                 }
                 Toast.makeText(MainActivity.this, T("打不开 Dhizuku，可能未安装","Cannot open Dhizuku; it may not be installed"), Toast.LENGTH_SHORT).show();
