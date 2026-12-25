@@ -28,8 +28,10 @@ final class ComponentCheck {
     static final int ST_NONE = 0;
     /** 有组件更新，由调用方判断。 */
     static final int ST_UPDATE = 1;
+    /** 清单只问到一部分。 */
+    static final int ST_PART = 2;
     /** 清单拿不到，一条都没问出来。 */
-    static final int ST_FAIL = 2;
+    static final int ST_FAIL = 3;
 
 
     /** {显示名, 内置版本, 上游仓库}；显示名走 Text.N，英文界面自动换名。 */
@@ -47,6 +49,11 @@ final class ComponentCheck {
     private ComponentCheck() {
     }
 
+    /** 一共几个组件，调用方算漏了几个用。 */
+    static int count() {
+        return REMOTE.length;
+    }
+
     /** 点一次查一次：读站点上的清单，把每个仓库的最新版交给调用方去比。 */
     static void check(final Activity act, final Handler handler, final Callback cb) {
         new Thread(new Runnable() {
@@ -61,7 +68,7 @@ final class ComponentCheck {
                     hit++;
                     out.put(c[2], tag);
                 }
-                final int state = hit == 0 ? ST_FAIL : ST_NONE;
+                final int state = hit == 0 ? ST_FAIL : (hit < REMOTE.length ? ST_PART : ST_NONE);
                 handler.post(new Runnable() {
                     @Override
                     public void run() {

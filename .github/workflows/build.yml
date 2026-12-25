@@ -283,6 +283,26 @@ jobs:
           with open(os.path.join(out, "latest.json"), "w", encoding="utf-8") as fh:
               json.dump(manifest, fh, indent=2)
               fh.write("\n")
+
+          # 组件版本快照：/components.json 实时抓 GitHub 抖动时用它补齐
+          fallback = {}
+          for repo in ("RikkaApps/Shizuku", "iamr0s/Dhizuku", "eynnzerr/TelemetryCleaner"):
+              try:
+                  req = urllib.request.Request("https://github.com/%s/releases/latest" % repo,
+                                               headers={"User-Agent": "DhizukuToolbox"})
+                  with urllib.request.urlopen(req, timeout=10) as resp:
+                      final = resp.geturl()
+                  k = final.find("/tag/")
+                  if k > 0:
+                      tag = final[k + 5:].split("?")[0].strip()
+                      if tag:
+                          fallback[repo] = tag[1:] if tag[:1] in ("v", "V") else tag
+              except Exception as exc:
+                  print("  组件快照漏了", repo, exc)
+          with open(os.path.join(out, "components-fallback.json"), "w", encoding="utf-8") as fh:
+              json.dump(fallback, fh, indent=2, sort_keys=True, ensure_ascii=False)
+              fh.write("\n")
+          print("components fallback:", fallback)
           print("site ready:", sorted(os.listdir(out)))
           PY
 

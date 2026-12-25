@@ -648,15 +648,20 @@ public class MainActivity extends Activity {
         ComponentCheck.check(this, handler, new ComponentCheck.Callback() {
             @Override
             public void onResult(java.util.Map<String, String> tags, int state) {
+                // 失败就把三行回落成「已安装」灰字，别让上一次的绿字冒充这次结论
+                latestTags.clear();
+                latestTags.putAll(tags);
+                refreshInstalled();
                 if (state == ComponentCheck.ST_FAIL) {
                     Toast.makeText(MainActivity.this,
                             T("组件检查失败，稍后重试。", "Component check failed. Try again later."),
                             Toast.LENGTH_SHORT).show();
-                    return;
+                } else if (state == ComponentCheck.ST_PART) {
+                    int miss = ComponentCheck.count() - tags.size();
+                    Toast.makeText(MainActivity.this,
+                            T(miss + " 个组件没查到版本", miss + " components not checked"),
+                            Toast.LENGTH_SHORT).show();
                 }
-                latestTags.clear();
-                latestTags.putAll(tags);
-                refreshInstalled();
             }
         });
     }
