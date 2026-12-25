@@ -298,7 +298,7 @@ public class MainActivity extends Activity {
         root.addView(buildDivider());
 
         TextView installTitle = new TextView(this);
-        installTitle.setText(T("① 安装组件","① Install components"));
+        installTitle.setText(T("1 安装组件","1 Install components"));
         installTitle.setTextColor(Color.WHITE);
         installTitle.setTextSize(18);
         installTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -343,7 +343,7 @@ public class MainActivity extends Activity {
         root.addView(buildDivider());
 
         TextView secTitle = new TextView(this);
-        secTitle.setText(T("② Shizuku 设置","② Shizuku setup"));
+        secTitle.setText(T("2 Shizuku 设置","2 Shizuku setup"));
         secTitle.setTextColor(Color.WHITE);
         secTitle.setTextSize(18);
         secTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -390,7 +390,7 @@ public class MainActivity extends Activity {
         root.addView(buildDivider());
 
         TextView fixTitle = new TextView(this);
-        fixTitle.setText(T("③ Dhizuku 设置","③ Dhizuku setup"));
+        fixTitle.setText(T("3 Dhizuku 设置","3 Dhizuku setup"));
         fixTitle.setTextColor(Color.WHITE);
         fixTitle.setTextSize(18);
         fixTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -417,25 +417,25 @@ public class MainActivity extends Activity {
         });
         root.addView(uninstallButton);
 
-        Button accButton = buildButton(T("① 删除账户","① Delete accounts"), false);
+        Button accButton = buildButton(T("3.1 删除账户","3.1 Delete accounts"), false);
         accButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showGuide(T("① 删除账户","① Delete accounts"), accGuide());
+                showGuide(T("3.1 删除账户","3.1 Delete accounts"), accGuide());
             }
         });
         root.addView(accButton);
 
-        Button privacyButton = buildButton(T("② 重置原子隐私系统","② Reset Privacy Space"), false);
+        Button privacyButton = buildButton(T("3.2 重置原子隐私系统","3.2 Reset Privacy Space"), false);
         privacyButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showGuide(T("② 重置原子隐私系统","② Reset Privacy Space"), privacyGuide());
+                showGuide(T("3.2 重置原子隐私系统","3.2 Reset Privacy Space"), privacyGuide());
             }
         });
         root.addView(privacyButton);
 
-        Button doubaoButton = buildButton(T("③ 卸载豆包","③ Uninstall Doubao"), false);
+        Button doubaoButton = buildButton(T("3.3 卸载豆包","3.3 Uninstall Doubao"), false);
         doubaoButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -445,7 +445,7 @@ public class MainActivity extends Activity {
         });
         root.addView(doubaoButton);
 
-        activateButton = buildButton(T("④ 用 Shizuku 激活 Dhizuku","④ Activate Dhizuku via Shizuku"), true);
+        activateButton = buildButton(T("3.4 用 Shizuku 激活 Dhizuku","3.4 Activate Dhizuku via Shizuku"), true);
         activateButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -464,7 +464,7 @@ public class MainActivity extends Activity {
         root.addView(buildDivider());
 
         TextView telTitle = new TextView(this);
-        telTitle.setText(T("④ 清理遥测","④ Clean telemetry"));
+        telTitle.setText(T("4 清理遥测","4 Clean telemetry"));
         telTitle.setTextColor(Color.WHITE);
         telTitle.setTextSize(18);
         telTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -480,7 +480,7 @@ public class MainActivity extends Activity {
         root.addView(openCleaner);
 
         TextView stopTitle = new TextView(this);
-        stopTitle.setText(T("⑤ 完成","⑤ Done"));
+        stopTitle.setText(T("5 完成","5 Done"));
         stopTitle.setTextColor(Color.WHITE);
         stopTitle.setTextSize(18);
         stopTitle.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1367,7 +1367,7 @@ public class MainActivity extends Activity {
                         public void run() {
                             busyActivate = false;
                             activateButton.setEnabled(true);
-                            activateButton.setText(T("④ 用 Shizuku 激活 Dhizuku","④ Activate Dhizuku via Shizuku"));
+                            activateButton.setText(T("3.4 用 Shizuku 激活 Dhizuku","3.4 Activate Dhizuku via Shizuku"));
                             refreshDhizukuState();
                         }
                     });
@@ -1377,7 +1377,7 @@ public class MainActivity extends Activity {
     }
 
     private void doActivate() {
-        log(T("① 检查 Shizuku 状态","① Check Shizuku state"));
+        log(T("1 检查 Shizuku 状态","1 Check Shizuku state"));
         if (!rikka.shizuku.Shizuku.pingBinder()) {
             log(T("Shizuku 未运行。已帮你打开 Shizuku，用无线调试启动后回来再点一次。","Shizuku is not running. It has been opened for you; start it over wireless debugging, then tap again."));
             handler.post(new Runnable() {
@@ -1418,7 +1418,7 @@ public class MainActivity extends Activity {
         }
         log(T("Shizuku 已运行且已授权。","Shizuku is running and authorized."));
 
-        log(T("② 预检：多用户","② Pre-check: users"));
+        log(T("2 预检：多用户","2 Pre-check: users"));
         String users = exec("pm list users");
         extraUsers.clear();
         Matcher um = Pattern.compile("UserInfo\\{(\\d+):").matcher(users);
@@ -1434,7 +1434,7 @@ public class MainActivity extends Activity {
             log(T("发现额外用户：","Extra users found: ") + extraUsers + T("，这是 Android 拒绝设置设备所有者的原因。"," which is why Android refuses device owner."));
         }
 
-        log(T("③ 预检：系统账号","③ Pre-check: accounts"));
+        log(T("3 预检：系统账号","3 Pre-check: accounts"));
         String accounts = exec("dumpsys account");
         accountPackages.clear();
         Matcher am = Pattern.compile("Account \\{name=([^,]+), type=([^}]+)\\}").matcher(accounts);
@@ -1446,7 +1446,7 @@ public class MainActivity extends Activity {
             log(T("没有系统账号，通过。","No accounts. Passed."));
         }
 
-        log(T("④ 预检：是否已有设备所有者","④ Pre-check: existing device owner"));
+        log(T("4 预检：是否已有设备所有者","4 Pre-check: existing device owner"));
         String owners = deviceOwners();
         log(T("设备所有者查询 → ","Device owners → ") + (owners.isEmpty() ? T("（无）","(none)") : brief(owners)));
         String policy = exec("dumpsys device_policy");
@@ -1466,8 +1466,8 @@ public class MainActivity extends Activity {
             final String blockMsg = T("系统会拒绝设置设备所有者，还差这几项：","The system refuses a device owner; still outstanding: ")
                     + (extraUsers.isEmpty() ? "" : T("机主之外的用户 ","extra users ") + extraUsers.size() + T(" 个；",";"))
                     + (accountPackages.isEmpty() ? "" : T("系统账号 ","accounts ") + accountPackages.size() + T(" 个。","."))
-                    + T("按顺序清理：① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包，清完再点激活。",
-                    "Clear them in order: ① delete accounts → ② reset Atomic Privacy System → ③ uninstall Doubao, then activate again.");
+                    + T("按顺序清理：3.1 删除账户 → 3.2 重置原子隐私系统 → 3.3 卸载豆包，清完再点激活。",
+                    "Clear them in order: 3.1 delete accounts → 3.2 reset Atomic Privacy System → 3.3 uninstall Doubao, then activate again.");
             handler.post(new Runnable() {
                 @Override
                 public void run() {
@@ -1485,7 +1485,7 @@ public class MainActivity extends Activity {
             return;
         }
 
-        log(T("④ 用 Shizuku 激活 Dhizuku","④ Activate Dhizuku via Shizuku"));
+        log(T("3.4 用 Shizuku 激活 Dhizuku","3.4 Activate Dhizuku via Shizuku"));
         log(T("预检通过，打开 Dhizuku。","Pre-checks passed; opening Dhizuku."));
         setState(T("已打开 Dhizuku，请点击「激活（通过 Shizuku）」","Dhizuku opened; tap Activate (via Shizuku)"));
         setStateColor(Color.parseColor("#8E929A"));
@@ -1614,14 +1614,14 @@ public class MainActivity extends Activity {
             + "    开横幅，并在 i管家放行自启动与后台高耗电；六位码出现后别关弹窗，\n"
             + "    下拉通知栏展开 Shizuku 通知输入配对码，再回系统弹窗点「配对」。\n"
             + "    回到本页 Shizuku 状态行变绿，并在弹窗里点「允许」授权。\n\n"
-            + "3. 「③ Dhizuku 设置」里前三步按顺序做：\n"
-            + "    ① 删除账户 → ② 重置原子隐私系统 → ③ 卸载豆包。\n"
+            + "3. 「3 Dhizuku 设置」里前三步按顺序做：\n"
+            + "    3.1 删除账户 → 3.2 重置原子隐私系统 → 3.3 卸载豆包。\n"
             + "    每步都有手动指引，做完回本页确认日志里账号为空、只剩机主用户。\n\n"
-            + "4. 同一区块最后点「④ 用 Shizuku 激活 Dhizuku」，等日志跑完。\n\n"
-            + "5. 看「④ 用 Shizuku 激活 Dhizuku」下面那一行：变绿显示「已激活运行中（设备所有者）」即成功。\n\n"
+            + "4. 同一区块最后点「3.4 用 Shizuku 激活 Dhizuku」，等日志跑完。\n\n"
+            + "5. 看「3.4 用 Shizuku 激活 Dhizuku」下面那一行：变绿显示「已激活运行中（设备所有者）」即成功。\n\n"
             + "6. 打开「遥测组件清理」，进它的设置把「增强版」开关打开——\n"
             + "    不打开就只走 Shizuku 的普通权限，增强功能不生效。\n\n"
-            + "7. 之后可把豆包装回来；要撤销激活，用页尾「⑤ 完成」里的「取消激活」。";
+            + "7. 之后可把豆包装回来；要撤销激活，用页尾「5 完成」里的「取消激活」。";
 
     private static final String ACC_GUIDE =
             "账号请手动删除：设置 → 用户与账号 → 点该账号 → 底部「删除账号」。";
@@ -1661,8 +1661,8 @@ public class MainActivity extends Activity {
             return;
         }
         if (!rikka.shizuku.Shizuku.pingBinder()) {
-            showShell(T("Shizuku 未运行：先到上面「② Shizuku 设置」启动并授权，再回来执行。",
-                    "Shizuku is not running: start and authorize it in step ② above, then run again."));
+            showShell(T("Shizuku 未运行：先到上面「2 Shizuku 设置」启动并授权，再回来执行。",
+                    "Shizuku is not running: start and authorize it in step 2 above, then run again."));
             return;
         }
         if (rikka.shizuku.Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
@@ -1772,8 +1772,8 @@ public class MainActivity extends Activity {
     /** 取消激活：直接打开 Dhizuku，再用底部小提示告诉用户点哪里。 */
     private void confirmRevoke() {
         if (!isInstalled(DHIZUKU_PKG)) {
-            Toast.makeText(this, T("没装 Dhizuku，先在「① 安装组件」里装好。",
-                    "Dhizuku is not installed; install it in step ①."), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, T("没装 Dhizuku，先在「1 安装组件」里装好。",
+                    "Dhizuku is not installed; install it in step 1."), Toast.LENGTH_LONG).show();
             return;
         }
         openDhizuku();
