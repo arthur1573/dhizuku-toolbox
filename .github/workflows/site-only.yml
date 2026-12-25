@@ -26,22 +26,6 @@ jobs:
           cp docs/images/ui-full.png "$D/ui-full.png"
           cp -r docs/site/functions "$D/functions"
           ls -l "$D"
-      - name: Upload screenshot to R2
-        env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-        run: |
-          set -euo pipefail
-          ACCOUNT=$(curl -sS -H "Authorization: Bearer $CF_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts" \
-            | python3 -c "import json,sys;print(json.load(sys.stdin)['result'][0]['id'])")
-          KEY=dhizuku-toolbox-ui-full.png
-          code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
-            "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/r2/buckets/yournote-apk/objects/$KEY" \
-            -H "Authorization: Bearer $CF_API_TOKEN" \
-            -H "Content-Type: image/png" \
-            --data-binary @docs/images/ui-full.png)
-          echo "$KEY -> $code"
-          [ "$code" = "200" ] || { echo "::error::R2 上传失败 $code"; exit 1; }
       - name: Deploy to Pages
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}

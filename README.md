@@ -16,7 +16,7 @@
 
 ## 如何使用
 
-<img src="https://pub-a307354ef46d491a977537361a335951.r2.dev/dhizuku-toolbox-ui-full.png" width="360" alt="Dhizuku 工具箱界面总览">
+<img src="https://dhizuku-toolbox.pages.dev/ui-full.png?v=1" width="360" alt="Dhizuku 工具箱界面总览">
 
 界面从上到下五块，按顺序走完即可。图里是三个组件已装好、Dhizuku 已激活的状态。
 
