@@ -59,16 +59,24 @@ public class MainActivity extends Activity {
     private static final String SHIZUKU_PKG = "moe.shizuku.privileged.api";
     private static final String DOUBAO_PKG = "com.larus.nova";
     private static final String TELEMETRY_PKG = "com.eynnzerr.telemetrycleaner";
-    private static final String DHIZUKU_ADMIN = "com.rosan.dhizuku/.server.DhizukuDAReceiver";
 
-    /** Shell 区块下方的常备命令：点一下复制并填入输入框。 */
-    private static final String[] SHELL_PRESETS = {
-            "dumpsys account",
-            "pm list users",
-            "dumpsys account | grep -o \"type=[^},]*\"",
-            "dpm list-owners",
-            "dumpsys device_policy",
-            "dpm set-device-owner com.rosan.dhizuku/.server.DhizukuDAReceiver"
+    /** Shell 区块下方的常备命令：点一下复制并填入输入框。格式：{命令, 中文说明, English}。 */
+    private static final String[][] SHELL_PRESETS = {
+            {"dumpsys account",
+                    "列出所有系统账号；设备所有者要求账号数为 0",
+                    "Lists every system account; a device owner needs zero"},
+            {"pm list users",
+                    "列出用户；除机主外还有其他用户会让激活被拒",
+                    "Lists users; any user besides the owner blocks setup"},
+            {"dumpsys account | grep \"Account {\"",
+                    "只看账号行，能同时看到账号名和所属包",
+                    "Account lines only — name plus the owning package"},
+            {"dumpsys device_policy | grep -iE \"Device Owner|admin=\"",
+                    "只看设备所有者与管理员，判断激活是否生效",
+                    "Device owner and admin lines only, to check activation"},
+            {"dumpsys device_policy",
+                    "完整设备策略，激活失败时看这个排错",
+                    "Full device policy dump, for troubleshooting"}
     };
     private static final int REQ_SHIZUKU = 4211;
 
@@ -636,31 +644,43 @@ public class MainActivity extends Activity {
                 "Runs commands as shell; needs Shizuku permission. Tap a row below to copy it into the input."));
         root.addView(shellSub);
 
-        for (final String preset : SHELL_PRESETS) {
+        for (final String[] preset : SHELL_PRESETS) {
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(12), dp(10), dp(12), dp(10));
+            box.setBackgroundColor(Color.parseColor("#1A1C21"));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            blp.topMargin = dp(8);
+            box.setLayoutParams(blp);
+
             TextView chip = new TextView(this);
-            chip.setText(preset);
+            chip.setText(preset[0]);
             chip.setTextColor(Color.parseColor("#B9BEC7"));
             chip.setTextSize(12);
             chip.setTypeface(Typeface.MONOSPACE);
             chip.setTextIsSelectable(false);
-            chip.setPadding(dp(12), dp(10), dp(12), dp(10));
-            chip.setBackgroundColor(Color.parseColor("#1A1C21"));
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            clp.topMargin = dp(8);
-            chip.setLayoutParams(clp);
-            chip.setOnClickListener(new View.OnClickListener() {
+            box.addView(chip);
+
+            TextView desc = new TextView(this);
+            desc.setText(T(preset[1], preset[2]));
+            desc.setTextColor(Color.parseColor("#8E929A"));
+            desc.setTextSize(11);
+            desc.setPadding(0, dp(4), 0, 0);
+            box.addView(desc);
+
+            box.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    copyText(preset);
+                    copyText(preset[0]);
                     if (shellInput != null) {
-                        shellInput.setText(preset);
-                        shellInput.setSelection(preset.length());
+                        shellInput.setText(preset[0]);
+                        shellInput.setSelection(preset[0].length());
                     }
                     Toast.makeText(MainActivity.this, T("已复制","Copied"), Toast.LENGTH_SHORT).show();
                 }
             });
-            root.addView(chip);
+            root.addView(box);
         }
 
         shellInput = new EditText(this);
@@ -1612,7 +1632,9 @@ public class MainActivity extends Activity {
         if (policy.contains(DHIZUKU_PKG)) {
             log(T("检测到 Dhizuku 已在设备策略里，尝试确认状态…","Dhizuku is already in device policy; confirming its state…"));
         }
-        if (owners.contains("Device Owner") || owners.contains("Profile Owner")) {
+        // dpm list-owners 输出的是 "...,DeviceOwner"（连写），老写法 "Device Owner" 也要认。
+        String flatOwners = owners.replace(" ", "").toLowerCase(java.util.Locale.ROOT);
+        if (flatOwners.contains("deviceowner") || flatOwners.contains("profileowner")) {
             log(T("注意：系统里已经有设备所有者了。一个设备只能有一个，先撤销它才能激活 Dhizuku。","Note: this device already has a device owner. Only one is allowed, so revoke it before activating Dhizuku."));
             setState(T("系统已有设备所有者，需先撤销再激活。","Another device owner exists; revoke it before activating."));
         }
@@ -1659,18 +1681,30 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** 查询设备所有者：新系统是 list-owners，旧系统是 list owners；都没有就返回空。 */
+    /**
+     * 查询设备所有者：优先 dpm list-owners（Android 11+，输出形如 “User  0: admin=…,DeviceOwner”）；
+     * 有的 ROM 在 help 里列了这条却报 Unknown command，退回 dumpsys device_policy 里找 owner / admin 行。
+     */
     private String deviceOwners() {
-        for (String c : new String[]{"dpm list-owners", "dpm list owners"}) {
-            String out = exec(c);
-            String t = out == null ? "" : out.trim();
-            String lower = t.toLowerCase();
-            if (lower.contains("unknown command") || lower.contains("usage:")) {
-                continue;
-            }
+        String out = exec("dpm list-owners");
+        String t = out == null ? "" : out.trim();
+        String lower = t.toLowerCase(java.util.Locale.ROOT);
+        if (!lower.contains("unknown command") && !lower.contains("usage:")) {
             return t;
         }
-        return "";
+        StringBuilder sb = new StringBuilder();
+        String policy = exec("dumpsys device_policy");
+        for (String line : (policy == null ? "" : policy).split("\n")) {
+            String s = line.trim();
+            String flat = s.toLowerCase(java.util.Locale.ROOT);
+            if (s.isEmpty() || flat.contains("null")) continue;
+            flat = flat.replace(" ", "");
+            if (flat.contains("deviceowner") || flat.contains("profileowner") || flat.contains("admin=")) {
+                if (sb.length() > 0) sb.append(" · ");
+                sb.append(s);
+            }
+        }
+        return sb.toString();
     }
 
     /** 去掉 help/usage 这类噪音，只留前两行有内容的文字。 */

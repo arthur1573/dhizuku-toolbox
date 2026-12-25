@@ -73,7 +73,6 @@ public class LogActivity extends Activity {
                 generateDiag((Button) v);
             }
         });
-        root.addView(diag);
 
         diagView = new TextView(this);
         diagView.setTextColor(Color.parseColor("#B9BEC7"));
@@ -87,7 +86,6 @@ public class LogActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dlp.topMargin = dp(12);
         diagView.setLayoutParams(dlp);
-        root.addView(diagView);
 
         logView = new TextView(this);
         logView.setTextColor(Color.parseColor("#B9BEC7"));
@@ -119,6 +117,13 @@ public class LogActivity extends Activity {
             }
         });
         root.addView(save);
+
+        // 诊断放在页面下方：日志与两个日志动作之后，读日志时不用回顶部
+        LinearLayout.LayoutParams dgp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dgp.topMargin = dp(16);
+        root.addView(diag, dgp);
+        root.addView(diagView);
 
         Button close = buildButton(T("关闭", "Close"), true);
         close.setOnClickListener(new View.OnClickListener() {
