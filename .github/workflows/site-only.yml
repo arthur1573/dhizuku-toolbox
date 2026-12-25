@@ -22,7 +22,7 @@ jobs:
           echo "apk: $APK"
           curl -sS -L "$BASE/$APK?cb=$RANDOM" -o "$D/$APK"
           curl -sS -L "$BASE/index.html?cb=$RANDOM" -o "$D/index.html"
-          for f in guide.gif ui-1.png ui-2.png ui-3.png; do
+          for f in guide.gif ui-full.png; do
             curl -sS -L -f "$BASE/$f?cb=$RANDOM" -o "$D/$f" || echo "skip $f"
           done
           cp -r docs/site/functions "$D/functions"
