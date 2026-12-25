@@ -22,9 +22,8 @@ jobs:
           echo "apk: $APK"
           curl -sS -L "$BASE/$APK?cb=$RANDOM" -o "$D/$APK"
           curl -sS -L "$BASE/index.html?cb=$RANDOM" -o "$D/index.html"
-          for f in ui-full.png; do
-            curl -sS -L -f "$BASE/$f?cb=$RANDOM" -o "$D/$f" || echo "skip $f"
-          done
+          # 界面长图从仓库取：线上旧的 ui-1..3.png / guide.gif 已删除，回拉会拿到 SPA 兜底页
+          cp docs/images/ui-full.png "$D/ui-full.png"
           cp -r docs/site/functions "$D/functions"
           ls -l "$D"
       - name: Deploy to Pages
