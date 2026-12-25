@@ -418,7 +418,7 @@ final class Installer {
         if (idx >= 0 && idx < apps.length && (!host.isInstalled(apps[idx][1]) || host.needsUpgrade(idx))) {
             statusViews[idx].setText(statusText(status));
             statusViews[idx].setTextColor(Color.parseColor("#F2B33D"));
-            installHint.setText(Text.T("会话返回结果码 ", "Install session returned code ") + status + "（"
+            installHint.setText(Text.T("会话返回结果码 ", "Install session returned code ") + status + Text.T("（", " (")
                     + statusText(status) + Text.T("），改用系统安装器重试。", ", retrying with the system installer."));
             busy = false;
             fallbackInstall(idx);

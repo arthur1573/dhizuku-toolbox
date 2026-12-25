@@ -31,7 +31,8 @@ final class CrashGuard {
             @Override
             public void uncaughtException(Thread thread, Throwable error) {
                 try {
-                    String text = "未捕获异常（线程 " + thread.getName() + "）：\n" + LogFile.stack(error);
+                    String text = Text.T("未捕获异常（线程 ", "Uncaught exception (thread ")
+                            + thread.getName() + Text.T("）：\n", "):\n") + LogFile.stack(error);
                     LogFile.append(app, text);
                     SharedPreferences sp = app.getSharedPreferences(PREF, Context.MODE_PRIVATE);
                     sp.edit().putString(KEY_LAST, text)

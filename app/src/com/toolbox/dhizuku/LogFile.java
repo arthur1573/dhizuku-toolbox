@@ -87,6 +87,6 @@ final class LogFile {
             try { pw.close(); } catch (Throwable ignored) { }
         }
         String s = sw.toString();
-        return s.length() > 8192 ? s.substring(0, 8192) + "\n…（已截断）" : s;
+        return s.length() > 8192 ? s.substring(0, 8192) + Text.T("\n…（已截断）", "\n… (truncated)") : s;
     }
 }

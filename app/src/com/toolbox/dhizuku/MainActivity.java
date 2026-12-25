@@ -40,11 +40,19 @@ public class MainActivity extends Activity {
         return Text.N(zh);
     }
 
-    private static final String[][] APPS = {
-            {"Shizuku", "moe.shizuku.privileged.api", "Shizuku-v13.6.0.apk", "权限桥，无线调试启动"},
-            {"Dhizuku", "com.rosan.dhizuku", "Dhizuku_v2.13.1.apk", "设备所有者共享工具"},
-            {"遥测组件清理", "com.eynnzerr.telemetrycleaner", "TelemetryCleaner-v1.7.apk", "清理预装遥测组件"}
-    };
+    /** 组件表按当前语言构建；切语言后要重建，所以不是 final 常量。 */
+    private static String[][] APPS = buildApps();
+
+    private static String[][] buildApps() {
+        return new String[][]{
+                {"Shizuku", "moe.shizuku.privileged.api", "Shizuku-v13.6.0.apk",
+                        T("权限桥，无线调试启动", "privilege bridge, started via wireless debugging")},
+                {"Dhizuku", "com.rosan.dhizuku", "Dhizuku_v2.13.1.apk",
+                        T("设备所有者共享工具", "shares the device-owner role")},
+                {T("遥测组件清理", "Telemetry Cleaner"), "com.eynnzerr.telemetrycleaner", "TelemetryCleaner-v1.7.apk",
+                        T("清理预装遥测组件", "removes preinstalled telemetry components")}
+        };
+    }
 
     /** 设备注册 / 遥测上报类组件，只处理本机真实存在的项。 */
     private static final String DHIZUKU_PKG = "com.rosan.dhizuku";
@@ -63,6 +71,32 @@ public class MainActivity extends Activity {
             "dpm set-device-owner com.rosan.dhizuku/.server.DhizukuDAReceiver"
     };
     private static final int REQ_SHIZUKU = 4211;
+
+    /** 语言偏好：auto（默认，跟随系统）/ zh / en。 */
+    private static final String PREF_FILE = "prefs";
+    private static final String PREF_LANG = "lang";
+
+    /** 切语言后要重建界面，把当前滚动位置带过去，免得页面跳回顶部；-1 表示不恢复。 */
+    private static int pendingScrollY = -1;
+
+    /** 读语言偏好，先定 Text 的模式再重建组件表，之后所有 T() 才按对的语种取。 */
+    private void applyLang() {
+        String v = langPref();
+        if ("zh".equals(v)) {
+            Text.mode(Text.ZH);
+        } else if ("en".equals(v)) {
+            Text.mode(Text.EN);
+        } else {
+            Text.mode(Text.AUTO);
+        }
+        APPS = buildApps();
+    }
+
+    /** 只认 auto / zh / en，其它值（含没存过）一律按 auto。 */
+    private String langPref() {
+        String v = getSharedPreferences(PREF_FILE, MODE_PRIVATE).getString(PREF_LANG, "auto");
+        return "zh".equals(v) || "en".equals(v) ? v : "auto";
+    }
 
     /** 等用户去设置里开「安装未知应用」时记下来意：-1 无，-2 安装全部，>=0 单个组件。 */
     private static final int PENDING_NONE = -1;
@@ -117,6 +151,7 @@ public class MainActivity extends Activity {
         // 第一件事就装兜底，后面无论哪一步炸都能留下堆栈
         CrashGuard.install(getApplicationContext());
         super.onCreate(savedInstanceState);
+        applyLang();
         try {
             buildUi();
         } catch (Throwable t) {
@@ -196,7 +231,7 @@ public class MainActivity extends Activity {
     private void showBrokenUi(Throwable t) {
         try {
             CrashGuard.install(getApplicationContext());
-            LogFile.append(this, "buildUi 失败：\n" + LogFile.stack(t));
+            LogFile.append(this, T("buildUi 失败：\n", "buildUi failed:\n") + LogFile.stack(t));
             ScrollView scroll = new ScrollView(this);
             scroll.setBackgroundColor(Color.parseColor("#111215"));
             final TextView tv = new TextView(this);
@@ -219,6 +254,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         try {
+            syncSystemLocale();
             refreshInstalled();
             refreshShizukuState();
             refreshDhizukuState();
@@ -226,6 +262,36 @@ public class MainActivity extends Activity {
             resumePendingInstall();
         } catch (Throwable t) {
             log(T("刷新状态时出错：", "Error while refreshing state: ") + t.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * 把界面语言同步给系统，桌面图标名、「设置 → 应用」里的名字才会跟着变。
+     *
+     * <p>API 33 起有 per-app 语言（LocaleManager），可以直接指定；33 以下系统只按全局语言解析
+     * 应用名，App 内选了中文/英文也改不了桌面上的名字。空列表表示跟随系统。
+     * 已经是目标值时不再调用，避免系统反复重建 Activity。
+     */
+    private void syncSystemLocale() {
+        if (android.os.Build.VERSION.SDK_INT < 33) return;
+        try {
+            android.app.LocaleManager lm =
+                    (android.app.LocaleManager) getSystemService("locale");
+            if (lm == null) return;
+            String v = langPref();
+            android.os.LocaleList want;
+            if ("zh".equals(v)) {
+                want = android.os.LocaleList.forLanguageTags("zh-CN");
+            } else if ("en".equals(v)) {
+                want = android.os.LocaleList.forLanguageTags("en");
+            } else {
+                want = android.os.LocaleList.getEmptyLocaleList();
+            }
+            if (!want.equals(lm.getApplicationLocales())) {
+                lm.setApplicationLocales(want);
+            }
+        } catch (Throwable ignored) {
+            // 个别 ROM 没实现 LocaleManager：保持系统语言即可，界面语言仍然按设置走
         }
     }
 
@@ -283,7 +349,7 @@ public class MainActivity extends Activity {
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
 
         TextView title = new TextView(this);
-        title.setText(T("Dhizuku 工具包","Dhizuku Toolbox"));
+        title.setText(T("Dhizuku 工具箱","Dhizuku Toolbox"));
         title.setTextColor(Color.WHITE);
         title.setTextSize(24);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -611,8 +677,77 @@ public class MainActivity extends Activity {
         shellOut.setVisibility(View.GONE);
         root.addView(shellOut);
 
+        // ===== 6 设置：只有语言一项，放页面最底下 =====
+        root.addView(buildDivider());
+
+        TextView setTitle = new TextView(this);
+        setTitle.setText(T("6 设置", "6 Settings"));
+        setTitle.setTextColor(Color.WHITE);
+        setTitle.setTextSize(18);
+        setTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        root.addView(setTitle);
+
+        TextView langSub = new TextView(this);
+        langSub.setTextColor(Color.parseColor("#8E929A"));
+        langSub.setTextSize(12);
+        langSub.setPadding(0, dp(8), 0, 0);
+        langSub.setText(T("界面语言。默认跟随系统，切换后界面立刻重建。",
+                "Interface language. Follows the system by default; the UI rebuilds right after switching."));
+        root.addView(langSub);
+
+        LinearLayout langRow = new LinearLayout(this);
+        langRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams langRowLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        langRowLp.topMargin = dp(10);
+        langRow.setLayoutParams(langRowLp);
+
+        final String[] langKeys = {"auto", "zh", "en"};
+        final String[] langLabels = {T("跟随系统", "System"), "中文", "English"};
+        String curLang = langPref();
+        for (int i = 0; i < langKeys.length; i++) {
+            final String key = langKeys[i];
+            boolean on = key.equals(curLang);
+            TextView chip = new TextView(this);
+            chip.setText(langLabels[i]);
+            chip.setTextSize(13);
+            chip.setGravity(android.view.Gravity.CENTER);
+            chip.setTextIsSelectable(false);
+            chip.setPadding(dp(6), dp(11), dp(6), dp(11));
+            chip.setTextColor(on ? Color.WHITE : Color.parseColor("#B9BEC7"));
+            chip.setBackgroundColor(Color.parseColor(on ? "#5A595B" : "#1A1C21"));
+            if (on) chip.setTypeface(Typeface.DEFAULT_BOLD);
+            LinearLayout.LayoutParams chipLp = new LinearLayout.LayoutParams(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) chipLp.leftMargin = dp(8);
+            chip.setLayoutParams(chipLp);
+            chip.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    if (key.equals(langPref())) return;
+                    pendingScrollY = scrollView == null ? 0 : scrollView.getScrollY();
+                    getSharedPreferences(PREF_FILE, MODE_PRIVATE).edit().putString(PREF_LANG, key).commit();
+                    recreate();
+                }
+            });
+            langRow.addView(chip);
+        }
+        root.addView(langRow);
+
         scroll.addView(root);
         setContentView(scroll);
+
+        // 切语言重建后回到原来的位置：内容刚加完还没测量，等下一帧再滚
+        if (pendingScrollY >= 0) {
+            final int backTo = pendingScrollY;
+            pendingScrollY = -1;
+            scroll.post(new Runnable() {
+                @Override
+                public void run() {
+                    scroll.scrollTo(0, backTo);
+                }
+            });
+        }
     }
 
     // ===== 应用内更新：查 GitHub Release → 下载 → 覆盖安装 =====
@@ -813,7 +948,7 @@ public class MainActivity extends Activity {
     private void refreshOne(int i) {
         if (unsupported(i)) {
             statusViews[i].setText(T("本机不支持", "Not supported") + T("（需 Android ", " (needs Android ")
-                    + androidName(bundledMinSdk(i)) + "）");
+                    + androidName(bundledMinSdk(i)) + T("）", ")"));
             statusViews[i].setTextColor(Color.parseColor("#767B84"));
             return;
         }
@@ -1201,13 +1336,13 @@ public class MainActivity extends Activity {
 
         dhizukuOwnerCached = owner;
         if (owner) {
-            dhizukuView.setText("Dhizuku：" + ver + T(" 已激活运行中（设备所有者）"," · active as device owner"));
+            dhizukuView.setText(T("Dhizuku：", "Dhizuku: ") + ver + T(" 已激活运行中（设备所有者）"," · active as device owner"));
             dhizukuView.setTextColor(Color.parseColor("#4CC38A"));
         } else if (admin) {
-            dhizukuView.setText("Dhizuku：" + ver + T(" 已注册为设备管理员，但还不是设备所有者"," · registered as device admin, not device owner yet"));
+            dhizukuView.setText(T("Dhizuku：", "Dhizuku: ") + ver + T(" 已注册为设备管理员，但还不是设备所有者"," · registered as device admin, not device owner yet"));
             dhizukuView.setTextColor(Color.parseColor("#F2B33D"));
         } else {
-            dhizukuView.setText("Dhizuku：" + ver + T(" 已安装，未激活"," · installed, not active"));
+            dhizukuView.setText(T("Dhizuku：", "Dhizuku: ") + ver + T(" 已安装，未激活"," · installed, not active"));
             dhizukuView.setTextColor(Color.parseColor("#F2B33D"));
         }
     }
@@ -1573,7 +1708,7 @@ public class MainActivity extends Activity {
     }
 
     /** 开发者选项未开时的指引：没有它就没有无线调试，Shizuku 起不来。 */
-    private static final String DEV_GUIDE =
+    private static final String DEV_GUIDE_ZH =
             "Dhizuku 要成为设备所有者，最后一步是 dpm set-device-owner，这条命令只能由 shell 执行。"
             + "免 root 时这个 shell 就是 Shizuku，而 Shizuku 的启动依赖「无线调试」，无线调试开关只在开发者选项里。\n\n"
             + "1. 打开「设置 → 关于手机」（部分机型在「设置 → 系统 → 关于手机」）。\n\n"
@@ -1587,24 +1722,38 @@ public class MainActivity extends Activity {
             + "手机已 root 的话也可以跳过 Shizuku，直接在 root shell 里执行：\n"
             + "dpm set-device-owner com.rosan.dhizuku/.server.DhizukuDAReceiver";
 
+    private static final String DEV_GUIDE_EN =
+            "Making Dhizuku the device owner ends with dpm set-device-owner, and that command can only run from a shell.\n"
+            + "Without root that shell is Shizuku, and Shizuku starts from Wireless debugging — which only exists in Developer options.\n\n"
+            + "1. Open Settings → About phone (on some models: Settings → System → About phone).\n\n"
+            + "2. Find Software version (sometimes Build number) and tap it 7 times.\n\n"
+            + "3. Enter your lock-screen password; the system says “You are now a developer”.\n\n"
+            + "4. Go back to Settings → System management / More settings → Developer options and switch it on.\n\n"
+            + "5. Inside Developer options, enable Wireless debugging (keep the phone on Wi-Fi).\n\n"
+            + "6. Come back to this page and tap Start Shizuku.\n\n"
+            + "If Dhizuku is already activated you can skip all this: the device-owner role persists, so Developer options can stay off.\n"
+            + "Only the Shizuku-based blockers and telemetry cleanup will report “Shizuku is not running”.\n\n"
+            + "On a rooted phone you can skip Shizuku and run this in a root shell:\n"
+            + "dpm set-device-owner com.rosan.dhizuku/.server.DhizukuDAReceiver";
+
     /** 按当前语言取操作流程 / 三份指引。 */
     private String flowText() {
-        return FLOW;
+        return T(FLOW_ZH, FLOW_EN);
     }
 
     private String accGuide() {
-        return ACC_GUIDE;
+        return T(ACC_GUIDE_ZH, ACC_GUIDE_EN);
     }
 
     private String privacyGuide() {
-        return PRIVACY_GUIDE;
+        return T(PRIVACY_GUIDE_ZH, PRIVACY_GUIDE_EN);
     }
 
     private String devGuide() {
-        return DEV_GUIDE;
+        return T(DEV_GUIDE_ZH, DEV_GUIDE_EN);
     }
 
-    private static final String FLOW =
+    private static final String FLOW_ZH =
             "适用机型：vivo（OriginOS / Funtouch OS）。\n"
             + "清理步骤是按 vivo 的原子隐私系统、vivo 账号结构写的，其它品牌请换成对应入口。\n\n"
             + "操作流程（从上往下做，别跳步）\n\n"
@@ -1623,11 +1772,36 @@ public class MainActivity extends Activity {
             + "    不打开就只走 Shizuku 的普通权限，增强功能不生效。\n\n"
             + "7. 之后可把豆包装回来；要撤销激活，用页尾「5 完成」里的「取消激活」。";
 
-    private static final String ACC_GUIDE =
+    private static final String FLOW_EN =
+            "Applies to vivo phones (OriginOS / Funtouch OS).\n"
+            + "The cleanup steps mirror vivo's Privacy Space and vivo account layout; on other brands use the equivalent screens.\n\n"
+            + "Work top to bottom; don't skip steps.\n\n"
+            + "1. Install the three components one by one. It only counts as done when all three rows read Installed.\n\n"
+            + "2. Start Shizuku: turn on Wireless debugging, then tap Start via Wireless debugging inside Shizuku.\n"
+            + "    The pairing field is really a notification and is often collapsed: allow notifications for Shizuku, turn off Silent notifications,\n"
+            + "    enable banners, and let iManager allow autostart and high background power use. Once the 6-digit code shows up, don't close the dialog:\n"
+            + "    pull down the shade, expand the Shizuku notification, type the code, then tap Pair in the system dialog.\n"
+            + "    Back here the Shizuku row turns green; tap Allow in the dialog to grant access.\n\n"
+            + "3. In 3 Dhizuku setup do the first three steps in order:\n"
+            + "    3.1 Delete accounts → 3.2 Reset Privacy Space → 3.3 Uninstall Doubao.\n"
+            + "    Each one shows manual instructions; afterwards check the log shows no accounts and only the owner user left.\n\n"
+            + "4. At the end of that section tap 3.4 Activate Dhizuku via Shizuku and let the log finish.\n\n"
+            + "5. Watch the line under 3.4: green “active as device owner” means success.\n\n"
+            + "6. Open Telemetry Cleaner, go into its settings and turn on Enhanced mode —\n"
+            + "    without it only plain Shizuku permissions apply and the extra cleanup does nothing.\n\n"
+            + "7. You can reinstall Doubao afterwards. To revoke activation, use Deactivate under 5 Done at the bottom of the page.";
+
+    private static final String ACC_GUIDE_ZH =
             "账号请手动删除：设置 → 用户与账号 → 点该账号 → 底部「删除账号」。";
 
-    private static final String PRIVACY_GUIDE =
+    private static final String ACC_GUIDE_EN =
+            "Delete the account by hand: Settings → Users & accounts → tap the account → Delete account at the bottom.";
+
+    private static final String PRIVACY_GUIDE_ZH =
             "原子隐私系统会占一个用户，重置会清空其中数据：进原子隐私系统 → 打开里面的「设置」→ 更多设置 → 底部「重置原子隐私系统」。";
+
+    private static final String PRIVACY_GUIDE_EN =
+            "Privacy Space occupies a user and resetting it wipes everything inside: open Privacy Space → open Settings inside it → More settings → Reset Privacy Space at the bottom.";
 
     /** 只有说明、没有后续动作的提示框。 */
     private void showGuide(String title, String guide) {

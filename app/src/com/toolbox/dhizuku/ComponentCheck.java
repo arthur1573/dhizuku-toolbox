@@ -43,7 +43,7 @@ final class ComponentCheck {
     private static final String[][] REMOTE = {
             {"Shizuku", "13.6.0", "RikkaApps/Shizuku"},
             {"Dhizuku", "2.13.1", "iamr0s/Dhizuku"},
-            {"遥测组件清理", "1.7", "eynnzerr/TelemetryCleaner"}
+            {"TelemetryCleaner", "1.7", "eynnzerr/TelemetryCleaner"}
     };
 
     private ComponentCheck() {

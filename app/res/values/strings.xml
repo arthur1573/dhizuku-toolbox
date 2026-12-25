@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 桌面图标名与最近任务里显示的名字；英文在 values-en/strings.xml -->
+    <string name="app_name">Dhizuku 工具箱</string>
+    <string name="log_title">日志</string>
+</resources>

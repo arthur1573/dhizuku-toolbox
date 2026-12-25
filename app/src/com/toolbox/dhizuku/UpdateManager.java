@@ -199,14 +199,19 @@ final class UpdateManager {
                                 && !latestSha.equalsIgnoreCase(selfSha);
                         if (!newer && !rebuilt) {
                             status(Text.T("已是最新版本 v", "Already up to date, v") + versionName(act)
-                                    + "（versionCode " + installedVersionCode(act)
-                                    + Text.T("，与线上包一致", ", identical to the online build") + "）。", C_OK);
+                                    + Text.T("（versionCode ", " (versionCode ") + installedVersionCode(act)
+                                    + Text.T("，与线上包一致）。", ", identical to the online build)."), C_OK);
                             return;
                         }
-                        host.confirm(Text.T(rebuilt ? "发现同一版本的新构建 " : "发现新版本 ", "New version ") + tag,
-                                Text.T("当前 v", "Current v") + versionName(act) + "（versionCode " + installedVersionCode(act) + "）"
+                        host.confirm((rebuilt ? Text.T("发现同一版本的新构建 ", "New build of the same version ")
+                : Text.T("发现新版本 ", "New version ")) + tag,
+                                Text.T("当前 v", "Current v") + versionName(act)
+                                        + Text.T("（versionCode ", " (versionCode ") + installedVersionCode(act) + Text.T("）", ")")
                                         + Text.T("，最新 ", ", latest ") + tag
-                                        + (latestVc > 0 ? "（versionCode " + latestVc + "，" : "（") + rel[2] + Text.T("）。\n\n", ").\n\n")
+                                        + (latestVc > 0
+                                            ? Text.T("（versionCode ", " (versionCode ") + latestVc + Text.T("，", ", ")
+                                            : Text.T("（", " ("))
+                                        + rel[2] + Text.T("）。\n\n", ").\n\n")
                                         + Text.T("下载后在本应用内直接覆盖安装，不用去网页重新下载；设备所有者与应用数据都不受影响。", "It downloads and installs over this build inside the app; no trip back to the website, and device owner plus app data stay intact."),
                                 new Runnable() {
                                     @Override
@@ -351,7 +356,7 @@ final class UpdateManager {
                             String cls = t instanceof ChecksumMismatch ? "" : t.getClass().getSimpleName();
                             String msg = t.getMessage() == null ? "" : t.getMessage();
                             status(Text.T("下载失败：", "Download failed: ")
-                                    + (cls.length() == 0 ? msg : cls + (msg.length() == 0 ? "" : "（" + msg + "）"))
+                                    + (cls.length() == 0 ? msg : cls + (msg.length() == 0 ? "" : Text.T("（", " (") + msg + Text.T("）", ")")))
                                     + Text.T("，可重试，或到 dhizuku-toolbox.pages.dev 手动下载。", ". Retry, or download manually from dhizuku-toolbox.pages.dev."), C_ERR);
                         }
                     });

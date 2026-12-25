@@ -29,11 +29,11 @@ public class ApkProvider extends ContentProvider {
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         String name = uri.getLastPathSegment();
         if (name == null || name.contains("/") || name.contains("..")) {
-            throw new FileNotFoundException("非法文件名");
+            throw new FileNotFoundException(Text.T("非法文件名", "Illegal file name"));
         }
         File dir = new File(getContext().getCacheDir(), "apk");
         if (!dir.exists() && !dir.mkdirs()) {
-            throw new FileNotFoundException("无法创建缓存目录");
+            throw new FileNotFoundException(Text.T("无法创建缓存目录", "Cannot create the cache folder"));
         }
         File target = new File(dir, name);
         try {
@@ -58,12 +58,12 @@ public class ApkProvider extends ContentProvider {
                 }
                 if (tmp.length() == 0 || !tmp.renameTo(target)) {
                     tmp.delete();
-                    throw new FileNotFoundException("无法准备 " + name);
+                    throw new FileNotFoundException(Text.T("无法准备 ", "Cannot prepare ") + name);
                 }
             }
             return ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_READ_ONLY);
         } catch (Throwable t) {
-            throw new FileNotFoundException("无法提供 " + name + "：" + t);
+            throw new FileNotFoundException(Text.T("无法提供 ", "Cannot serve ") + name + Text.T("：", ": ") + t);
         }
     }
 
