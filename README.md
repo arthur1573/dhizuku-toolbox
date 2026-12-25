@@ -2,69 +2,96 @@
 
 [English](README.en.md)　·　中文
 
-给 vivo / OriginOS 手机用的 Dhizuku 部署工具。APK 里打包了 Shizuku、Dhizuku、遥测组件清理三个应用，装完把 Dhizuku 设为设备所有者，遥测组件交给专用应用清理。全程不需要 Root，也不需要电脑。界面中英双语，默认跟随系统语言。
+`com.toolbox.dhizuku` · versionName 4.0 · versionCode 见 `version.txt`
+
+vivo / OriginOS 上的免 root Dhizuku 部署器。APK 内置 Shizuku 13.6.0、Dhizuku 2.13.1、TelemetryCleaner 1.7 三个上游原版包，在应用内安装、引导清掉阻塞项、把 Dhizuku 设为设备所有者，再用同一套权限清理厂商遥测组件。
+
+> 设备所有者为系统级身份，只能手动撤销，带该身份时应用无法卸载。发布签名必须与下述证书一致，否则老用户需先卸载才能升级。
 
 ## 下载
 
 手机打开 **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)**，下载安装。首次需要允许「安装未知应用」；新版本直接覆盖，不用卸载。
 
-文件名固定为 `DhizukuToolbox-v4.0.apk`，每次发版覆盖同名文件，收藏的直链长期有效。
+文件名固定为 `DhizukuToolbox-v4.0.apk`（R2 上为 `dhizuku-toolbox-4.0.apk`），每次发版覆盖同名文件，收藏的直链长期有效。
 
 | 线路 | 地址 |
 |---|---|
-| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/ （文件名见 [latest.json](https://dhizuku-toolbox.pages.dev/latest.json) 的 `file`，当前就一个，不随版本变） |
-| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/ （对象名同 `file`，把 `DhizukuToolbox` 换成 `dhizuku-toolbox`） |
-| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/latest |
+| Cloudflare Pages | <https://dhizuku-toolbox.pages.dev/> |
+| Cloudflare R2 | <https://pub-a307354ef46d491a977537361a335951.r2.dev/> |
+| GitHub Release | <https://github.com/arthur1573/dhizuku-toolbox/releases/latest> |
 
-需要 Android 9 以上（Shizuku 的无线调试配对要 Android 11 以上）。查版本：设置 → 关于手机 → Android 版本。
+## 环境
 
-## 如何使用
+| 项 | 要求 |
+|---|---|
+| 系统 | Android 9（API 28）以上，targetSdk 34 |
+| Shizuku 配对 | 无线调试需 Android 11 以上 |
+| 前置 | 无 root、无电脑；权限全部来自 Shizuku 的 shell（UID 2000） |
+| 权限 | `REQUEST_INSTALL_PACKAGES`、`INTERNET`、`ACCESS_NETWORK_STATE`、`QUERY_ALL_PACKAGES`、`moe.shizuku.manager.permission.API_V23` |
 
-<img src="https://dhizuku-toolbox.pages.dev/ui-full.png?v=1" width="360" alt="Dhizuku 工具箱界面总览">
+## 实现要点
 
-界面从上到下五块流程，按顺序走完即可；最下方还有一块「设置」，只有界面语言一项。图里是三个组件已装好、Dhizuku 已激活的状态（截图早于设置区，那块在最底下）。
+- **组件安装**：三份上游 APK 放在 `app/assets/`，走 `PackageInstaller` 会话，`STATUS_PENDING_USER_ACTION` 时拉起系统确认界面，不静默安装。
+- **权限链路**：只用 Shizuku 的 Binder 代理（`libs/{api,provider,aidl,shared}/classes.jar`），不请求 root。shell 权限被 ROM 拦截的组件，交由上游 TelemetryCleaner 的 `app_process` 通道处理，本应用不代做。
+- **设备所有者的硬前置**：`DevicePolicyManager` 要求设备上没有额外用户、没有 AccountManager 账号、且已无 device owner，三者缺一即被系统拒绝：
+    - 额外 Android 用户（vivo 原子隐私系统会占一个）→ `pm list users` 多于机主就失败；
+    - 系统账号（豆包注册在 AccountManager 的账号在「用户与账号」里删不掉）→ `dpm` 报 `already has accounts`；
+    - 已有 device owner → 先撤销再激活。
 
-**1 安装组件**
+    点「用 Shizuku 激活 Dhizuku」会先跑一遍预检，结果按阻塞项拼成黄字提示；通过后打开 Dhizuku，由用户点它界面的「激活（通过 Shizuku）」。
 
-点「安装全部」，按顺序装 Shizuku、Dhizuku、遥测组件清理。三行都显示「已安装」才算完。行右侧写装没装、什么版本；内置版本更新时显示「可升级到 x.x」，点这一行覆盖安装。
+- **不可逆操作不代执行**：卸载、禁用、清理一律跳到系统界面或上游应用里由人确认，本应用不静默做。
+- **组件版本**：`ComponentCheck.REMOTE` 存内置版本；线上最新版本由 Pages Function `docs/site/functions/components.json.js` 聚合上游 Releases，应用读 `https://dhizuku-toolbox.pages.dev/components.json`，不直连 GitHub。
+- **双语文案**：`Text.T(zh, en)` 承载全部界面文案，`Text.MODE` 取 AUTO/ZH/EN（prefs 键 `lang`）；切换走 `recreate()` 并恢复 `scrollView` 位置，`strings.xml` / `values-en` 只放应用名与日志页标题。API 33+ 通过 `LocaleManager.setApplicationLocales` 同步给系统，桌面图标名随之变化。
+- **日志与诊断**：`LogFile` 写 `Android/data/com.toolbox.dhizuku/files/logs/toolbox.log`（超 512 KB 转存 `.1`）；`CrashGuard` 记录上次异常退出，首屏挂提示条；`Diagnostics` 汇总机型、系统、组件状态、账号与用户列表、日志尾部 60 行并复制到剪贴板。
 
-**2 Shizuku 设置**
+## 目录
 
-- **配对 Shizuku**：打开无线调试开关（手机连 Wi-Fi）。开发者选项没开时，点它会先给出开启步骤——关于手机 → 软件版本号连点 7 次。
-- **启动 Shizuku**：拉起 Shizuku 的配对，下方显示等待秒数与结果。配对码输入框是一条系统通知，不在本应用里：下拉通知栏展开 Shizuku 那条通知，输入六位码，回系统弹窗点「配对」，再回本页。状态行变绿即成。
+| 路径 | 内容 |
+|---|---|
+| `app/AndroidManifest.xml` | 版本、权限、一个 receiver 与两个 provider |
+| `app/src/com/toolbox/dhizuku/` | `MainActivity`、`Installer`、`InstallReceiver`、`ApkProvider`、`ComponentCheck`、`UpdateManager`、`ShellRunner`、`LogFile`、`LogActivity`、`Diagnostics`、`CrashGuard`、`Text` |
+| `app/res/` | 图标、`values` / `values-en` |
+| `app/assets/` | 三个上游组件 APK，`aapt2 -A` 打进包 |
+| `libs/{api,provider,aidl,shared}/classes.jar` | Shizuku AIDL 依赖 |
+| `build.sh` | 无 Gradle 构建：`aapt2` → `javac` → `d8` → `zipalign` → `apksigner` |
+| `version.txt` | versionCode |
+| `docs/BUILD.md` | 构建、签名、CI、Cloudflare 镜像细则 |
+| `docs/site/` | Pages 站点与 Functions |
 
-**3 Dhizuku 设置**
+## 构建
 
-前三步是清障，任一项没清系统都会拒绝设置设备所有者。三个按钮点开都是手动步骤说明，看完点「知道了」，按提示自己在系统里做。
+```bash
+export ANDROID_SDK_ROOT=/path/to/sdk   # 需含 build-tools 34 与 platforms/android-34
+KS_PASS=你的口令 bash build.sh
+```
 
-- **3.1 删除账户**：设置 → 用户与账号 → 点该账号 → 底部「删除账号」。账号没删净时 `dpm` 一律报 `already has accounts`。
-- **3.2 重置原子隐私系统**：它额外占一个 Android 用户，存在时无法设设备所有者。入口在原子隐私系统内部的「设置」→ 更多设置 → 底部「重置原子隐私系统」，重置会清空里面的数据。
-- **3.3 卸载豆包**：豆包在 AccountManager 里挂了自带的账号，在「用户与账号」里删不掉，卸掉应用才行。
-- **3.4 用 Shizuku 激活 Dhizuku**：先预检，通过后打开 Dhizuku，点它界面的「激活（通过 Shizuku）」完成。回来后看 3.4 下面那行状态：绿字「已激活运行中（设备所有者）」即成功；黄字会写明卡在哪。
+可覆盖 `KS`（密钥库路径）、`KS_ALIAS`、`OUT`（产物路径）。签名、SDK 布局、`d8` 依赖与 CI 守门规则见 [docs/BUILD.md](docs/BUILD.md)。
 
-**4 清理遥测**
+## 发布契约
 
-只有一栏「打开遥测组件清理」。清理动作全在它里面做，进它的设置启动「增强版」，否则只走 Shizuku 普通权限，受系统保护的组件清不掉。
+| 项 | 值 |
+|---|---|
+| 签名证书 SHA-256 | `178eaa3117d32f3bb003a8fffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc` |
+| versionName | `4.0`，与分支名一致 |
+| versionCode | `version.txt`，改代码时手动 +1；CI 只校验未回退 |
+| Release 资产名 | `DhizukuToolbox-v4.0.apk`，固定名同名覆盖 |
+| 更新清单 | `https://dhizuku-toolbox.pages.dev/latest.json` |
 
-**5 完成**
+## 排错
 
-激活后不操作就一直保持设备所有者身份。要撤销点「取消激活」，它会直接打开 Dhizuku，再按提示手动取消，别卸载应用。
+| 现象 | 处理 |
+|---|---|
+| 激活按钮报额外用户 / 系统账号 | 按「删除账户」「重置原子隐私系统」「卸载豆包」三步清掉阻塞项后重试，`pm list users` 与 `dumpsys account` 可在页内 Shell 区自查 |
+| Shizuku 未运行或未授权 | 先「启动 Shizuku」完成无线调试配对，再在激活区允许授权 |
+| 应用内更新下载后校验失败 | 换线路重试：R2 固定名 → 历史 `-vcNN` 兜底；末尾 `?v=<versionCode>` 用于绕开 CDN 缓存 |
+| 崩溃后无法复现 | 首屏红条进日志页看堆栈，或点「生成诊断信息」把快照贴出来 |
 
-「查看日志」进入独立页面，记录每一步和设备原始输出，同时写入 `Android/data/com.toolbox.dhizuku/files/logs/toolbox.log`（超过 512 KB 转存一份 `.1`）。
+## 第三方组件
 
-上次运行如果是异常退出，首屏标题下方会挂一条红色提示，点它直接进日志页看堆栈。
+三个组件为上游原版未修改，版权归各自作者，许可证与完整声明见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
-日志页顶部的「生成诊断信息」会把机型、系统版本、三个组件的版本与状态、账号与用户列表、最后 60 行日志拼成一段文本并自动复制，反馈问题时直接粘贴，不用再逐条找。
-
-再往下是 Shell 区：以 shell 身份执行命令（需要 Shizuku 授权），几条常用命令点一下即复制并填入输入框，结果显示在输入框下方。
-
-最底下是「设置」：界面语言三档（跟随系统 / 中文 / English），切换后界面就地重建，滚动位置保留。Android 13 及以上还会同步给系统，桌面图标名跟着变（「Dhizuku 工具箱」/「Dhizuku Toolbox」）；Android 12 及以下桌面名只跟全局系统语言。
-
-## 组件来源
-
-三个组件打包在 APK 内，均为上游原版未修改，版权归各自作者，许可证见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
-
-| 组件 | 版本 | 来源 |
+| 组件 | 内置版本 | 上游 |
 |---|---|---|
 | Shizuku | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) |
 | Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) |

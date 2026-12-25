@@ -2,69 +2,96 @@
 
 [中文](README.md)　·　English
 
-A Dhizuku deployment tool for vivo / OriginOS phones. The APK bundles three apps — Shizuku, Dhizuku and Telemetry Cleaner. Install them, make Dhizuku the device owner, and let the dedicated app clean up the telemetry components. No root, no computer. The UI is bilingual; it follows the system language by default.
+`com.toolbox.dhizuku` · versionName 4.0 · versionCode in `version.txt`
+
+A root-free Dhizuku deployment tool for vivo / OriginOS. The APK bundles three unmodified upstream packages — Shizuku 13.6.0, Dhizuku 2.13.1, Telemetry Cleaner 1.7 — installs them from inside the app, walks the user past the blockers, sets Dhizuku as device owner, and then uses the same privileges to clean vendor telemetry components.
+
+> Device owner is a system-level role: it can only be revoked by hand, and the app cannot be uninstalled while it holds that role. The release signature must match the certificate below, or existing users have to uninstall before upgrading.
 
 ## Download
 
 Open **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)** on your phone and install. The first time you will need to allow installing unknown apps; later versions install straight over the old one, no uninstall needed.
 
-The file name is fixed as `DhizukuToolbox-v4.0.apk` and is overwritten in place on every release, so a direct link you save keeps working.
+The file name is fixed as `DhizukuToolbox-v4.0.apk` (`dhizuku-toolbox-4.0.apk` on R2) and is overwritten in place on every release, so a direct link you save keeps working.
 
 | Route | Address |
 |---|---|
-| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/ (file name in [latest.json](https://dhizuku-toolbox.pages.dev/latest.json) under `file` — there is only one, and it does not change with the version) |
-| Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/ (object name equals `file`, with `DhizukuToolbox` replaced by `dhizuku-toolbox`) |
-| GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/latest |
+| Cloudflare Pages | <https://dhizuku-toolbox.pages.dev/> |
+| Cloudflare R2 | <https://pub-a307354ef46d491a977537361a335951.r2.dev/> |
+| GitHub Release | <https://github.com/arthur1573/dhizuku-toolbox/releases/latest> |
 
-Requires Android 9 or newer (Shizuku's wireless-debugging pairing needs Android 11 or newer). To check: Settings → About phone → Android version.
+## Requirements
 
-## How to use
+| Item | Requirement |
+|---|---|
+| OS | Android 9 (API 28) or newer, targetSdk 34 |
+| Shizuku pairing | wireless debugging needs Android 11 or newer |
+| Prerequisites | no root, no computer; all privileges come from Shizuku's shell (UID 2000) |
+| Permissions | `REQUEST_INSTALL_PACKAGES`, `INTERNET`, `ACCESS_NETWORK_STATE`, `QUERY_ALL_PACKAGES`, `moe.shizuku.manager.permission.API_V23` |
 
-<img src="https://dhizuku-toolbox.pages.dev/ui-full.png?v=1" width="360" alt="Dhizuku Toolbox interface overview">
+## Implementation notes
 
-Five numbered blocks run top to bottom; work through them in order. A sixth block, Settings, sits at the very bottom with one item: UI language. The screenshot shows all three components installed and Dhizuku active (it was taken before the Settings block existed — that one is at the very bottom).
+- **Component install**: the three upstream APKs live in `app/assets/` and are installed through `PackageInstaller` sessions; `STATUS_PENDING_USER_ACTION` launches the system confirmation, nothing is installed silently.
+- **Privilege path**: only Shizuku's Binder proxies are used (`libs/{api,provider,aidl,shared}/classes.jar`), no root is requested. Components that the ROM blocks at shell level are left to upstream Telemetry Cleaner's `app_process` channel; this app does not act on their behalf.
+- **Hard preconditions for device owner**: `DevicePolicyManager` refuses while the device has extra users, has AccountManager accounts, or already has a device owner. Hence:
+    - extra Android users (vivo's Privacy Space occupies one) → fails as soon as `pm list users` shows more than the owner;
+    - system accounts (Doubao's account is not removable under Users & accounts) → `dpm` reports `already has accounts`;
+    - an existing device owner → revoke it first.
 
-**1 Install components**
+    Tapping "Activate Dhizuku via Shizuku" runs the pre-checks first; blockers come back as a yellow list. Once they pass, Dhizuku opens and the user taps "Activate (via Shizuku)" there.
 
-Tap "Install all" to install Shizuku, Dhizuku and Telemetry Cleaner in order. It is done when all three rows read "Installed". The right side of each row shows whether it is installed and which version; when a newer build is bundled in a new APK of this app, the row offers to update and tapping it installs over the old one.
+- **Irreversible actions are never automated**: uninstall, disable and cleanup always hand over to the system UI or the upstream app for a human confirmation.
+- **Component versions**: `ComponentCheck.REMOTE` holds the bundled versions; the latest upstream versions are aggregated by the Pages Function `docs/site/functions/components.json.js` and read from `https://dhizuku-toolbox.pages.dev/components.json`, so the app never calls GitHub directly.
+- **Bilingual UI**: every string goes through `Text.T(zh, en)`, with `Text.MODE` set to AUTO/ZH/EN (prefs key `lang`); switching calls `recreate()` and restores the `scrollView` offset, while `strings.xml` / `values-en` only carry the app name and the log page title. On API 33+ `LocaleManager.setApplicationLocales` syncs the choice to the system, which also changes the launcher label.
+- **Logging**: `LogFile` writes `Android/data/com.toolbox.dhizuku/files/logs/toolbox.log` (rotated to `.1` past 512 KB); `CrashGuard` records an abnormal exit and surfaces it on the first screen; `Diagnostics` collects model, OS, component states, accounts and users, plus the last 60 log lines, and copies the result.
 
-**2 Shizuku setup**
+## Layout
 
-- **Pair Shizuku**: turn on Wireless debugging (phone on Wi-Fi). If Developer options are off, tapping it first walks you through enabling them — About phone → tap the software version number 7 times.
-- **Start Shizuku**: brings up Shizuku's pairing and shows the wait time and result underneath. The pairing code is a system notification, not something in this app: pull down the notification shade, expand the Shizuku notification, type the six-digit code, tap "Pair" in the system dialog, then come back here. The status line turns green when it worked.
+| Path | Contents |
+|---|---|
+| `app/AndroidManifest.xml` | versions, permissions, one receiver and two providers |
+| `app/src/com/toolbox/dhizuku/` | `MainActivity`, `Installer`, `InstallReceiver`, `ApkProvider`, `ComponentCheck`, `UpdateManager`, `ShellRunner`, `LogFile`, `LogActivity`, `Diagnostics`, `CrashGuard`, `Text` |
+| `app/res/` | icons, `values` / `values-en` |
+| `app/assets/` | three upstream component APKs, packed with `aapt2 -A` |
+| `libs/{api,provider,aidl,shared}/classes.jar` | Shizuku AIDL dependencies |
+| `build.sh` | Gradle-free build: `aapt2` → `javac` → `d8` → `zipalign` → `apksigner` |
+| `version.txt` | versionCode |
+| `docs/BUILD.md` | build, signing, CI and Cloudflare mirror details |
+| `docs/site/` | Pages site and Functions |
 
-**3 Dhizuku setup**
+## Build
 
-The first three steps clear blockers. If any of them is left, the system will refuse to set a device owner. Each of the three buttons opens manual instructions; read them, tap "Got it", and do the steps yourself in the system.
+```bash
+export ANDROID_SDK_ROOT=/path/to/sdk   # needs build-tools 34 and platforms/android-34
+KS_PASS=your-pass bash build.sh
+```
 
-- **3.1 Delete accounts**: Settings → Users & accounts → tap the account → "Delete account" at the bottom. While an account remains, `dpm` always reports `already has accounts`.
-- **3.2 Reset Privacy Space**: it occupies an extra Android user, and a device owner cannot be set while it exists. The entry point is inside Privacy Space: Settings → More settings → "Reset Privacy Space" at the bottom. Resetting wipes its data.
-- **3.3 Uninstall Doubao**: Doubao registers its own account in AccountManager, which cannot be removed from Users & accounts — the app itself has to go.
-- **3.4 Activate Dhizuku via Shizuku**: pre-checks run first; once they pass, Dhizuku opens and you tap "Activate (via Shizuku)" in its UI. Back here, look at the status line under 3.4: green "active as device owner" means done; yellow tells you where it stopped.
+`KS` (keystore path), `KS_ALIAS` and `OUT` can be overridden. Signing, SDK layouts, `d8` inputs and the CI gates are documented in [docs/BUILD.md](docs/BUILD.md).
 
-**4 Clean telemetry**
+## Release contract
 
-The only row is "Open Telemetry Cleaner". All cleaning happens inside that app; start its enhanced mode in its settings, otherwise it only has ordinary Shizuku permission and cannot touch system-protected components.
+| Item | Value |
+|---|---|
+| Signing certificate SHA-256 | `178eaa3117d32f3bb003a8fffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc` |
+| versionName | `4.0`, matching the branch name |
+| versionCode | `version.txt`, bumped by hand with each code change; CI only checks it did not go backwards |
+| Release asset | `DhizukuToolbox-v4.0.apk`, fixed name overwritten in place |
+| Update manifest | `https://dhizuku-toolbox.pages.dev/latest.json` |
 
-**5 Done**
+## Troubleshooting
 
-Once activated, the device owner role stays until you revoke it. To revoke, tap "Deactivate" — it opens Dhizuku for you, then follow the prompt to deactivate manually. Do not uninstall the app to get rid of it.
-
-"View log" opens a separate page that records every step plus the device's raw output, and also writes it to `Android/data/com.toolbox.dhizuku/files/logs/toolbox.log` (rotated to a `.1` copy past 512 KB).
-
-If the last run ended with a crash, a red strip appears under the title on the first screen; tapping it goes straight to the stack trace in the log page.
-
-At the top of the log page, "Generate diagnostics" assembles model, OS version, the version and state of all three components, the account and user lists and the last 60 log lines into one block of text and copies it automatically — paste that when reporting a problem instead of hunting for details.
-
-Further down is the Shell area: run commands as shell (needs Shizuku authorization). A few common commands can be tapped to copy and fill them into the input; output shows below the input.
-
-At the very bottom is Settings: UI language in three choices (System / 中文 / English). Switching rebuilds the UI in place and keeps your scroll position. On Android 13 and newer the choice is also handed to the system, so the launcher label follows ("Dhizuku Toolbox" / "Dhizuku 工具箱"); on Android 12 and older the launcher label only follows the global system language.
+| Symptom | Fix |
+|---|---|
+| The activation button reports extra users or accounts | Clear the blockers via "Delete accounts", "Reset Privacy Space" and "Uninstall Doubao", then retry; check `pm list users` and `dumpsys account` in the in-app Shell area |
+| Shizuku not running or not authorized | Run "Start Shizuku" and finish wireless pairing, then allow the permission request at the activation step |
+| In-app update downloads but fails verification | Switch route: fixed-name R2 object → legacy `-vcNN` fallback; the `?v=<versionCode>` suffix exists to bypass CDN caching |
+| A crash that cannot be reproduced | Follow the red strip on the first screen into the log, or tap "Generate diagnostics" and paste the snapshot |
 
 ## Components
 
-All three are bundled inside the APK, unmodified from upstream. Copyright belongs to their respective authors; licenses are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+All three are unmodified upstream builds; copyright belongs to their respective authors. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for licenses and full notices.
 
-| Component | Version | Source |
+| Component | Bundled | Upstream |
 |---|---|---|
 | Shizuku | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) |
 | Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) |

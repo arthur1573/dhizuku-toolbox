@@ -33,10 +33,12 @@ KS_PASS=你的口令 bash build.sh
 ## 目录
 
 ```
-app/AndroidManifest.xml   版本号、权限、两个 provider 声明
-app/src/                  MainActivity（UI 与全部逻辑）、InstallReceiver、ApkProvider
-app/res/                  图标与布局资源
-app/assets/               四个组件的原始 APK，构建时用 aapt2 -A 打进包里
+app/AndroidManifest.xml   版本号、权限、一个 receiver 与两个 provider 声明
+app/src/                  MainActivity、Installer、InstallReceiver、ApkProvider、
+                          ComponentCheck、UpdateManager、ShellRunner、
+                          LogFile、LogActivity、Diagnostics、CrashGuard、Text
+app/res/                  图标与 resources（values / values-en）
+app/assets/               三个组件的原始 APK（Shizuku / Dhizuku / TelemetryCleaner），构建时用 aapt2 -A 打进包里
 libs/{api,provider,aidl,shared}/classes.jar   Shizuku AIDL 依赖
 build.sh                  构建脚本
 ```
@@ -68,8 +70,8 @@ done
 |---|---|
 | 触发 | push 到 `4.0`（改 README / docs 不触发）、手动 Run workflow |
 | Release 名 / tag | 分支名 `4.0` → tag `v4.0`、标题 `Dhizuku 工具箱 4.0` |
-| 发版方式 | tag 已存在就 `gh release upload --clobber` 上传**新的资产名**（不覆盖历史包），不存在则 `gh release create` |
-| versionCode | **单独一个文件**：仓库根的 `version.txt`（一行数字），推送前必须已手动 +1；`build.sh` 用 `aapt2 link --version-code` 打进去，CI 只和 Release 里已发布的最大号比对，没变大就判失败（详见下节） |
+| 发版方式 | tag 已存在就 `gh release upload --clobber` 用**同名资产**覆盖（不累积历史包），不存在则 `gh release create`；上传后按白名单清掉其余资产，Release 里只留当前这一个 APK |
+| versionCode | **单独一个文件**：仓库根的 `version.txt`（一行数字），推送前必须已手动 +1；`build.sh` 用 `aapt2 link --version-code` 打进去，CI 读 Release 说明里的 `versionCode N` 与它比对，没变大就判失败（详见下节） |
 | 并发 | 同一 ref 连续推送取消上一轮，只留最新 |
 
 仓库需配置两个 Secret：
@@ -86,18 +88,20 @@ done
 3. `v3` 签名方案必须为 `true`；`minSdk < 28` 时还要求 `v2`（`minSdk ≥ 28` 时 apksigner 只出 v3，v3 自 Android 9 起支持，属正常结果）；
 4. `versionCode` 递增由 `Check versionCode` 步骤把关（见下节），这里只回显。
 
-发完 Release 还要更新 Pages / R2 的 `latest.json`（yournote 仓库的 `r2-put.yml`、`pages-deploy.yml`），以及 README 的下载链接与版本号。SHA-256 只出现在 Release 说明和 `latest.json` 里，README 不写死——构建不可复现，写进文档每次都得改。
+发完 Release，同一个 job 里接着更新 Pages / R2 的 `latest.json`（见「Cloudflare 镜像」一节），不再跨仓库派发 yournote 的工作流。SHA-256 只出现在 Release 说明和 `latest.json` 里，README 不写死——构建不可复现，写进文档每次都得改。
 
 ### versionCode 与产物文件名
 
 分支名和 `versionName` 都固定成 `4.0`，每次发布只能靠 `versionCode` 区分，所以它**单独存一个文件**：
 
-- 位置：仓库根的 `version.txt`，就一行数字（如 `72`）；
+- 位置：仓库根的 `version.txt`，就一行数字（如 `82`）；
 - 规矩：**每次改代码时手动 +1**，和代码改动一起提交，值等于这次要发的号；
 - 怎么打进去：`build.sh` 读 `version.txt`，通过 `aapt2 link --version-code <n> --replace-version` 写进 APK；`--version-code` 只在 manifest 缺这个字段时注入，必须配 `--replace-version` 才会覆盖，`app/AndroidManifest.xml` 里的 `versionCode="33"` 只是兜底，正常构建用不到；
-- CI 只守门：`Check versionCode` 读 `version.txt` 的值，再从 Release 已有资产名里解析 `-vcNN` 取最大号，不更大就报错退出，不自动改号、也不覆盖旧资产。
+- CI 只守门：`Check versionCode` 读 `version.txt` 的值，再从 `gh release view --json body` 取 Release 说明里的 `versionCode N`（说明由本工作流生成，格式 `**Dhizuku 工具箱 4.0（versionCode N）**`），不更大就报错退出，不自动改号。说明被手改过则正则取不到值，这一步会退化为不阻断。
 
-产物文件名一律带 versionCode：GitHub 资产 `DhizukuToolbox-v4.0-vc72.apk`、Pages 同路径、R2 对象 `dhizuku-toolbox-4.0-vc72.apk`。同一个 tag 下会累积多个包，Assets 列表里按名字排序和版本新旧没有关系——要比较就解析名字里的 `-vcNN`，或者直接 `aapt2 dump badging` 读包。历史上 `head -1` 取「第一个资产」算出过重复号，撞掉了同名资产，才改成现在这样。
+产物文件名固定，不带 versionCode：GitHub 资产与 Pages 路径都是 `DhizukuToolbox-v4.0.apk`，R2 对象是 `dhizuku-toolbox-4.0.apk`。每次发版覆盖同名文件，好处是外部索引站（如 shizuku-modules 的目录页，release 信息有 7 天缓存）和用户收藏的直链永远指向当前包；代价是覆盖走「删旧传新」，Release 的下载计数每次归零，且替换过程中有几十秒无资产的空窗。`latest.json` 的 `url` 带 `?v=<versionCode>`，用来绕开 CDN 对同名文件的缓存。
+
+历史上资产名带过 `-vcNN`，同一个 tag 下累积多个包，结果目录站缓存里的链接长期指向已删除的旧包，才改成现在这样。
 
 本地构建读同一个 `version.txt`，所以本地测试包和正式包里号一致；装了测试包之后 App 内「检查更新」不会提示同号的正式包，这是预期行为。
 
@@ -110,7 +114,7 @@ done
 | Secret 名 | `CF_API_TOKEN`（仓库级） |
 | Token 权限 | Account → R2 Storage:Edit、Cloudflare Pages:Edit（Cloudflare 的 token 本身是账号级的，一把能用遍所有仓库） |
 | 缺失时 | 整步跳过，只留 warning，GitHub Release 照常发布 |
-| 做什么 | 上传 `dhizuku-toolbox-<版本>.apk` 与 `dhizuku-toolbox-latest.json` 到 R2 桶 `yournote-apk`，再把 `docs/site/index.html` 填值后连同 APK、`latest.json` 一起 `wrangler pages deploy` |
+| 做什么 | 上传 `dhizuku-toolbox-4.0.apk` 与 `dhizuku-toolbox-latest.json` 到 R2 桶 `yournote-apk`，再把 `docs/site/index.html` 填值后连同 APK、`latest.json` 一起 `wrangler pages deploy`（R2 与 Pages 并行）；随后清掉 R2 里按 versionCode 命名的历史对象 |
 | 账号 ID | 不另存，运行时用 token 查 `/accounts` 得到 |
 
 GitHub 个人账号**没有**「用户级 Actions Secrets」（只有 Codespaces 有 user secrets），能跨仓库共享的只有 **Organization secret**。所以「一把钥匙所有仓库都能用」的现实做法是：Cloudflare 侧那一把 token 通用，各仓库各存一份同名 `CF_API_TOKEN`。真要集中管理，得把仓库放进自己创建的组织，改用 org secret。
@@ -119,7 +123,7 @@ GitHub 个人账号**没有**「用户级 Actions Secrets」（只有 Codespaces
 
 - 默认分支即主线（现在是 `4.0`），版本号与分支名对齐：分支 `4.0` 对应 `versionName 4.0`。
 - 分支只在你明确要求时才建：分支名取下一个版本号（`versionName` / `versionCode` 各 +1），建完设为默认分支，并把 `build.yml` 里的 `branches` 列表换成新分支。
-- 发版后同步 Pages / R2 清单与 README 的下载链接、版本号（哈希不上 README）。
+- 发版后 Pages / R2 清单由 CI 同步，README 的下载链接因为是固定名也不用改；只有换 tag（如 `v5.0`）时才需要更新 README 里的文件名与版本号（哈希不上 README）。
 
 ## 常见失败
 
