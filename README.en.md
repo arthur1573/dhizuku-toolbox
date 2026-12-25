@@ -29,6 +29,15 @@ The file name is fixed as `DhizukuToolbox-v4.0.apk` (`dhizuku-toolbox-4.0.apk` o
 | Prerequisites | no root, no computer; all privileges come from Shizuku's shell (UID 2000) |
 | Permissions | `REQUEST_INSTALL_PACKAGES`, `INTERNET`, `ACCESS_NETWORK_STATE`, `QUERY_ALL_PACKAGES`, `moe.shizuku.manager.permission.API_V23` |
 
+minSdk for each of the four packages, read from their own manifests; the highest one wins, which is why this app needs Android 9:
+
+| Package | Version | minSdk | Minimum OS |
+|---|---|---|---|
+| Dhizuku 工具箱 | 4.0 | 28 | Android 9 |
+| Shizuku | 13.6.0 | 24 | Android 7.0 |
+| Dhizuku | 2.13.1 | 23 | Android 6.0 |
+| TelemetryCleaner | 1.7 | 28 | Android 9 |
+
 ## Implementation notes
 
 - **Component install**: the three upstream APKs live in `app/assets/` and are installed through `PackageInstaller` sessions; `STATUS_PENDING_USER_ACTION` launches the system confirmation, nothing is installed silently.

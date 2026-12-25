@@ -29,6 +29,15 @@ vivo / OriginOS 上的免 root Dhizuku 部署器。APK 内置 Shizuku 13.6.0、D
 | 前置 | 无 root、无电脑；权限全部来自 Shizuku 的 shell（UID 2000） |
 | 权限 | `REQUEST_INSTALL_PACKAGES`、`INTERNET`、`ACCESS_NETWORK_STATE`、`QUERY_ALL_PACKAGES`、`moe.shizuku.manager.permission.API_V23` |
 
+四个包各自的 minSdk（取自各自 APK 的 manifest，整体取最高者，所以本应用要求 Android 9）：
+
+| 包 | 版本 | minSdk | 最低系统 |
+|---|---|---|---|
+| Dhizuku 工具箱 | 4.0 | 28 | Android 9 |
+| Shizuku | 13.6.0 | 24 | Android 7.0 |
+| Dhizuku | 2.13.1 | 23 | Android 6.0 |
+| 遥测组件清理 | 1.7 | 28 | Android 9 |
+
 ## 实现要点
 
 - **组件安装**：三份上游 APK 放在 `app/assets/`，走 `PackageInstaller` 会话，`STATUS_PENDING_USER_ACTION` 时拉起系统确认界面，不静默安装。
