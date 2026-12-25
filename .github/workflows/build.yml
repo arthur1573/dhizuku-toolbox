@@ -152,15 +152,10 @@ jobs:
           set -euo pipefail
           APK="$RUNNER_TEMP/DhizukuToolbox-$TAG-vc$VC.apk"
           BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/*/ | sort -V | tail -1)
-          echo "SDK=$ANDROID_SDK_ROOT BT=$BT VC=$VC"; ls -l "$APK" || true
-          ls "$BT" | tr '\n' ' '; echo
-          "$BT/apksigner" version 2>&1 | head -2 || true
-
-          BADGE=$("$BT/aapt2" dump badging "$APK" || true)
-          echo "BADGE_HEAD:"; printf '%s\n' "$BADGE" | head -3
-          PKG=$(printf '%s\n' "$BADGE" | grep -oP "package: name='\K[^']+" | head -1 || true)
-          MIN=$(printf '%s\n' "$BADGE" | grep -oP "sdkVersion:'\K[0-9]+" | head -1 || true)
-          echo "PKG=[$PKG] MIN=[$MIN]"
+          BADGE=$("$BT/aapt2" dump badging "$APK")
+          PKG=$(printf '%s\n' "$BADGE" | grep -oP "package: name='\K[^']+" | head -1)
+          # build-tools 34 输出 sdkVersion:'28'，37 起改叫 minSdkVersion:'28'，两种都要收
+          MIN=$(printf '%s\n' "$BADGE" | grep -oiP "(?:min)?sdkversion:'\K[0-9]+" | head -1)
           [ "$PKG" = "com.toolbox.dhizuku" ] || { echo "::error::包名变了（$PKG），老用户无法覆盖安装"; exit 1; }
 
           CERTS=$("$BT/apksigner" verify --print-certs "$APK")
@@ -171,7 +166,7 @@ jobs:
           printf '%s\n' "$VERIFY" | grep -q 'v3 scheme (APK Signature Scheme v3): true' \
             || { echo "::error::缺少 v3 签名"; exit 1; }
           # minSdk≥28 时 apksigner 只出 v3（v3 自 Android 9 起支持），低版本才需要 v2
-          if [ "$MIN" -lt 28 ]; then
+          if [ -n "$MIN" ] && [ "$MIN" -lt 28 ]; then
             printf '%s\n' "$VERIFY" | grep -q 'v2 scheme (APK Signature Scheme v2): true' \
               || { echo "::error::minSdk=$MIN 需要 v2 签名，Android 7+ 覆盖安装会被拒"; exit 1; }
           fi

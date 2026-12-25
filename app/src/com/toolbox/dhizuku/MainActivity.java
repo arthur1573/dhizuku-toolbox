@@ -417,7 +417,7 @@ public class MainActivity extends Activity {
         });
         root.addView(uninstallButton);
 
-        Button accButton = buildButton(T("① 删除账户（含手动步骤）","① Delete accounts"), false);
+        Button accButton = buildButton(T("① 删除账户","① Delete accounts"), false);
         accButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -426,19 +426,11 @@ public class MainActivity extends Activity {
         });
         root.addView(accButton);
 
-        Button privacyButton = buildButton(T("② 重置原子隐私系统（含手动步骤）","② Reset Privacy Space"), false);
+        Button privacyButton = buildButton(T("② 重置原子隐私系统","② Reset Privacy Space"), false);
         privacyButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                showGuide(T("② 重置原子隐私系统","② Reset Privacy Space"),
-                        privacyGuide(),
-                        T("自动移除该用户","Remove that user automatically"),
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                resetPrivacySpace();
-                            }
-                        });
+                showGuide(T("② 重置原子隐私系统","② Reset Privacy Space"), privacyGuide());
             }
         });
         root.addView(privacyButton);
@@ -1758,56 +1750,6 @@ public class MainActivity extends Activity {
                     }
                 })
                 .show();
-    }
-
-    /** ② 原子隐私系统会创建一个额外用户，直接 remove-user 即可解除阻塞。 */
-    private void resetPrivacySpace() {
-        if (busyActivate) {
-            return;
-        }
-        busyActivate = true;
-        log("");
-        log(T("② 重置原子隐私系统","② Reset Privacy Space"));
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    if (!requireShizuku()) {
-                        return;
-                    }
-                    String users = exec("pm list users");
-                    log(users.trim());
-                    java.util.LinkedHashSet<Integer> ids = new java.util.LinkedHashSet<>();
-                    Matcher um = Pattern.compile("UserInfo\\{(\\d+):([^:}]*):").matcher(users);
-                    while (um.find()) {
-                        int id = Integer.parseInt(um.group(1));
-                        String name = um.group(2);
-                        if (id != 0) {
-                            ids.add(id);
-                            log(T("发现额外用户 ","Extra user found: ") + id + "（" + name + "）");
-                        }
-                    }
-                    if (ids.isEmpty()) {
-                        log(T("只有机主用户，已通过。","Only the owner user. Passed."));
-                        return;
-                    }
-                    for (Integer id : ids) {
-                        String r = exec("pm remove-user " + id);
-                        log("pm remove-user " + id + " → " + r.trim().replace("\n", " "));
-                    }
-                    log(T("用户列表复查：","User list re-check:"));
-                    log(exec("pm list users").trim());
-                    log(T("如果还有残留，去 设置→原子隐私系统→右上角设置→重置 一次。","If anything remains, go to Settings → Atomic Privacy System → top-right settings → Reset once."));
-                } finally {
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            busyActivate = false;
-                        }
-                    });
-                }
-            }
-        }).start();
     }
 
     /** ③ 豆包自己带账号，不卸载无法激活。 */
