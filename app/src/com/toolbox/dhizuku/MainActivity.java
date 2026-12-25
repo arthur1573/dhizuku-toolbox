@@ -439,14 +439,8 @@ public class MainActivity extends Activity {
         doubaoButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                confirmRun(T("卸载豆包","Uninstall Doubao"),
-                        T("豆包（com.larus.nova）会在系统账户里注册一个自己的账号 —— 这不是它登录的普通账号，而是挂在 AccountManager 里的账号，在「用户与账号」里手动删不掉。","Doubao (com.larus.nova) registers its own account in AccountManager - not a normal login account, and it cannot be removed from Users & accounts."),
-                        new Runnable() {
-                            @Override
-                            public void run() {
-                                uninstallDoubao();
-                            }
-                        });
+                showGuide(T("卸载豆包","Uninstall Doubao"),
+                        T("豆包（com.larus.nova）会在系统账户里注册一个自己的账号 —— 这不是它登录的普通账号，而是挂在 AccountManager 里的账号，在「用户与账号」里手动删不掉。","Doubao (com.larus.nova) registers its own account in AccountManager - not a normal login account, and it cannot be removed from Users & accounts."));
             }
         });
         root.addView(doubaoButton);
@@ -1750,40 +1744,6 @@ public class MainActivity extends Activity {
                     }
                 })
                 .show();
-    }
-
-    /** ③ 豆包自己带账号，不卸载无法激活。 */
-    private void uninstallDoubao() {
-        if (busyActivate) {
-            return;
-        }
-        busyActivate = true;
-        log("");
-        log(T("③ 卸载豆包","③ Uninstall Doubao"));
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    if (!requireShizuku()) {
-                        return;
-                    }
-                    if (!isInstalled(DOUBAO_PKG)) {
-                        log(T("没检测到豆包安装记录，跳过。","No Doubao install record; skipping."));
-                        return;
-                    }
-                    String r = exec("pm uninstall --user 0 " + DOUBAO_PKG);
-                    log("pm uninstall " + DOUBAO_PKG + " → " + r.trim().replace("\n", " "));
-                    log(isInstalled(DOUBAO_PKG) ? T("卸载未成功，去 设置→应用 手动卸载。","Uninstall failed; remove it manually in Settings → Apps.") : T("豆包已卸载，可以回去点「激活」。","Doubao uninstalled; you can activate now."));
-                } finally {
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            busyActivate = false;
-                        }
-                    });
-                }
-            }
-        }).start();
     }
 
     private boolean requireShizuku() {
