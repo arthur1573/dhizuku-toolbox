@@ -10,6 +10,11 @@ on:
       - 'docs/**'
       - '.github/**'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '只构建校验，不发版、不推 Cloudflare'
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -43,9 +48,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # runner 镜像自带 Android SDK；有 android-34 + build-tools 就直接用，没有才下载，省掉十几秒
       - name: Install Android SDK
         run: |
           set -euo pipefail
+          PREBUILT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          BT=$(ls -d "$PREBUILT"/build-tools/*/ 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$BT" ] && [ -x "$BT/aapt2" ] && [ -f "$PREBUILT/platforms/android-34/android.jar" ]; then
+            echo "复用 runner 自带 SDK：$PREBUILT（build-tools ${BT}）"
+            echo "ANDROID_SDK_ROOT=$PREBUILT" >> "$GITHUB_ENV"
+            "$BT/aapt2" version
+            exit 0
+          fi
+          echo "自带 SDK 不全，下载 cmdline-tools"
           SDK_ROOT="$RUNNER_TEMP/android-sdk"
           mkdir -p "$SDK_ROOT/cmdline-tools"
           curl -sSL -o "$RUNNER_TEMP/cmdline-tools.zip" \
@@ -185,6 +200,7 @@ jobs:
 
       # 每次推送都发版：Release 名与 tag 取分支名，资产直接覆盖
       - name: Create or update GitHub Release
+        if: github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.meta.outputs.tag }}
@@ -221,9 +237,16 @@ jobs:
               --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" --latest
           fi
 
+      - name: Cache npm for wrangler
+        if: env.CF_TOKEN_SET == 'true' && (github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run != 'true')
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-wrangler3-${{ runner.os }}
+
       # Cloudflare 镜像：本仓库自己的 secret，不再跨仓库派发 younote 的工作流
       - name: Publish to Cloudflare (R2 + Pages)
-        if: env.CF_TOKEN_SET == 'true'
+        if: env.CF_TOKEN_SET == 'true' && (github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run != 'true')
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           GH_TOKEN: ${{ github.token }}
