@@ -74,6 +74,33 @@ final class LogFile {
         }
     }
 
+    /** 取日志最后若干行，给诊断文本用；读不到就是空串。 */
+    static String tail(Context c, int lines) {
+        if (lines <= 0) return "";
+        java.io.BufferedReader r = null;
+        java.util.ArrayDeque<String> keep = new java.util.ArrayDeque<String>();
+        try {
+            File f = file(c);
+            if (!f.exists() || f.length() == 0) return "";
+            r = new java.io.BufferedReader(new java.io.InputStreamReader(
+                    new java.io.FileInputStream(f), "UTF-8"));
+            String ln;
+            while ((ln = r.readLine()) != null) {
+                keep.addLast(ln);
+                if (keep.size() > lines) keep.removeFirst();
+            }
+        } catch (Throwable t) {
+            return "";
+        } finally {
+            try { if (r != null) r.close(); } catch (Throwable ignored) { }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String ln : keep) {
+            sb.append(ln).append('\n');
+        }
+        return sb.toString();
+    }
+
     /** 异常堆栈转短文本，最多 8 KB，避免把日志撑爆。 */
     static String stack(Throwable t) {
         if (t == null) return "";

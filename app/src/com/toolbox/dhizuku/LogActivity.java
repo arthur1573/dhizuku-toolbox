@@ -33,6 +33,7 @@ public class LogActivity extends Activity {
     private static final int REQ_SAVE = 4301;
 
     private TextView logView;
+    private TextView diagView;
     private ScrollView scroll;
 
     private static String T(String zh, String en) {
@@ -61,9 +62,32 @@ public class LogActivity extends Activity {
         sub.setTextColor(Color.parseColor("#8E929A"));
         sub.setTextSize(12);
         sub.setPadding(0, dp(8), 0, 0);
-        sub.setText(T("记录本应用的每一次操作。反馈问题时可复制，也可存成文件。",
-                "Every action this app performed. Copy it or save it to a file when reporting a problem."));
+        sub.setText(T("记录本应用的每一次操作。「生成诊断信息」会把机型、系统、组件状态和日志尾部拼成一段，粘贴即用。",
+                "Every action this app performed. Generate diagnostics bundles device, OS, component state and the log tail into one paste-ready block."));
         root.addView(sub);
+
+        Button diag = buildButton(T("生成诊断信息", "Generate diagnostics"), true);
+        diag.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                generateDiag((Button) v);
+            }
+        });
+        root.addView(diag);
+
+        diagView = new TextView(this);
+        diagView.setTextColor(Color.parseColor("#B9BEC7"));
+        diagView.setTextSize(11);
+        diagView.setTypeface(Typeface.MONOSPACE);
+        diagView.setPadding(dp(12), dp(12), dp(12), dp(12));
+        diagView.setBackgroundColor(Color.parseColor("#12181A"));
+        diagView.setTextIsSelectable(true);
+        diagView.setVisibility(View.GONE);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlp.topMargin = dp(12);
+        diagView.setLayoutParams(dlp);
+        root.addView(diagView);
 
         logView = new TextView(this);
         logView.setTextColor(Color.parseColor("#B9BEC7"));
@@ -158,6 +182,51 @@ public class LogActivity extends Activity {
             return "…" + sb.substring(sb.length() - TAIL_CHARS);
         }
         return sb.toString();
+    }
+
+    /** 诊断要跑 shell，丢后台；拿到后摊在按钮下方，同时复制到剪贴板。 */
+    private void generateDiag(final Button trigger) {
+        final String idle = T("生成诊断信息", "Generate diagnostics");
+        trigger.setEnabled(false);
+        trigger.setText(T("正在读取…", "Reading…"));
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String text;
+                try {
+                    text = Diagnostics.build(getApplicationContext());
+                } catch (Throwable t) {
+                    text = T("生成诊断信息失败：", "Cannot generate diagnostics: ")
+                            + t.getClass().getSimpleName();
+                }
+                final String result = text;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        trigger.setEnabled(true);
+                        trigger.setText(idle);
+                        if (diagView != null) {
+                            diagView.setVisibility(View.VISIBLE);
+                            diagView.setText(result);
+                        }
+                        copyDiag(result);
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void copyDiag(String text) {
+        try {
+            android.content.ClipboardManager cm =
+                    (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("dhizuku-diagnostics", text));
+            Toast.makeText(this, T("诊断信息已复制，直接粘贴即可。",
+                    "Diagnostics copied; paste it where it is needed."), Toast.LENGTH_LONG).show();
+        } catch (Throwable t) {
+            Toast.makeText(this, T("复制失败：", "Copy failed: ") + t.getClass().getSimpleName(),
+                    Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void copyLog() {

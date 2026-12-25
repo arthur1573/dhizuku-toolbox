@@ -79,6 +79,9 @@ public class MainActivity extends Activity {
     /** 切语言后要重建界面，把当前滚动位置带过去，免得页面跳回顶部；-1 表示不恢复。 */
     private static int pendingScrollY = -1;
 
+    /** 上次异常退出的堆栈，首屏要挂一条可见提示，不能只写进日志里没人看。 */
+    private String pendingCrash;
+
     /** 读语言偏好，先定 Text 的模式再重建组件表，之后所有 T() 才按对的语种取。 */
     private void applyLang() {
         String v = langPref();
@@ -152,6 +155,8 @@ public class MainActivity extends Activity {
         CrashGuard.install(getApplicationContext());
         super.onCreate(savedInstanceState);
         applyLang();
+        // 先取出来：首屏要挂提示条，等 buildUi 跑完再取就晚了
+        pendingCrash = CrashGuard.takeLast(this);
         try {
             buildUi();
         } catch (Throwable t) {
@@ -217,10 +222,9 @@ public class MainActivity extends Activity {
             log(T("安装结果监听没挂上：", "Could not hook the install listener: ")
                     + t.getClass().getSimpleName() + T("，装完请手动刷新。", "; refresh manually after installing."));
         }
-        // 上次是不是崩着退的：直接把堆栈摊在日志里，省得用户只说一句「闪退了」
-        String lastCrash = CrashGuard.takeLast(this);
-        if (lastCrash != null) {
-            log(T("上次运行异常退出：", "Last run ended with a crash:") + "\n" + lastCrash);
+        // 上次是不是崩着退的：堆栈留一份到日志里，首屏那条提示只是入口
+        if (pendingCrash != null) {
+            log(T("上次运行异常退出：", "Last run ended with a crash:") + "\n" + pendingCrash);
         }
     }
 
@@ -358,6 +362,26 @@ public class MainActivity extends Activity {
 
         titleRow.setPadding(0, 0, 0, dp(16));
         root.addView(titleRow);
+
+        if (pendingCrash != null) {
+            TextView crashBar = new TextView(this);
+            crashBar.setText(T("上次运行异常退出，点这里看日志 →",
+                    "Last run ended with a crash. Tap to view the log →"));
+            crashBar.setTextSize(13);
+            crashBar.setTextColor(Color.parseColor("#FF8A8A"));
+            crashBar.setBackgroundColor(Color.parseColor("#3A2225"));
+            crashBar.setPadding(dp(14), dp(12), dp(14), dp(12));
+            crashBar.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    startActivity(new Intent(MainActivity.this, LogActivity.class));
+                }
+            });
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cp.bottomMargin = dp(14);
+            root.addView(crashBar, cp);
+        }
 
 
 
