@@ -156,9 +156,11 @@ jobs:
           ls "$BT" | tr '\n' ' '; echo
           "$BT/apksigner" version 2>&1 | head -2 || true
 
-          BADGE=$("$BT/aapt2" dump badging "$APK")
-          PKG=$(printf '%s\n' "$BADGE" | grep -oP "package: name='\K[^']+" | head -1)
-          MIN=$(printf '%s\n' "$BADGE" | grep -oP "sdkVersion:'\K[0-9]+" | head -1)
+          BADGE=$("$BT/aapt2" dump badging "$APK" || true)
+          echo "BADGE_HEAD:"; printf '%s\n' "$BADGE" | head -3
+          PKG=$(printf '%s\n' "$BADGE" | grep -oP "package: name='\K[^']+" | head -1 || true)
+          MIN=$(printf '%s\n' "$BADGE" | grep -oP "sdkVersion:'\K[0-9]+" | head -1 || true)
+          echo "PKG=[$PKG] MIN=[$MIN]"
           [ "$PKG" = "com.toolbox.dhizuku" ] || { echo "::error::包名变了（$PKG），老用户无法覆盖安装"; exit 1; }
 
           CERTS=$("$BT/apksigner" verify --print-certs "$APK")
