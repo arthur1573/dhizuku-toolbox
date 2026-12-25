@@ -1,14 +1,18 @@
 # Dhizuku 工具箱
 
-给 vivo / OriginOS 手机用的 Dhizuku 部署工具。APK 里打包了 Shizuku、Dhizuku、遥测组件清理三个应用，装完把 Dhizuku 设为设备所有者，遥测组件交给专用应用清理。全程不需要 Root，也不需要电脑。
+[English](README.en.md)　·　中文
+
+给 vivo / OriginOS 手机用的 Dhizuku 部署工具。APK 里打包了 Shizuku、Dhizuku、遥测组件清理三个应用，装完把 Dhizuku 设为设备所有者，遥测组件交给专用应用清理。全程不需要 Root，也不需要电脑。界面中英双语，默认跟随系统语言。
 
 ## 下载
 
 手机打开 **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)**，下载安装。首次需要允许「安装未知应用」；新版本直接覆盖，不用卸载。
 
+文件名固定为 `DhizukuToolbox-v4.0.apk`，每次发版覆盖同名文件，收藏的直链长期有效。
+
 | 线路 | 地址 |
 |---|---|
-| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/ （文件名带 versionCode，以 [latest.json](https://dhizuku-toolbox.pages.dev/latest.json) 的 `file` 为准） |
+| Cloudflare Pages | https://dhizuku-toolbox.pages.dev/ （文件名见 [latest.json](https://dhizuku-toolbox.pages.dev/latest.json) 的 `file`，当前就一个，不随版本变） |
 | Cloudflare R2 | https://pub-a307354ef46d491a977537361a335951.r2.dev/ （对象名同 `file`，把 `DhizukuToolbox` 换成 `dhizuku-toolbox`） |
 | GitHub Release | https://github.com/arthur1573/dhizuku-toolbox/releases/latest |
 
@@ -18,7 +22,7 @@
 
 <img src="https://dhizuku-toolbox.pages.dev/ui-full.png?v=1" width="360" alt="Dhizuku 工具箱界面总览">
 
-界面从上到下五块，按顺序走完即可。图里是三个组件已装好、Dhizuku 已激活的状态。
+界面从上到下五块流程，按顺序走完即可；最下方还有一块「设置」，只有界面语言一项。图里是三个组件已装好、Dhizuku 已激活的状态（截图早于设置区，那块在最底下）。
 
 **1 安装组件**
 
@@ -44,11 +48,17 @@
 
 **5 完成**
 
-激活后不操作就一直保持设备所有者身份。要撤销点「取消激活」，它会直接打开 Dhizuku，在 Dhizuku 右上角菜单选「取消激活」，别卸载应用。
+激活后不操作就一直保持设备所有者身份。要撤销点「取消激活」，它会直接打开 Dhizuku，再按提示手动取消，别卸载应用。
 
-「查看日志」进入独立页面，记录每一步和设备原始输出，同时写入 `Android/data/com.toolbox.dhizuku/files/logs/toolbox.log`（超过 512 KB 转存一份 `.1`）。反馈问题时把日志复制出来。
+「查看日志」进入独立页面，记录每一步和设备原始输出，同时写入 `Android/data/com.toolbox.dhizuku/files/logs/toolbox.log`（超过 512 KB 转存一份 `.1`）。
 
-页面最下面是 Shell 区：以 shell 身份执行命令（需要 Shizuku 授权），几条常用命令点一下即复制并填入输入框，结果显示在输入框下方。
+上次运行如果是异常退出，首屏标题下方会挂一条红色提示，点它直接进日志页看堆栈。
+
+日志页顶部的「生成诊断信息」会把机型、系统版本、三个组件的版本与状态、账号与用户列表、最后 60 行日志拼成一段文本并自动复制，反馈问题时直接粘贴，不用再逐条找。
+
+再往下是 Shell 区：以 shell 身份执行命令（需要 Shizuku 授权），几条常用命令点一下即复制并填入输入框，结果显示在输入框下方。
+
+最底下是「设置」：界面语言三档（跟随系统 / 中文 / English），切换后界面就地重建，滚动位置保留。Android 13 及以上还会同步给系统，桌面图标名跟着变（「Dhizuku 工具箱」/「Dhizuku Toolbox」）；Android 12 及以下桌面名只跟全局系统语言。
 
 ## 组件来源
 
