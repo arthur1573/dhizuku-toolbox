@@ -303,30 +303,37 @@ jobs:
           print("site ready:", sorted(os.listdir(out)))
           PY
 
-          echo "→ R2 objects"
-          pairs=("dhizuku-toolbox-$VERSION-vc$VC.apk:$APK" "dhizuku-toolbox-latest.json:$RUNNER_TEMP/site/latest.json")
-          for pair in "${pairs[@]}"; do
-            key="${pair%%:*}"; file="${pair#*:}"
-            code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
-              "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/r2/buckets/yournote-apk/objects/$key" \
-              -H "Authorization: Bearer $CF_API_TOKEN" \
-              -H "Content-Type: application/octet-stream" \
-              --data-binary @"$file")
-            echo "  $key -> $code"
-            [ "$code" = "200" ] || { echo "::error::R2 上传失败：$key ($code)"; exit 1; }
-          done
+          # R2 与 Pages 并行：两边都要上传这个 7MB 的包，串行等于等两遍
+          echo "→ R2 objects（后台，和 Pages 部署并行）"
+          (
+            pairs=("dhizuku-toolbox-$VERSION-vc$VC.apk:$APK" "dhizuku-toolbox-latest.json:$RUNNER_TEMP/site/latest.json")
+            for pair in "${pairs[@]}"; do
+              key="${pair%%:*}"; file="${pair#*:}"
+              code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
+                "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/r2/buckets/yournote-apk/objects/$key" \
+                -H "Authorization: Bearer $CF_API_TOKEN" \
+                -H "Content-Type: application/octet-stream" \
+                --data-binary @"$file")
+              echo "  $key -> $code"
+              [ "$code" = "200" ] || { echo "::error::R2 上传失败：$key ($code)"; exit 1; }
+            done
+          ) &
+          R2_PID=$!
 
           echo "→ Pages 部署"
           export CLOUDFLARE_API_TOKEN="$CF_API_TOKEN" CLOUDFLARE_ACCOUNT_ID="$ACCOUNT"
           cd "$RUNNER_TEMP/site"
-          npx --yes wrangler@3 pages deploy . \
+          # --prefer-offline：优先用 actions/cache 里的 npm 缓存，少一次 registry 校验
+          npx --yes --prefer-offline wrangler@3 pages deploy . \
             --project-name=dhizuku-toolbox --branch=main --commit-dirty=true
 
+          wait "$R2_PID" || { echo "::error::R2 上传失败（见上面的状态码）"; exit 1; }
+
           echo "→ 回读校验"
-          for i in 1 2 3 4 5; do
+          for i in 1 2 3; do
             got=$(curl -sS -L "https://dhizuku-toolbox.pages.dev/latest.json?cb=$RANDOM" \
               | python3 -c "import json,sys;print(json.load(sys.stdin)['sha256'])" 2>/dev/null || echo none)
             [ "$got" = "$SHA256" ] && { echo "Pages latest.json 已是 $SHA256"; break; }
-            sleep 3
+            [ "$i" -lt 3 ] && sleep 2
           done
           [ "${got:-}" = "$SHA256" ] || echo "::warning::Pages 边缘缓存未刷新，稍后会自动生效（线上仍为 $got）"
