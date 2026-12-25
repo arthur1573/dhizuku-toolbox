@@ -38,6 +38,16 @@ minSdk for each of the four packages, read from their own manifests; the highest
 | Dhizuku | 2.13.1 | 23 | Android 6.0 |
 | TelemetryCleaner | 1.7 | 28 | Android 9 |
 
+## Usage
+
+First run: follow the order, don't skip steps; use the equivalent screens on non-vivo phones.
+
+1. **Install components**: tap Install all, allow unknown-app installs, and wait for all three rows to read Installed.
+2. **Shizuku setup**: tap Pair Shizuku (if Developer options are off it walks you to About phone → Software version, tap it 7 times), turn on Wireless debugging, tap Start Shizuku, then Start via Wireless debugging inside Shizuku; the 6-digit code is in the notification shade — type it, tap Pair, and the Shizuku row reads Running.
+3. **Dhizuku setup**: this section lists the blockers; open Delete accounts, Reset Privacy Space and Uninstall Doubao one by one and clear them by hand. Then tap Activate Dhizuku via Shizuku; once its checks pass it opens Dhizuku — tap Activate (via Shizuku) there, and the line here reads active when done.
+4. **Clean telemetry**: tap Open Telemetry Cleaner, turn on Enhanced mode in its settings, then clean from its UI.
+5. **Done**: to revoke activation, tap Deactivate and confirm it manually.
+
 ## Implementation notes
 
 - **Component install**: the three upstream APKs live in `app/assets/` and are installed through `PackageInstaller` sessions; `STATUS_PENDING_USER_ACTION` launches the system confirmation, nothing is installed silently.

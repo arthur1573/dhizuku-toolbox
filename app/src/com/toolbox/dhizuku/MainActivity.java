@@ -1778,42 +1778,30 @@ public class MainActivity extends Activity {
     }
 
     private static final String FLOW_ZH =
-            "适用机型：vivo（OriginOS / Funtouch OS）。\n"
-            + "清理步骤是按 vivo 的原子隐私系统、vivo 账号结构写的，其它品牌请换成对应入口。\n\n"
-            + "操作流程（从上往下做，别跳步）\n\n"
-            + "1. 三个组件逐个装好，三行都显示「已安装」才算完。\n\n"
-            + "2. 「启动 Shizuku」：开无线调试 → 在 Shizuku 里点「通过无线调试启动」。\n"
-            + "    配对输入框其实是一条通知，常被系统折叠：先给 Shizuku 开通知权限、关「静默通知」、\n"
-            + "    开横幅，并在 i管家放行自启动与后台高耗电；六位码出现后别关弹窗，\n"
-            + "    下拉通知栏展开 Shizuku 通知输入配对码，再回系统弹窗点「配对」。\n"
-            + "    回到本页 Shizuku 状态行变绿，并在弹窗里点「允许」授权。\n\n"
-            + "3. 「3 Dhizuku 设置」里前三步按顺序做：\n"
-            + "    3.1 删除账户 → 3.2 重置原子隐私系统 → 3.3 卸载豆包。\n"
-            + "    每步都有手动指引，做完回本页确认日志里账号为空、只剩机主用户。\n\n"
-            + "4. 同一区块最后点「3.4 用 Shizuku 激活 Dhizuku」，等日志跑完。\n\n"
-            + "5. 看「3.4 用 Shizuku 激活 Dhizuku」下面那一行：变绿显示「已激活运行中（设备所有者）」即成功。\n\n"
-            + "6. 打开「遥测组件清理」，进它的设置把「增强版」开关打开——\n"
-            + "    不打开就只走 Shizuku 的普通权限，增强功能不生效。\n\n"
-            + "7. 之后可把豆包装回来；要撤销激活，用「5 完成」里的「取消激活」，再按提示手动取消。";
+            "适用机型：vivo（OriginOS / Funtouch OS），其它品牌换对应系统入口。第一次用按顺序做，别跳步。\n"
+            + "\n"
+            + "1. 安装组件：点「安装全部」，允许安装未知应用，三行都变「已安装」。\n"
+            + "\n"
+            + "2. Shizuku 设置：点「配对 Shizuku」（没有开发者选项时它会带你去「关于手机 → 软件版本号」连点 7 次），开「无线调试」，点「启动 Shizuku」，在 Shizuku 里点「通过无线调试启动」。6 位码在通知栏里，输完点「配对」，本页 Shizuku 那行变「已运行」。\n"
+            + "\n"
+            + "3. Dhizuku 设置：这区会列出挡路项，先按「3.1 删除账户」「3.2 重置原子隐私系统」「3.3 卸载豆包」逐个点开照指引手动清掉；再点「3.4 用 Shizuku 激活 Dhizuku」，自检通过后它打开 Dhizuku，在那边点「激活（通过 Shizuku）」，本页那行变「已激活运行中」即成功。\n"
+            + "\n"
+            + "4. 清理遥测：点「打开遥测组件清理」，它的「设置」里开「增强版」，再按它界面清。\n"
+            + "\n"
+            + "5. 完成：要撤销激活，点「取消激活」，按提示手动确认。";
 
     private static final String FLOW_EN =
-            "Applies to vivo phones (OriginOS / Funtouch OS).\n"
-            + "The cleanup steps mirror vivo's Privacy Space and vivo account layout; on other brands use the equivalent screens.\n\n"
-            + "Work top to bottom; don't skip steps.\n\n"
-            + "1. Install the three components one by one. It only counts as done when all three rows read Installed.\n\n"
-            + "2. Start Shizuku: turn on Wireless debugging, then tap Start via Wireless debugging inside Shizuku.\n"
-            + "    The pairing field is really a notification and is often collapsed: allow notifications for Shizuku, turn off Silent notifications,\n"
-            + "    enable banners, and let iManager allow autostart and high background power use. Once the 6-digit code shows up, don't close the dialog:\n"
-            + "    pull down the shade, expand the Shizuku notification, type the code, then tap Pair in the system dialog.\n"
-            + "    Back here the Shizuku row turns green; tap Allow in the dialog to grant access.\n\n"
-            + "3. In 3 Dhizuku setup do the first three steps in order:\n"
-            + "    3.1 Delete accounts → 3.2 Reset Privacy Space → 3.3 Uninstall Doubao.\n"
-            + "    Each one shows manual instructions; afterwards check the log shows no accounts and only the owner user left.\n\n"
-            + "4. At the end of that section tap 3.4 Activate Dhizuku via Shizuku and let the log finish.\n\n"
-            + "5. Watch the line under 3.4: green “active as device owner” means success.\n\n"
-            + "6. Open Telemetry Cleaner, go into its settings and turn on Enhanced mode —\n"
-            + "    without it only plain Shizuku permissions apply and the extra cleanup does nothing.\n\n"
-            + "7. You can reinstall Doubao afterwards. To revoke activation, use Deactivate under 5 Done and confirm it manually.";
+            "vivo (OriginOS / Funtouch OS); use the equivalent screens on other brands. First run: follow the order, don't skip steps.\n"
+            + "\n"
+            + "1. Install components: tap Install all, allow unknown-app installs, and wait for all three rows to read Installed.\n"
+            + "\n"
+            + "2. Shizuku setup: tap Pair Shizuku (if Developer options are off it walks you to About phone → Software version, tap it 7 times), turn on Wireless debugging, tap Start Shizuku, then Start via Wireless debugging inside Shizuku. The 6-digit code is in the notification shade; type it, tap Pair, and the Shizuku row reads Running.\n"
+            + "\n"
+            + "3. Dhizuku setup: this section lists the blockers; open Delete accounts, Reset Privacy Space and Uninstall Doubao one by one and clear them by hand. Then tap Activate Dhizuku via Shizuku; once its checks pass it opens Dhizuku, tap Activate (via Shizuku) there, and the line here reads active when done.\n"
+            + "\n"
+            + "4. Clean telemetry: tap Open Telemetry Cleaner, turn on Enhanced mode in its settings, then clean from its UI.\n"
+            + "\n"
+            + "5. Done: to revoke activation, tap Deactivate and confirm it manually.";
 
     private static final String ACC_GUIDE_ZH =
             "账号请手动删除：设置 → 用户与账号 → 点该账号 → 底部「删除账号」。";
