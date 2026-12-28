@@ -132,6 +132,13 @@ public class MainActivity extends Activity {
     private final java.util.Map<String, String> latestTags = new java.util.HashMap<String, String>();
     private TextView stateView;
 
+    /** 预检清单面板与四行、底部结论。 */
+    private LinearLayout precheckPanel;
+    private TextView precheckSummary;
+    private PrecheckRow[] precheckRows;
+    /** 上次进页面自动复查的时间，20 秒内不重复跑 shell。 */
+    private long lastPrecheckAt = 0L;
+
     private volatile boolean busyActivate = false;
     private TextView dhizukuView;
     private EditText shellInput;
@@ -270,6 +277,7 @@ public class MainActivity extends Activity {
             refreshInstalled();
             refreshShizukuState();
             refreshDhizukuState();
+            refreshPrecheck();
             if (installer != null) installer.reconcile();
             resumePendingInstall();
         } catch (Throwable t) {
@@ -493,6 +501,30 @@ public class MainActivity extends Activity {
         fixTitle.setTextSize(18);
         fixTitle.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(fixTitle);
+
+        // 预检清单：点激活后四项逐项点亮，代替原来只在日志里刷文字。
+        precheckPanel = new LinearLayout(this);
+        precheckPanel.setOrientation(LinearLayout.VERTICAL);
+        precheckPanel.setPadding(dp(12), dp(10), dp(12), dp(12));
+        precheckPanel.setBackgroundColor(Color.parseColor("#1A1C21"));
+        precheckPanel.setVisibility(View.GONE);
+        LinearLayout.LayoutParams pclp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pclp.topMargin = dp(8);
+        precheckPanel.setLayoutParams(pclp);
+        root.addView(precheckPanel);
+
+        String[] precheckZh = {"Shizuku", "其他用户", "系统账号", "设备所有者"};
+        String[] precheckEn = {"Shizuku", "Extra users", "System accounts", "Device owner"};
+        precheckRows = new PrecheckRow[precheckZh.length];
+        for (int i = 0; i < precheckRows.length; i++) {
+            precheckRows[i] = addPrecheckRow(precheckZh[i], precheckEn[i]);
+        }
+        precheckSummary = new TextView(this);
+        precheckSummary.setTextSize(12);
+        precheckSummary.setPadding(0, dp(8), 0, 0);
+        precheckSummary.setVisibility(View.GONE);
+        precheckPanel.addView(precheckSummary);
 
         removeUsersButton = buildButton(T("删除非机主用户","Remove extra users"), false);
         removeUsersButton.setVisibility(View.GONE);
@@ -1556,9 +1588,12 @@ public class MainActivity extends Activity {
     }
 
     private void doActivate() {
+        resetPrecheck();
         log(T("1 检查 Shizuku 状态","1 Check Shizuku state"));
         if (!rikka.shizuku.Shizuku.pingBinder()) {
             log(T("Shizuku 未运行。已帮你打开 Shizuku，用无线调试启动后回来再点一次。","Shizuku is not running. It has been opened for you; start it over wireless debugging, then tap again."));
+            setPrecheckRow(0, 2, T("未运行","Not running"));
+            setPrecheckSummary(T("先让 Shizuku 跑起来，再点一次激活。","Start Shizuku first, then activate again."), false);
             handler.post(new Runnable() {
                 @Override
                 public void run() {
@@ -1573,6 +1608,8 @@ public class MainActivity extends Activity {
         int perm = rikka.shizuku.Shizuku.checkSelfPermission();
         if (perm != PackageManager.PERMISSION_GRANTED) {
             log(T("Shizuku 已运行，但本应用还没有授权。正在弹出授权请求…","Shizuku is running but this app is not authorized yet. Requesting permission…"));
+            setPrecheckRow(0, 2, T("已运行，未授权本应用","Running, not authorized for this app"));
+            setPrecheckSummary(T("在弹窗里允许授权，然后点一次激活。","Allow the permission in the dialog, then activate again."), false);
             handler.post(new Runnable() {
                 @Override
                 public void run() {
@@ -1596,6 +1633,7 @@ public class MainActivity extends Activity {
             return;
         }
         log(T("Shizuku 已运行且已授权。","Shizuku is running and authorized."));
+        setPrecheckRow(0, 1, T("已运行且已授权","Running and authorized"));
 
         log(T("2 预检：多用户","2 Pre-check: users"));
         String users = exec("pm list users");
@@ -1609,8 +1647,11 @@ public class MainActivity extends Activity {
         }
         if (extraUsers.isEmpty()) {
             log(T("只剩机主用户，通过。","Only the owner user remains. Passed."));
+            setPrecheckRow(1, 1, T("只有机主用户","Owner only"));
         } else {
             log(T("发现额外用户：","Extra users found: ") + extraUsers + T("，这是 Android 拒绝设置设备所有者的原因。"," which is why Android refuses device owner."));
+            setPrecheckRow(1, 2, extraUsers.size() + T(" 个："," found: ") + extraUsers
+                    + T("（用下方「删除非机主用户」清掉）"," (use Remove extra users below)"));
         }
 
         log(T("3 预检：系统账号","3 Pre-check: accounts"));
@@ -1623,6 +1664,16 @@ public class MainActivity extends Activity {
         }
         if (accountPackages.isEmpty()) {
             log(T("没有系统账号，通过。","No accounts. Passed."));
+            setPrecheckRow(2, 1, T("没有系统账号","No accounts"));
+        } else {
+            StringBuilder types = new StringBuilder();
+            for (String tp : accountPackages) {
+                if (types.length() > 0) types.append(" · ");
+                types.append(tp);
+                if (types.length() > 60) break;
+            }
+            setPrecheckRow(2, 2, accountPackages.size() + T(" 个："," found: ") + types
+                    + T("（用下方「卸载账号所属应用」清掉）"," (use Uninstall account apps below)"));
         }
 
         log(T("4 预检：是否已有设备所有者","4 Pre-check: existing device owner"));
@@ -1637,11 +1688,18 @@ public class MainActivity extends Activity {
         if (flatOwners.contains("deviceowner") || flatOwners.contains("profileowner")) {
             log(T("注意：系统里已经有设备所有者了。一个设备只能有一个，先撤销它才能激活 Dhizuku。","Note: this device already has a device owner. Only one is allowed, so revoke it before activating Dhizuku."));
             setState(T("系统已有设备所有者，需先撤销再激活。","Another device owner exists; revoke it before activating."));
+            setPrecheckRow(3, 2, brief(owners) + T("（先撤销它）"," (revoke it first)"));
+        } else {
+            setPrecheckRow(3, 1, owners.isEmpty() ? T("没有设备所有者","None") : brief(owners));
         }
 
         if (!extraUsers.isEmpty() || !accountPackages.isEmpty()) {
             log("");
             log(T("结论：先清掉上面这些再激活，否则系统会直接拒绝。","Conclusion: clear the items above first, otherwise the system refuses outright."));
+            setPrecheckSummary(T("有阻塞项：","Blocking: ")
+                    + (extraUsers.isEmpty() ? "" : T("其他用户 ","extra users "))
+                    + (accountPackages.isEmpty() ? "" : T("系统账号","system accounts"))
+                    + T("，清完再点激活"," - clear them, then activate"), false);
             setState(T("存在阻塞项：","Blocking issues: ") + (extraUsers.isEmpty() ? "" : T("额外用户 ","extra users "))
                     + (accountPackages.isEmpty() ? "" : T("系统账号 ","accounts ")));
             final String blockMsg = T("系统会拒绝设置设备所有者，还差这几项：","The system refuses a device owner; still outstanding: ")
@@ -1668,6 +1726,7 @@ public class MainActivity extends Activity {
 
         log(T("3.4 用 Shizuku 激活 Dhizuku","3.4 Activate Dhizuku via Shizuku"));
         log(T("预检通过，打开 Dhizuku。","Pre-checks passed; opening Dhizuku."));
+        setPrecheckSummary(T("四项全部通过，正在打开 Dhizuku。","All four passed; opening Dhizuku."), true);
         setState(T("已打开 Dhizuku，请点击「激活（通过 Shizuku）」","Dhizuku opened; tap Activate (via Shizuku)"));
         setStateColor(Color.parseColor("#8E929A"));
         handler.post(new Runnable() {
@@ -1723,38 +1782,221 @@ public class MainActivity extends Activity {
         return sb.toString();
     }
 
-    /** 取 dpm 输出里第一行有信息量的文字，过长截断。 */
-    private void refreshBlockers() {
+    /**
+     * 进页面就查一遍「其他用户 / 系统账号 / 设备所有者」，填进预检清单，
+     * 让用户点激活之前就知道挡路项在哪；20 秒内重复进页面不重查。
+     */
+    private void refreshPrecheck() {
+        if (precheckPanel == null) return;
+        boolean running = false;
+        try {
+            running = rikka.shizuku.Shizuku.pingBinder();
+        } catch (Throwable ignored) {
+        }
+        boolean ready = running;
+        if (ready) {
+            try {
+                ready = rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
+            } catch (Throwable t) {
+                ready = false;
+            }
+        }
+        if (!ready) {
+            final boolean isRunning = running;
+            handler.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (precheckPanel == null) return;
+                    precheckPanel.setVisibility(View.VISIBLE);
+                    setPrecheckRow(0, 2, isRunning
+                            ? T("已运行，未授权本应用","Running, not authorized for this app")
+                            : T("未运行","Not running"));
+                    setPrecheckRow(1, 0, T("等 Shizuku 授权后再查","Needs Shizuku"));
+                    setPrecheckRow(2, 0, T("等 Shizuku 授权后再查","Needs Shizuku"));
+                    setPrecheckRow(3, 0, T("等 Shizuku 授权后再查","Needs Shizuku"));
+                    setPrecheckSummary(isRunning
+                            ? T("还差一步：在 Shizuku 里给本应用授权。","One step left: authorize this app in Shizuku.")
+                            : T("先按「2 Shizuku 设置」把 Shizuku 启动起来。","Start Shizuku in section 2 first."), false);
+                }
+            });
+            return;
+        }
+        if (System.currentTimeMillis() - lastPrecheckAt < 20000
+                && precheckPanel.getVisibility() == View.VISIBLE) {
+            return;
+        }
+        lastPrecheckAt = System.currentTimeMillis();
+        resetPrecheck();
+        setPrecheckRow(0, 1, T("已运行且已授权","Running and authorized"));
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
-                    final List<Integer> users = new ArrayList<>();
+                    final List<Integer> users = new ArrayList<Integer>();
                     Matcher um = Pattern.compile("UserInfo\\{(\\d+):").matcher(exec("pm list users"));
                     while (um.find()) {
                         int id = Integer.parseInt(um.group(1));
                         if (id != 0) users.add(id);
                     }
-                    final java.util.LinkedHashSet<String> accts = new java.util.LinkedHashSet<>();
+                    final java.util.LinkedHashSet<String> accts = new java.util.LinkedHashSet<String>();
                     Matcher am = Pattern.compile("Account \\{name=([^,]+), type=([^}]+)\\}").matcher(exec("dumpsys account"));
                     while (am.find()) accts.add(am.group(2).trim());
+                    final String owners = deviceOwners();
+                    final String flat = owners.replace(" ", "").toLowerCase(java.util.Locale.ROOT);
+                    final boolean hasOwner = flat.contains("deviceowner") || flat.contains("profileowner");
+
                     handler.post(new Runnable() {
                         @Override
                         public void run() {
-                            if (!users.isEmpty()) {
+                            if (users.isEmpty()) {
+                                setPrecheckRow(1, 1, T("只有机主用户","Owner only"));
+                            } else {
+                                setPrecheckRow(1, 2, users.size() + T(" 个："," found: ") + users
+                                        + T("（点上面的「删除非机主用户」）"," (use Remove extra users above)"));
                                 removeUsersButton.setText(T("删除非机主用户（","Remove extra users (") + users.size() + T(" 个）",")"));
                                 removeUsersButton.setVisibility(View.VISIBLE);
                             }
-                            if (!accts.isEmpty()) {
+                            if (accts.isEmpty()) {
+                                setPrecheckRow(2, 1, T("没有系统账号","No accounts"));
+                            } else {
+                                StringBuilder types = new StringBuilder();
+                                for (String tp : accts) {
+                                    if (types.length() > 0) types.append(" · ");
+                                    types.append(tp);
+                                    if (types.length() > 60) break;
+                                }
+                                setPrecheckRow(2, 2, accts.size() + T(" 个："," found: ") + types
+                                        + T("（点上面的「卸载账号所属应用」）"," (use Uninstall account apps above)"));
                                 uninstallButton.setText(T("卸载账号所属应用（","Uninstall account apps (") + accts.size() + T(" 个）",")"));
                                 uninstallButton.setVisibility(View.VISIBLE);
                             }
+                            if (hasOwner) {
+                                setPrecheckRow(3, 2, brief(owners) + T("（先撤销它）"," (revoke it first)"));
+                            } else {
+                                setPrecheckRow(3, 1, owners.isEmpty() ? T("没有设备所有者","None") : brief(owners));
+                            }
+                            boolean blocked = !users.isEmpty() || !accts.isEmpty() || hasOwner;
+                            setPrecheckSummary(blocked
+                                            ? T("有阻塞项，清完再点 3.4 激活（本清单会自动复查）","Blocking items - clear them, then tap 3.4 (this list auto-rechecks)")
+                                            : T("四项都干净，可以点 3.4 激活","All clear - tap 3.4 to activate"),
+                                    !blocked);
                         }
                     });
                 } catch (Throwable ignored) {
                 }
             }
         }).start();
+    }
+
+    /** 预检清单的一行：状态符号 + 标题 + 说明。 */
+    private static final class PrecheckRow {
+        TextView mark;
+        TextView title;
+        TextView detail;
+    }
+
+    private PrecheckRow addPrecheckRow(String titleZh, String titleEn) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.TOP);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rlp.topMargin = dp(6);
+        row.setLayoutParams(rlp);
+
+        PrecheckRow r = new PrecheckRow();
+        r.mark = new TextView(this);
+        r.mark.setText("…");
+        r.mark.setTextColor(COLOR_IDLE);
+        r.mark.setTextSize(14);
+        r.mark.setWidth(dp(24));
+        row.addView(r.mark);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        r.title = new TextView(this);
+        r.title.setText(T(titleZh, titleEn));
+        r.title.setTextColor(Color.parseColor("#D7DBE0"));
+        r.title.setTextSize(13);
+        col.addView(r.title);
+
+        r.detail = new TextView(this);
+        r.detail.setTextColor(COLOR_IDLE);
+        r.detail.setTextSize(11);
+        r.detail.setPadding(0, dp(2), 0, 0);
+        r.detail.setVisibility(View.GONE);
+        col.addView(r.detail);
+
+        row.addView(col);
+        precheckPanel.addView(row);
+        return r;
+    }
+
+    private static final int COLOR_IDLE = Color.parseColor("#8E929A");
+    private static final int COLOR_PASS = Color.parseColor("#3DD68C");
+    private static final int COLOR_BLOCK = Color.parseColor("#FF5C5C");
+
+    /** 清空清单并显示，用于每次点激活时重新走一遍。 */
+    private void resetPrecheck() {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (precheckPanel == null || precheckRows == null) return;
+                precheckPanel.setVisibility(View.VISIBLE);
+                for (PrecheckRow r : precheckRows) {
+                    r.mark.setText("…");
+                    r.mark.setTextColor(COLOR_IDLE);
+                    r.detail.setText("");
+                    r.detail.setVisibility(View.GONE);
+                }
+                if (precheckSummary != null) precheckSummary.setVisibility(View.GONE);
+            }
+        });
+    }
+
+    /** state：0 检查中、1 通过、2 阻塞。detail 传空则不显示第二行。 */
+    private void setPrecheckRow(final int index, final int state, final String detail) {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (precheckRows == null || index < 0 || index >= precheckRows.length) return;
+                PrecheckRow r = precheckRows[index];
+                if (state == 1) {
+                    r.mark.setText("✓");
+                    r.mark.setTextColor(COLOR_PASS);
+                } else if (state == 2) {
+                    r.mark.setText("✕");
+                    r.mark.setTextColor(COLOR_BLOCK);
+                } else {
+                    r.mark.setText("…");
+                    r.mark.setTextColor(COLOR_IDLE);
+                }
+                if (detail == null || detail.isEmpty()) {
+                    r.detail.setVisibility(View.GONE);
+                } else {
+                    r.detail.setText(detail);
+                    r.detail.setVisibility(View.VISIBLE);
+                }
+            }
+        });
+    }
+
+    private void setPrecheckSummary(final String text, final boolean ok) {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (precheckSummary == null) return;
+                if (text == null || text.isEmpty()) {
+                    precheckSummary.setVisibility(View.GONE);
+                    return;
+                }
+                precheckSummary.setText(text);
+                precheckSummary.setTextColor(ok ? COLOR_PASS : COLOR_BLOCK);
+                precheckSummary.setVisibility(View.VISIBLE);
+            }
+        });
     }
 
     private void setStateColor(final int color) {

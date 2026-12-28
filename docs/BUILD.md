@@ -71,7 +71,7 @@ done
 | 触发 | push 到 `4.0`（改 README / docs 不触发）、手动 Run workflow |
 | Release 名 / tag | 分支名 `4.0` → tag `v4.0`、标题 `Dhizuku 工具箱 4.0` |
 | 发版方式 | tag 已存在就 `gh release upload --clobber` 用**同名资产**覆盖（不累积历史包），不存在则 `gh release create`；上传后按白名单清掉其余资产，Release 里只留当前这一个 APK |
-| versionCode | **单独一个文件**：仓库根的 `version.txt`（一行数字），推送前必须已手动 +1；`build.sh` 用 `aapt2 link --version-code` 打进去，CI 读 Release 说明里的 `versionCode N` 与它比对，没变大就判失败（详见下节） |
+| versionCode | **单独一个文件**：仓库根的 `version.txt`（一行数字），推送前必须已手动 +1；`build.sh` 用 `aapt2 link --version-code` 打进去，`scripts/check-version.sh` 在本地构建与 CI 里统一校验格式、`versionName`、递增和包内注入（详见下节） |
 | 并发 | 同一 ref 连续推送取消上一轮，只留最新 |
 
 仓库需配置两个 Secret：
@@ -97,7 +97,13 @@ done
 - 位置：仓库根的 `version.txt`，就一行数字（如 `82`）；
 - 规矩：**每次改代码时手动 +1**，和代码改动一起提交，值等于这次要发的号；
 - 怎么打进去：`build.sh` 读 `version.txt`，通过 `aapt2 link --version-code <n> --replace-version` 写进 APK；`--version-code` 只在 manifest 缺这个字段时注入，必须配 `--replace-version` 才会覆盖，`app/AndroidManifest.xml` 里的 `versionCode="33"` 只是兜底，正常构建用不到；
-- CI 只守门：`Check versionCode` 读 `version.txt` 的值，再从 `gh release view --json body` 取 Release 说明里的 `versionCode N`（说明由本工作流生成，格式 `**Dhizuku 工具箱 4.0（versionCode N）**`），不更大就报错退出，不自动改号。说明被手改过则正则取不到值，这一步会退化为不阻断。
+- 一处脚本管四处校验：`scripts/check-version.sh`。本地 `build.sh` 每次构建都先跑它，CI 也调它，规则只有一套：① `version.txt` 必须是纯数字正整数（写 `86 # 下次` 会直接报错——以前 `tr -dc 0-9` 会把它悄悄读成 86）；② `versionName` 必须等于分支名；③ 传了 `--prev` 时必须大于上一次发布的号；④ 传了 `--apk` 时包内 `versionCode` / `versionName` 必须与期望一致。
+- CI 里的三处调用：`Read version` 跑 `--name <分支>`；`Check versionCode` 先从 `gh release view --json body` 取上次的 `versionCode N`（说明由本工作流生成，格式 `**Dhizuku 工具箱 4.0（versionCode N）**`），再跑 `--name --prev`；`Verify installs over the previous build` 跑 `--apk`，确认 `version.txt` 真的注入了包内。说明被手改过、取不到上一次的号时 `PREV=0`，递增这项退化为不阻断。
+- 推送前想本地先知道会不会被 CI 拦（需要 `gh` 已登录）：
+  ```bash
+  bash scripts/check-version.sh --prev "$(gh release view v4.0 --json body -q .body \
+    | grep -oE 'versionCode [0-9]+' | grep -oE '[0-9]+' | head -1)"
+  ```
 
 产物文件名固定，不带 versionCode：GitHub 资产与 Pages 路径都是 `DhizukuToolbox-v4.0.apk`，R2 对象是 `dhizuku-toolbox-4.0.apk`。每次发版覆盖同名文件，好处是外部索引站（如 shizuku-modules 的目录页，release 信息有 7 天缓存）和用户收藏的直链永远指向当前包；代价是覆盖走「删旧传新」，Release 的下载计数每次归零，且替换过程中有几十秒无资产的空窗。`latest.json` 的 `url` 带 `?v=<versionCode>`，用来绕开 CDN 对同名文件的缓存。
 

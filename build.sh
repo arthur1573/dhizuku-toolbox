@@ -37,6 +37,9 @@ fi
 export JAVA_HOME
 export PATH="$BT${JAVA_HOME:+:$JAVA_HOME/bin}:$PATH"
 
+# 版本号自检：version.txt 纯数字、versionName 与分支名一致。不合规就别往下编译。
+bash "$ROOT/scripts/check-version.sh"
+
 # versionCode 单独存在仓库根的 version.txt；manifest 里那个 33 只是兜底
 VC_ARGS=()
 if [ -f "$ROOT/version.txt" ]; then

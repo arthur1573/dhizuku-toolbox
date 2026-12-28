@@ -76,12 +76,13 @@ jobs:
         id: meta
         run: |
           set -euo pipefail
-          # versionCode 单独存在仓库根的 version.txt；manifest 里的 33 只是兜底
-          VC=$(tr -dc '0-9' < version.txt)
-          [ -n "$VC" ] || { echo "::error::version.txt 里没有数字"; exit 1; }
-          VN=$(grep -oP 'android:versionName="\K[^"]+' app/AndroidManifest.xml | head -1)
           # 分支名就是版本名，tag 加 v 前缀，和已有 Release 的命名一致
           VERSION="${GITHUB_REF_NAME}"
+          # 版本号自检（纯数字、versionName 与分支一致），本地 build.sh 跑的是同一支脚本
+          bash scripts/check-version.sh --name "$VERSION"
+          # versionCode 单独存在仓库根的 version.txt；manifest 里的 33 只是兜底
+          VC=$(tr -dc '0-9' < version.txt)
+          VN=$(grep -oP 'android:versionName="\K[^"]+' app/AndroidManifest.xml | head -1)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           echo "versionCode=$VC" >> "$GITHUB_OUTPUT"
@@ -106,10 +107,9 @@ jobs:
             PREV=${PREV:-0}
           fi
           echo "version.txt=$MANIFEST_VC 已发布=$PREV"
-          if [ "$MANIFEST_VC" -le "$PREV" ]; then
-            echo "::error::versionCode 没递增（version.txt $MANIFEST_VC ≤ 已发布 $PREV）：先改 version.txt 再推"
-            exit 1
-          fi
+          # 递增判断交给同一支脚本，本地推之前可以先跑：
+          #   bash scripts/check-version.sh --prev $PREV
+          bash scripts/check-version.sh --name "${GITHUB_REF_NAME}" --prev "$PREV"
           echo "versionCode=$MANIFEST_VC" >> "$GITHUB_OUTPUT"
 
       - name: Restore keystore
@@ -162,6 +162,9 @@ jobs:
               || { echo "::error::minSdk=$MIN 需要 v2 签名，Android 7+ 覆盖安装会被拒"; exit 1; }
           fi
           echo "包名 $PKG，minSdk $MIN，签名 $CERT"
+
+          # 版本号注入复核：包里写进去的 versionCode / versionName 必须和仓库里的一致
+          bash scripts/check-version.sh --name "${TAG#v}" --apk "$APK"
 
           # 递增由 Check versionCode 步骤守住，这里只回显
           echo "本次 versionCode=$VC（写在 version.txt 里）"
