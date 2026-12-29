@@ -7,7 +7,10 @@ on:
     paths-ignore:
       - 'README.md'
       - 'README.en.md'
-      - 'docs/**'
+      - 'docs/CHANGELOG.md'
+      - 'docs/BUILD.md'
+      - 'docs/**/*.png'
+      - 'docs/**/*.jpg'
       - '.github/**'
   workflow_dispatch:
     inputs:

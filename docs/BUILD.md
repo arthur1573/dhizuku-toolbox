@@ -118,9 +118,9 @@ done
 | 路径 | 返回 | 谁在用 |
 |---|---|---|
 | `/components.json` | `{"仓库": "版本"}`，扁平结构，不从 GitHub 直连 | 老版本 App 的「检查更新」只认这个形状 |
-| `/components-update.json` | `{"仓库": {"tag","name","url","size"}}`，用 GitHub API 取 release 里的正式 APK 直链（跳过 testkey/debug 变体），缓存 30 分钟 | 新版本的组件在线更新 |
+| `/components-update.json` | `{"仓库": {"tag","name","url"}}`，抓 release 页拿正式 APK 直链（跳过 testkey/debug 变体），缓存 30 分钟 | 新版本的组件在线更新 |
 
-分成两个路径是因为改 `components.json` 的形状会把已发布版本的「检查更新」整块弄挂；老 App 只读第一个，永远不会碰到新结构。GitHub API 未认证限流 60 次/小时，三个仓 + 30 分钟缓存 = 每小时 6 次，够用。
+分成两个路径是因为改 `components.json` 的形状会把已发布版本的「检查更新」整块弄挂；老 App 只读第一个，永远不会碰到新结构。取数据刻意不碰 `api.github.com`：未认证限流是每 IP 60 次/小时，Workers 共享出口常被整段打满，第一版就是这么在线上返回空对象的。改抓 `github.com/<repo>/releases/latest` 的 302 拿 tag、`/releases/expanded_assets/<tag>` 拿资产列表，不消耗 API 额度；解析失败就返回空对象，App 只会回落到内置包。
 
 在线更新不返回 sha256，也不信它：App 下载后自己核对包名、记录过的签名证书（`APK_CERT_SHA`）、versionCode 是否高于已装、minSdk 是否适配，四项全过才进安装会话，任何一项不过就删包并回落内置包。也就是说上游即使被换包，签名对不上就装不进去。
 

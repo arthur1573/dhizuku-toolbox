@@ -1322,7 +1322,23 @@ public class MainActivity extends Activity {
     }
 
     private void installAt(final int index) {
-        installer.dispatch(index);
+        if (installer == null || index < 0 || index >= APPS.length) return;
+        boolean actionable = !isInstalled(APPS[index][1]) || needsUpgrade(index) || onlineAvailable(index);
+        if (actionable) {
+            installer.dispatch(index);
+            return;
+        }
+        // 点了这一行但确实没有能装的东西：说清是「已经最新」还是「上游有新版但清单没拿到」，
+        // 不然点上去什么都不发生，看起来就像按钮坏了。
+        String upstream = latestTags.get(REPOS[index]);
+        String installed = installedVersion(APPS[index][1]);
+        if (upstream != null && installed != null && UpdateManager.cmpVersion(upstream, installed) > 0) {
+            installHint.setText(T("上游已到 ", "Upstream is at ") + upstream
+                    + T("，但没拿到它的下载信息：先点「检查更新」再试，仍拿不到就只能等本应用跟版。",
+                        ", but its download info is unavailable. Tap Check for updates and retry; otherwise wait for this app to catch up."));
+        } else {
+            installHint.setText(T("这个组件已是最新版，不用再装。", "This component is already up to date."));
+        }
     }
 
     /** 这个组件有没有可下载的上游新版（必须比已装版本新，否则下载没意义）。 */
