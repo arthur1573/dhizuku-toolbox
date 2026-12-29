@@ -118,7 +118,8 @@ done
 | 路径 | 返回 | 谁在用 |
 |---|---|---|
 | `/components.json` | `{"仓库": "版本"}`，扁平结构，不从 GitHub 直连 | 老版本 App 的「检查更新」只认这个形状 |
-| `/components-update.json` | `{"仓库": {"tag","name","url"}}`，抓 release 页拿正式 APK 直链（跳过 testkey/debug 变体），缓存 30 分钟 | 新版本的组件在线更新 |
+| `/components-update.json` | `{"仓库": {"tag","name","url","upstream"}}`，抓 release 页拿正式 APK（跳过 testkey/debug 变体），缓存 30 分钟 | 新版本的组件在线更新 |
+| `/components-dl/<owner>/<repo>/<tag>/<file>.apk` | 组件包本体，边缘拉取上游后流式回传，按 URL 缓存 24 小时；白名单三仓、只收 `.apk` | App 下载组件包（`upstream` 是直连兜底） |
 
 分成两个路径是因为改 `components.json` 的形状会把已发布版本的「检查更新」整块弄挂；老 App 只读第一个，永远不会碰到新结构。取数据刻意不碰 `api.github.com`：未认证限流是每 IP 60 次/小时，Workers 共享出口常被整段打满，第一版就是这么在线上返回空对象的。改抓 `github.com/<repo>/releases/latest` 的 302 拿 tag、`/releases/expanded_assets/<tag>` 拿资产列表，不消耗 API 额度；解析失败就返回空对象，App 只会回落到内置包。
 

@@ -47,7 +47,7 @@ async function latestAsset(repo) {
 
     const tag = rawTag.replace(/^v/i, "").trim();
     if (!tag) return null;
-    return { tag, name: apk.name, url: apk.url };
+    return { tag, name: apk.name, path: `${repo}/${rawTag}/${apk.name}` };
   } catch (e) {
     return null;
   }
@@ -64,10 +64,24 @@ export async function onRequestGet(context) {
     if (hit) return hit;
   }
 
+  const origin = new URL(req.url).origin;
   const out = {};
   await Promise.all(REPOS.map(async (repo) => {
     const a = await latestAsset(repo);
-    if (a) out[repo] = a;
+    if (!a) return;
+    // 首选走本站中转（Cloudflare 拉取后回给手机，国内比直连 github.com 稳）；
+    // upstream 留给 App 兜底：中转不通时它自己直连 GitHub 再试一次。
+    const seg = a.path.split("/");
+    const owner = seg[0];
+    const name = seg[1];
+    const tagPath = seg.slice(2, seg.length - 1).map(encodeURIComponent).join("/");
+    const fileName = encodeURIComponent(seg[seg.length - 1]);
+    out[repo] = {
+      tag: a.tag,
+      name: a.name,
+      url: `${origin}/components-dl/${owner}/${name}/${tagPath}/${fileName}`,
+      upstream: `https://github.com/${owner}/${name}/releases/download/${tagPath}/${fileName}`,
+    };
   }));
 
   const res = new Response(JSON.stringify(out, null, 1), {

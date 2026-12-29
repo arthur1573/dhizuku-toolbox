@@ -139,6 +139,7 @@ public class MainActivity extends Activity {
 
     /** 正在下载组件，避免连点触发多条下载。 */
     private volatile boolean downloadingComponent = false;
+    private volatile int downloadingPct = -1;
     private TextView stateView;
 
     /** 预检清单面板与四行、底部结论。 */
@@ -1359,6 +1360,7 @@ public class MainActivity extends Activity {
         final ComponentCheck.Asset asset = onlineAssets.get(index);
         if (asset == null) return;
         downloadingComponent = true;
+        downloadingPct = -1;
         final String label = N(APPS[index][0]);
         installButton.setEnabled(false);
         installButton.setText(T("下载中…", "Downloading…"));
@@ -1374,29 +1376,27 @@ public class MainActivity extends Activity {
                 java.io.File tmp = new java.io.File(dir, asset.name + ".tmp");
                 final java.io.File dst = new java.io.File(dir, asset.name);
                 String err = null;
-                HttpURLConnection c = null;
-                InputStream in = null;
-                OutputStream out = null;
                 try {
                     if (!dir.exists() && !dir.mkdirs()) {
                         throw new java.io.IOException(Text.T("无法创建缓存目录", "cannot create cache dir"));
                     }
-                    c = (HttpURLConnection) new URL(asset.url).openConnection();
-                    c.setConnectTimeout(15000);
-                    c.setReadTimeout(30000);
-                    c.setInstanceFollowRedirects(true);
-                    c.setRequestProperty("User-Agent", "DhizukuToolbox");
-                    int code = c.getResponseCode();
-                    if (code != 200) throw new java.io.IOException("HTTP " + code);
-                    tmp.delete();
-                    in = c.getInputStream();
-                    out = new java.io.FileOutputStream(tmp);
-                    byte[] buffer = new byte[65536];
-                    int read;
-                    while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
-                    out.flush();
-                    out.close();
-                    out = null;
+                    // 首选站点中转（Cloudflare），不通再直连 GitHub
+                    try {
+                        fetchTo(asset.url, tmp, index, label);
+                    } catch (Throwable first) {
+                        if (asset.fallback == null || asset.fallback.equals(asset.url)) throw first;
+                        tmp.delete();
+                        final String why = first.getClass().getSimpleName()
+                                + (first.getMessage() == null ? "" : " " + first.getMessage());
+                        handler.post(new Runnable() {
+                            @Override
+                            public void run() {
+                                installHint.setText(T("站点中转不通（", "Site proxy failed (") + why
+                                        + T("），改直连 GitHub 下载…", "); trying GitHub directly…"));
+                            }
+                        });
+                        fetchTo(asset.fallback, tmp, index, label);
+                    }
                     if (tmp.length() == 0) throw new java.io.IOException(Text.T("下载为空", "empty download"));
                     err = verifyDownload(index, tmp);
                     if (err == null) {
@@ -1407,9 +1407,6 @@ public class MainActivity extends Activity {
                     err = t.getClass().getSimpleName()
                             + (t.getMessage() == null ? "" : " " + t.getMessage());
                 } finally {
-                    closeQuietly(in);
-                    closeQuietly(out);
-                    if (c != null) c.disconnect();
                     if (err != null) tmp.delete();
                 }
                 final String fail = err;
@@ -1418,6 +1415,7 @@ public class MainActivity extends Activity {
                     @Override
                     public void run() {
                         downloadingComponent = false;
+                        downloadingPct = -1;
                         installButton.setEnabled(true);
                         installButton.setText(T("安装全部", "Install all"));
                         if (ok) {
@@ -1439,6 +1437,82 @@ public class MainActivity extends Activity {
                 });
             }
         }).start();
+    }
+
+    /** 把 url 拉进 tmp：非 200 与空文件都算失败，抛出去交给调用方。下载中按 120ms 节流回报进度。 */
+    private void fetchTo(String url, java.io.File tmp, final int index, final String label)
+            throws java.io.IOException {
+        HttpURLConnection c = null;
+        InputStream in = null;
+        OutputStream out = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent", "DhizukuToolbox");
+            int code = c.getResponseCode();
+            if (code != 200) throw new java.io.IOException("HTTP " + code);
+            tmp.delete();
+            // 中转与直连都给 Content-Length；拿不到就退化成「已下载多少」
+            long total = c.getContentLengthLong();
+            in = c.getInputStream();
+            out = new java.io.FileOutputStream(tmp);
+            byte[] buffer = new byte[65536];
+            long done = 0;
+            long lastPost = 0;
+            int read;
+            progress(index, label, 0, total);
+            while ((read = in.read(buffer)) > 0) {
+                out.write(buffer, 0, read);
+                done += read;
+                long now = System.currentTimeMillis();
+                if (now - lastPost >= 120) {
+                    lastPost = now;
+                    progress(index, label, done, total);
+                }
+            }
+            out.flush();
+            progress(index, label, done, total);
+            if (tmp.length() == 0) throw new java.io.IOException(Text.T("下载为空", "empty download"));
+        } finally {
+            closeQuietly(in);
+            closeQuietly(out);
+            if (c != null) c.disconnect();
+        }
+    }
+
+    /** 下载进度：提示栏写百分比与体积，组件行同步显示百分比。total 未知时只显示已下载量。 */
+    private void progress(final int index, final String label, final long done, final long total) {
+        final int pct = total > 0 ? (int) Math.min(100L, done * 100L / total) : -1;
+        final String size = fmtSize(done) + (total > 0 ? " / " + fmtSize(total) : "");
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                final int prev = downloadingPct;
+                downloadingPct = pct;
+                // 按钮上按 10% 一档换字，避免每次回报都抖一下
+                if (pct >= 0 && installButton != null && (prev < 0 || pct == 100 || pct / 10 != prev / 10)) {
+                    installButton.setText(T("下载 ", "Downloading ") + pct + "%");
+                }
+                installHint.setText(pct >= 0
+                        ? T("正在下载 ", "Downloading ") + label + " " + pct + "%（" + size + "）"
+                        : T("正在下载 ", "Downloading ") + label + " " + size);
+                if (pct >= 0 && statusViews != null && index >= 0 && index < statusViews.length
+                        && statusViews[index] != null) {
+                    statusViews[index].setText(T("下载中 ", "Downloading ") + pct + "%");
+                    statusViews[index].setTextColor(Color.parseColor("#F2B33D"));
+                }
+            }
+        });
+    }
+
+    private static String fmtSize(long b) {
+        if (b < 1024L) return b + " B";
+        if (b < 1024L * 1024L) {
+            return String.format(java.util.Locale.ROOT, "%.0f KB", b / 1024.0);
+        }
+        return String.format(java.util.Locale.ROOT, "%.1f MB", b / 1048576.0);
     }
 
     /** 下载包自检：包名、签名证书、版本必须比已装新、minSdk 不高于本机。通过返回 null。 */

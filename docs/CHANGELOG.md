@@ -1,6 +1,10 @@
 # Dhizuku 工具箱 交付说明
 
-## 未发布（本地改动 88）
+## 未发布（本地改动 89）
+
+- 组件包改走 Cloudflare 中转：新增 `/components-dl/<owner>/<repo>/<tag>/<file>.apk`（Pages Function），由边缘拉取上游 release 再流式回给手机，首次拉回按 URL 缓存 24 小时；只放行三个白名单仓库、只收 `.apk`、拒绝 `..`。此前 App 直连 `github.com/releases/download`，国内容易慢或断。
+- 清单里同时给出 `upstream`（GitHub 原始地址）：中转不通时 App 自动改直连再试一次，提示栏会写明「站点中转不通（原因），改直连 GitHub 下载…」。两条都失败才报错。
+- 组件下载显示进度：提示栏写「正在下载 Dhizuku 42%（1.3 MB / 3.0 MB）」，组件行同步显示百分比，「安装全部」按钮按 10% 一档换字；服务端不给 Content-Length 时退化成只显示已下载体积。
 
 - 站点 `/components-update.json` 改成抓 release 页（`/releases/latest` 的 302 给 tag，`/releases/expanded_assets/<tag>` 给资产列表），不再调 `api.github.com`。未认证 API 是每 IP 60 次/小时，Workers 共享出口常被整段打满，87 上线当晚线上就只返回空清单 `{}`。
 - 点组件行但确实没有能装的东西时给出提示：上游有新版而清单没拿到，就直说「先点检查更新再试」；已经最新就说明不用再装。此前这种情况点上去什么都不发生。

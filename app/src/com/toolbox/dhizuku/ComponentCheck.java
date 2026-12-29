@@ -53,12 +53,16 @@ final class ComponentCheck {
     static final class Asset {
         final String tag;
         final String name;
+        /** 首选下载地址：站点代理（Cloudflare 中转）。 */
         final String url;
+        /** 备用地址：GitHub 原始下载链接，代理不通时直连。没有就是 null。 */
+        final String fallback;
 
-        Asset(String tag, String name, String url) {
+        Asset(String tag, String name, String url, String fallback) {
             this.tag = tag;
             this.name = name;
             this.url = url;
+            this.fallback = fallback;
         }
     }
 
@@ -118,7 +122,9 @@ final class ComponentCheck {
                         // 文件名要当本地缓存名用，ApkProvider 只认不含分隔符的名字
                         if (name.contains("/") || name.contains("..")) continue;
                         if (!url.startsWith("https://")) continue;
-                        out.put(c[2], new Asset(tag, name, url));
+                        String up = a.optString("upstream", "").trim();
+                        if (!up.startsWith("https://")) up = null;
+                        out.put(c[2], new Asset(tag, name, url, up));
                     }
                 }
                 handler.post(new Runnable() {
