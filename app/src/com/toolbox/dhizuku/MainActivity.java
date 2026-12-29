@@ -22,6 +22,10 @@ import android.text.TextUtils;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -119,8 +123,6 @@ public class MainActivity extends Activity {
 
     private Button installButton;
     private Button activateButton;
-    private Button removeUsersButton;
-    private Button uninstallButton;
     private TextView installHint;
     /** 顶部临时提示：配对、增强版这类一次性指引放这里，不挤在安装区。 */
     /** 上游仓库，跟 APPS 的下标一一对应。 */
@@ -130,6 +132,13 @@ public class MainActivity extends Activity {
 
     /** 点「检查更新」后拿到的上游最新版本（仓库 → tag），没查过就是空。 */
     private final java.util.Map<String, String> latestTags = new java.util.HashMap<String, String>();
+
+    /** 上游可下载的包（组件下标 → 资产信息），没查到就是空，此时只能装内置包。 */
+    private final java.util.HashMap<Integer, ComponentCheck.Asset> onlineAssets =
+            new java.util.HashMap<Integer, ComponentCheck.Asset>();
+
+    /** 正在下载组件，避免连点触发多条下载。 */
+    private volatile boolean downloadingComponent = false;
     private TextView stateView;
 
     /** 预检清单面板与四行、底部结论。 */
@@ -198,6 +207,16 @@ public class MainActivity extends Activity {
                     @Override
                     public boolean signatureOk(int index) {
                         return MainActivity.this.signatureOk(index);
+                    }
+
+                    @Override
+                    public boolean needsOnlineUpdate(int index) {
+                        return onlineAvailable(index);
+                    }
+
+                    @Override
+                    public void startOnlineInstall(int index) {
+                        downloadComponent(index);
                     }
 
                     @Override
@@ -526,27 +545,6 @@ public class MainActivity extends Activity {
         precheckSummary.setVisibility(View.GONE);
         precheckPanel.addView(precheckSummary);
 
-        removeUsersButton = buildButton(T("删除非机主用户","Remove extra users"), false);
-        removeUsersButton.setVisibility(View.GONE);
-        removeUsersButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                removeExtraUsers();
-            }
-        });
-        root.addView(removeUsersButton);
-
-        uninstallButton = buildButton(T("卸载账号所属应用","Uninstall account app"), false);
-        uninstallButton.setTextColor(Color.parseColor("#F2B33D"));
-        uninstallButton.setVisibility(View.GONE);
-        uninstallButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                uninstallAccountApp();
-            }
-        });
-        root.addView(uninstallButton);
-
         Button accButton = buildButton(T("3.1 删除账户","3.1 Delete accounts"), false);
         accButton.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -853,6 +851,18 @@ public class MainActivity extends Activity {
                 }
             }
         });
+        // 顺带拉一次「上游可下载的包」，有它才谈得上在线更新；失败就当没有，仍可装内置包
+        ComponentCheck.checkAssets(handler, new ComponentCheck.AssetCallback() {
+            @Override
+            public void onAssets(java.util.Map<String, ComponentCheck.Asset> assets) {
+                onlineAssets.clear();
+                for (int i = 0; i < APPS.length && i < REPOS.length; i++) {
+                    ComponentCheck.Asset a = assets.get(REPOS[i]);
+                    if (a != null) onlineAssets.put(i, a);
+                }
+                refreshInstalled();
+            }
+        });
     }
 
     private Button buildButton(String text, boolean primary) {
@@ -1034,12 +1044,26 @@ public class MainActivity extends Activity {
             statusViews[i].setTextColor(Color.parseColor("#8E929A"));
             return;
         }
-        // 查过上游就以线上版本为准，没查过只报装了什么
+        // 能装的只有两处来源：内置包，或查到的上游包（在线下载）。
+        // 以前拿上游 tag 当「可升级到」的目标却没有下载通道，于是出现能升不能装的错觉。
         String upstream = REPOS.length > i ? latestTags.get(REPOS[i]) : null;
+        String bundled = bundledVersionName(i);
+        if (needsUpgrade(i) && bundled != null) {
+            statusViews[i].setText(T("已安装 ", "Installed ") + shortVersion(version)
+                    + T(" · 可升级到 ", " · update to ") + shortVersion(bundled));
+            statusViews[i].setTextColor(Color.parseColor("#F2B33D"));
+            return;
+        }
         if (upstream != null && upstream.length() > 0) {
             if (UpdateManager.cmpVersion(upstream, version) > 0) {
-                statusViews[i].setText(T("已安装 ", "Installed ") + shortVersion(version)
-                    + T(" · 可升级到 ", " · update to ") + upstream);
+                if (onlineAvailable(i)) {
+                    statusViews[i].setText(T("已安装 ", "Installed ") + shortVersion(version)
+                            + T(" · 可升级到 ", " · update to ") + upstream);
+                } else {
+                    // 上游有新版，但下载清单没拿到（或包不可信）：只能等本应用跟版
+                    statusViews[i].setText(T("已安装 ", "Installed ") + shortVersion(version)
+                            + T(" · 上游 ", " · upstream ") + upstream);
+                }
                 statusViews[i].setTextColor(Color.parseColor("#F2B33D"));
             } else {
                 statusViews[i].setText(T("已是最新版 ", "Up to date, ") + upstream);
@@ -1047,15 +1071,8 @@ public class MainActivity extends Activity {
             }
             return;
         }
-        String bundled = bundledVersionName(i);
-        if (needsUpgrade(i) && bundled != null) {
-            statusViews[i].setText(T("已安装 ", "Installed ") + shortVersion(version)
-                    + T(" · 可升级到 ", " · update to ") + bundled);
-            statusViews[i].setTextColor(Color.parseColor("#F2B33D"));
-        } else {
-            statusViews[i].setText(T("已安装 ", "Installed ") + shortVersion(version));
-            statusViews[i].setTextColor(Color.parseColor("#8E929A"));
-        }
+        statusViews[i].setText(T("已安装 ", "Installed ") + shortVersion(version));
+        statusViews[i].setTextColor(Color.parseColor("#8E929A"));
     }
 
     /** 内置包签名证书的 SHA-256（apksigner 打印的那串），装之前核对，防止 assets 被换掉。 */
@@ -1079,15 +1096,8 @@ public class MainActivity extends Activity {
                     f.getAbsolutePath(), android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
             // 包名也必须对上：防止有人把同名证书下的另一个应用塞进 assets
             if (pi != null && APPS[index][1].equals(pi.packageName)) {
-                android.content.pm.Signature[] sigs = pi.signingInfo == null
-                        ? null : pi.signingInfo.getApkContentsSigners();
-                if (sigs != null && sigs.length > 0) {
-                    java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-                    byte[] dig = md.digest(sigs[0].toByteArray());
-                    StringBuilder sb = new StringBuilder();
-                    for (byte b : dig) sb.append(String.format("%02x", b));
-                    ok = sb.toString().equalsIgnoreCase(APK_CERT_SHA[index]);
-                }
+                String sha = certSha256(pi);
+                ok = sha != null && sha.equalsIgnoreCase(APK_CERT_SHA[index]);
             }
         } catch (Throwable ignored) {
         }
@@ -1235,30 +1245,6 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    /** 把包名翻成应用名（读系统给的 label），读不到就退回包名。 */
-    private String appLabel(String pkg) {
-        try {
-            android.content.pm.ApplicationInfo ai = getPackageManager().getApplicationInfo(pkg, 0);
-            CharSequence label = getPackageManager().getApplicationLabel(ai);
-            if (label != null && label.length() > 0) {
-                return label.toString();
-            }
-        } catch (Throwable ignored) {
-        }
-        if (DOUBAO_PKG.equals(pkg)) {
-            return T("豆包","Doubao");
-        }
-        if ("com.ss.android.ugc.aweme".equals(pkg)) {
-            return T("抖音","Douyin");
-        }
-        if ("com.ss.android.ugc.aweme.lite".equals(pkg)) {
-            return T("抖音极速版","Douyin Lite");
-        }
-        if ("com.ss.android.ugc.live".equals(pkg)) {
-            return T("抖音火山版","Douyin Huoshan");
-        }
-        return pkg;
-    }
 
     private boolean isInstalled(String pkg) {
         return installedVersion(pkg) != null;
@@ -1336,7 +1322,166 @@ public class MainActivity extends Activity {
     }
 
     private void installAt(final int index) {
-        installer.installAt(index);
+        installer.dispatch(index);
+    }
+
+    /** 这个组件有没有可下载的上游新版（必须比已装版本新，否则下载没意义）。 */
+    private boolean onlineAvailable(int index) {
+        ComponentCheck.Asset a = onlineAssets.get(index);
+        if (a == null) return false;
+        String installed = installedVersion(APPS[index][1]);
+        if (installed == null) return false;   // 没装过就走内置包，不必下载
+        return UpdateManager.cmpVersion(a.tag, installed) > 0;
+    }
+
+    /**
+     * 组件在线更新：下载上游包 → 自检 → 交给安装器。
+     * 自检不过一律丢弃并从缓存删掉，绝不放行「差不多能用」的包。
+     */
+    private void downloadComponent(final int index) {
+        if (downloadingComponent) return;
+        final ComponentCheck.Asset asset = onlineAssets.get(index);
+        if (asset == null) return;
+        downloadingComponent = true;
+        final String label = N(APPS[index][0]);
+        installButton.setEnabled(false);
+        installButton.setText(T("下载中…", "Downloading…"));
+        if (statusViews[index] != null) {
+            statusViews[index].setText(T("下载中", "Downloading"));
+            statusViews[index].setTextColor(Color.parseColor("#F2B33D"));
+        }
+        installHint.setText(T("正在从上游下载 ", "Downloading ") + label + " " + asset.tag + " …");
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                java.io.File dir = new java.io.File(getCacheDir(), "apk");
+                java.io.File tmp = new java.io.File(dir, asset.name + ".tmp");
+                final java.io.File dst = new java.io.File(dir, asset.name);
+                String err = null;
+                HttpURLConnection c = null;
+                InputStream in = null;
+                OutputStream out = null;
+                try {
+                    if (!dir.exists() && !dir.mkdirs()) {
+                        throw new java.io.IOException(Text.T("无法创建缓存目录", "cannot create cache dir"));
+                    }
+                    c = (HttpURLConnection) new URL(asset.url).openConnection();
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(30000);
+                    c.setInstanceFollowRedirects(true);
+                    c.setRequestProperty("User-Agent", "DhizukuToolbox");
+                    int code = c.getResponseCode();
+                    if (code != 200) throw new java.io.IOException("HTTP " + code);
+                    tmp.delete();
+                    in = c.getInputStream();
+                    out = new java.io.FileOutputStream(tmp);
+                    byte[] buffer = new byte[65536];
+                    int read;
+                    while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+                    out.flush();
+                    out.close();
+                    out = null;
+                    if (tmp.length() == 0) throw new java.io.IOException(Text.T("下载为空", "empty download"));
+                    err = verifyDownload(index, tmp);
+                    if (err == null) {
+                        dst.delete();
+                        if (!tmp.renameTo(dst)) throw new java.io.IOException(Text.T("无法保存下载包", "cannot keep the downloaded APK"));
+                    }
+                } catch (Throwable t) {
+                    err = t.getClass().getSimpleName()
+                            + (t.getMessage() == null ? "" : " " + t.getMessage());
+                } finally {
+                    closeQuietly(in);
+                    closeQuietly(out);
+                    if (c != null) c.disconnect();
+                    if (err != null) tmp.delete();
+                }
+                final String fail = err;
+                final boolean ok = fail == null;
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        downloadingComponent = false;
+                        installButton.setEnabled(true);
+                        installButton.setText(T("安装全部", "Install all"));
+                        if (ok) {
+                            installHint.setText(T("下载完成、校验通过：", "Downloaded and verified: ")
+                                    + label + " " + asset.tag);
+                            installer.installFromFile(dst, index);
+                        } else {
+                            if (statusViews[index] != null) {
+                                statusViews[index].setText(T("下载失败", "Download failed"));
+                                statusViews[index].setTextColor(Color.parseColor("#E05B5B"));
+                            }
+                            installHint.setText(T("在线更新失败（", "Online update failed (") + fail
+                                    + T("）。网络不通时可装内置包，或稍后重试。",
+                                    "). Use the bundled APK when the network is blocked, or retry later."));
+                            // 内置包确实比已装新就退回去装内置包
+                            if (needsUpgrade(index)) installer.installAt(index);
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** 下载包自检：包名、签名证书、版本必须比已装新、minSdk 不高于本机。通过返回 null。 */
+    private String verifyDownload(int index, java.io.File f) {
+        try {
+            android.content.pm.PackageManager pm = getPackageManager();
+            android.content.pm.PackageInfo pi = pm.getPackageArchiveInfo(f.getAbsolutePath(),
+                    android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+            if (pi == null || pi.applicationInfo == null) {
+                return Text.T("包解析失败", "unparsable APK");
+            }
+            pi.applicationInfo.sourceDir = f.getAbsolutePath();
+            pi.applicationInfo.publicSourceDir = f.getAbsolutePath();
+            if (!APPS[index][1].equals(pi.packageName)) {
+                return Text.T("包名不对：", "wrong package: ") + pi.packageName;
+            }
+            String sha = certSha256(pi);
+            if (sha == null || !sha.equalsIgnoreCase(APK_CERT_SHA[index])) {
+                return Text.T("签名与记录的证书不一致", "signature does not match the recorded certificate");
+            }
+            long installed = 0L;
+            try {
+                installed = pm.getPackageInfo(APPS[index][1], 0).getLongVersionCode();
+            } catch (Throwable ignored) {
+            }
+            if (pi.getLongVersionCode() <= installed) {
+                return Text.T("不比已装版本新（", "not newer than installed (") + pi.versionName + ")";
+            }
+            if (pi.applicationInfo.minSdkVersion > android.os.Build.VERSION.SDK_INT) {
+                return Text.T("要求 Android ", "needs Android ") + androidName(pi.applicationInfo.minSdkVersion);
+            }
+            return null;
+        } catch (Throwable t) {
+            return t.getClass().getSimpleName();
+        }
+    }
+
+    /** 取 APK 里签名证书的 SHA-256（小写十六进制），取不到返回 null。 */
+    private static String certSha256(android.content.pm.PackageInfo pi) {
+        try {
+            android.content.pm.Signature[] sigs = pi.signingInfo == null
+                    ? null : pi.signingInfo.getApkContentsSigners();
+            if (sigs == null || sigs.length == 0) return null;
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] dig = md.digest(sigs[0].toByteArray());
+            StringBuilder sb = new StringBuilder();
+            for (byte b : dig) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static void closeQuietly(java.io.Closeable c) {
+        if (c == null) return;
+        try {
+            c.close();
+        } catch (Throwable ignored) {
+        }
     }
 
     private String statusText(int code) {
@@ -1561,8 +1706,6 @@ public class MainActivity extends Activity {
         setStateColor(Color.parseColor("#8E929A"));
         activateButton.setEnabled(false);
         activateButton.setText(T("处理中…","Working…"));
-        removeUsersButton.setVisibility(View.GONE);
-        uninstallButton.setVisibility(View.GONE);
 
         new Thread(new Runnable() {
             @Override
@@ -1651,7 +1794,7 @@ public class MainActivity extends Activity {
         } else {
             log(T("发现额外用户：","Extra users found: ") + extraUsers + T("，这是 Android 拒绝设置设备所有者的原因。"," which is why Android refuses device owner."));
             setPrecheckRow(1, 2, extraUsers.size() + T(" 个："," found: ") + extraUsers
-                    + T("（用下方「删除非机主用户」清掉）"," (use Remove extra users below)"));
+                    + T("（按下面 3.1 删除账户清掉）"," (clear it with 3.1 Delete accounts below)"));
         }
 
         log(T("3 预检：系统账号","3 Pre-check: accounts"));
@@ -1673,7 +1816,7 @@ public class MainActivity extends Activity {
                 if (types.length() > 60) break;
             }
             setPrecheckRow(2, 2, accountPackages.size() + T(" 个："," found: ") + types
-                    + T("（用下方「卸载账号所属应用」清掉）"," (use Uninstall account apps below)"));
+                    + T("（按下面 3.1 / 3.3 清掉）"," (clear them with 3.1 / 3.3 below)"));
         }
 
         log(T("4 预检：是否已有设备所有者","4 Pre-check: existing device owner"));
@@ -1710,14 +1853,6 @@ public class MainActivity extends Activity {
             handler.post(new Runnable() {
                 @Override
                 public void run() {
-                    if (!extraUsers.isEmpty()) {
-                        removeUsersButton.setText(T("删除非机主用户（","Remove extra users (") + extraUsers.size() + T(" 个）",")"));
-                        removeUsersButton.setVisibility(View.VISIBLE);
-                    }
-                    if (!accountPackages.isEmpty()) {
-                        uninstallButton.setText(T("卸载账号所属应用（","Uninstall account apps (") + accountPackages.size() + T(" 个）",")"));
-                        uninstallButton.setVisibility(View.VISIBLE);
-                    }
                     showFailureToast(blockMsg);
                 }
             });
@@ -1852,9 +1987,7 @@ public class MainActivity extends Activity {
                                 setPrecheckRow(1, 1, T("只有机主用户","Owner only"));
                             } else {
                                 setPrecheckRow(1, 2, users.size() + T(" 个："," found: ") + users
-                                        + T("（点上面的「删除非机主用户」）"," (use Remove extra users above)"));
-                                removeUsersButton.setText(T("删除非机主用户（","Remove extra users (") + users.size() + T(" 个）",")"));
-                                removeUsersButton.setVisibility(View.VISIBLE);
+                                        + T("（按下面 3.1 删除账户清理）"," (clear with 3.1 Delete accounts below)"));
                             }
                             if (accts.isEmpty()) {
                                 setPrecheckRow(2, 1, T("没有系统账号","No accounts"));
@@ -1866,9 +1999,7 @@ public class MainActivity extends Activity {
                                     if (types.length() > 60) break;
                                 }
                                 setPrecheckRow(2, 2, accts.size() + T(" 个："," found: ") + types
-                                        + T("（点上面的「卸载账号所属应用」）"," (use Uninstall account apps above)"));
-                                uninstallButton.setText(T("卸载账号所属应用（","Uninstall account apps (") + accts.size() + T(" 个）",")"));
-                                uninstallButton.setVisibility(View.VISIBLE);
+                                        + T("（按下面 3.1 / 3.3 清理）"," (clear with 3.1 / 3.3 below)"));
                             }
                             if (hasOwner) {
                                 setPrecheckRow(3, 2, brief(owners) + T("（先撤销它）"," (revoke it first)"));
@@ -2260,57 +2391,6 @@ public class MainActivity extends Activity {
                 Toast.makeText(MainActivity.this, T("打不开 Dhizuku，可能未安装","Cannot open Dhizuku; it may not be installed"), Toast.LENGTH_SHORT).show();
             }
         });
-    }
-
-    private void removeExtraUsers() {
-        if (busyActivate || extraUsers.isEmpty()) {
-            return;
-        }
-        busyActivate = true;
-        activateButton.setEnabled(false);
-        log("");
-        log(T("开始删除多余用户…","Removing extra users…"));
-        new Thread(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    if (!rikka.shizuku.Shizuku.pingBinder()) {
-                        log(T("Shizuku 已断开，重新启动后再试。","Shizuku disconnected; restart it and try again."));
-                        return;
-                    }
-                    for (Integer id : new ArrayList<>(extraUsers)) {
-                        String r = exec("pm remove-user " + id);
-                        log("pm remove-user " + id + " → " + r.trim().replace("\n", " "));
-                    }
-                    String users = exec("pm list users");
-                    log(T("现在用户列表：","User list now:"));
-                    log(users.trim());
-                } finally {
-                    handler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            busyActivate = false;
-                            activateButton.setEnabled(true);
-                        }
-                    });
-                }
-            }
-        }).start();
-    }
-
-    private void uninstallAccountApp() {
-        if (accountPackages.isEmpty()) {
-            return;
-        }
-        String pkg = accountPackages.iterator().next();
-        log("");
-        log(T("准备卸载账号所属应用：","Preparing to uninstall the account app: ") + appLabel(pkg)
-                + T("（应用内账号清数据无效，只能卸载）"," (clearing data does not remove an in-app account; uninstall is the only way)"));
-        try {
-            startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + pkg)));
-        } catch (Throwable t) {
-            log(T("打不开卸载界面：","Cannot open the uninstall screen: ") + t);
-        }
     }
 
     // ---------------- 清理遥测组件 ----------------

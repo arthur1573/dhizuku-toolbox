@@ -36,6 +36,12 @@ final class Installer {
         /** 内置包的签名证书是否与记录一致，不一致就不装。 */
         boolean signatureOk(int index);
 
+        /** 内置包不需要升级，但上游有可下载的新版。 */
+        boolean needsOnlineUpdate(int index);
+
+        /** 让宿主去下载上游新版，下好后再回调 {@link #installFromFile}。 */
+        void startOnlineInstall(int index);
+
         void refreshInstalled();
     }
 
@@ -46,6 +52,10 @@ final class Installer {
     private final Button installButton;
     private final TextView installHint;
     private final Host host;
+
+    /** 本次安装的来源：null 表示 assets 里的内置包，否则是宿主下载并校验过的文件。 */
+    private java.io.File sourceFile;
+    private String sourceName;
 
     private volatile boolean busy = false;
     private volatile boolean fallbackTried = false;
@@ -90,19 +100,33 @@ final class Installer {
         int next = -1;
         for (int i = 0; i < apps.length; i++) {
             if (host.unsupported(i)) continue;
-            if (!host.isInstalled(apps[i][1]) || host.needsUpgrade(i)) {
+            if (!host.isInstalled(apps[i][1]) || host.needsUpgrade(i) || host.needsOnlineUpdate(i)) {
                 next = i;
                 break;
             }
         }
         if (next == -1) {
-            installHint.setText(Text.T("可装的组件都已是最新，可以点下面的「激活」。", "Every installable component is up to date; you can activate below."));
+            installHint.setText(Text.T("内置的组件都已装上且是最新，可以点下面的「激活」。",
+                    "Every bundled component is installed and up to date; you can activate below."));
             return;
         }
-        installAt(next);
+        dispatch(next);
+    }
+
+    /** 统一入口：内置包能升就装内置包（离线、快），否则上游有新版就交给宿主下载。 */
+    void dispatch(final int index) {
+        if (index < 0 || index >= apps.length) return;
+        boolean bundledNeeded = !host.isInstalled(apps[index][1]) || host.needsUpgrade(index);
+        if (!bundledNeeded && host.needsOnlineUpdate(index)) {
+            host.startOnlineInstall(index);
+            return;
+        }
+        installAt(index);
     }
 
     void installAt(final int index) {
+        sourceFile = null;
+        sourceName = index >= 0 && index < apps.length ? apps[index][2] : null;
         if (index < 0 || index >= apps.length || statusViews == null || index >= statusViews.length) {
             // 索引越界只可能是调用方写错，宁可什么都不做，也不让界面崩
             return;
@@ -114,6 +138,11 @@ final class Installer {
             return;
         }
         if (host.isInstalled(apps[index][1]) && !host.needsUpgrade(index)) {
+            // 内置包没得升，但上游有新版：交给宿主下载后再装
+            if (host.needsOnlineUpdate(index)) {
+                host.startOnlineInstall(index);
+                return;
+            }
             advanceFrom(index);
             return;
         }
@@ -144,6 +173,43 @@ final class Installer {
                     " APK is empty or unreadable, skipped. Re-download this app."));
             return;
         }
+        beginSession(index);
+    }
+
+    /** 在线更新：源换成宿主下载并校验过的文件，回退通道也用同一个文件名。 */
+    void installFromFile(final java.io.File file, final int index) {
+        if (index < 0 || index >= apps.length || statusViews == null || index >= statusViews.length) {
+            return;
+        }
+        if (file == null || !file.isFile() || file.length() == 0) {
+            installHint.setText(Text.T("下载的安装包读不出来，改用内置包。",
+                    "The downloaded APK is unreadable; using the bundled one."));
+            installAt(index);
+            return;
+        }
+        if (host.unsupported(index)) {
+            statusViews[index].setText(Text.T("本机不支持", "Not supported"));
+            statusViews[index].setTextColor(Color.parseColor("#767B84"));
+            advanceFrom(index);
+            return;
+        }
+        if (!canInstall()) {
+            installHint.setText(Text.T("请先允许安装未知应用，返回后会自动继续。",
+                    "Allow installing unknown apps first; it continues automatically when you come back."));
+            try {
+                act.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + act.getPackageName())));
+            } catch (Throwable t) {
+                act.startActivity(new Intent(Settings.ACTION_SECURITY_SETTINGS));
+            }
+            return;
+        }
+        sourceFile = file;
+        sourceName = file.getName();
+        beginSession(index);
+    }
+
+    private void beginSession(final int index) {
         busy = true;
         busySince = System.currentTimeMillis();
         fallbackTried = false;
@@ -165,8 +231,10 @@ final class Installer {
             int sessionId = pi.createSession(params);
             session = pi.openSession(sessionId);
 
-            long expect = assetSize(index);
-            in = act.getAssets().open(apps[index][2]);
+            long expect = sourceFile == null ? assetSize(index) : sourceFile.length();
+            in = sourceFile == null
+                    ? act.getAssets().open(apps[index][2])
+                    : new java.io.FileInputStream(sourceFile);
             out = session.openWrite("base.apk", 0, -1);
             byte[] buffer = new byte[65536];
             int read;
@@ -253,7 +321,8 @@ final class Installer {
         installButton.setEnabled(false);
         installButton.setText(Text.T("安装中…", "Installing…"));
         try {
-            Uri uri = Uri.parse("content://" + ApkProvider.AUTHORITY + "/" + apps[index][2]);
+            String name = sourceName == null ? apps[index][2] : sourceName;
+            Uri uri = Uri.parse("content://" + ApkProvider.AUTHORITY + "/" + name);
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(uri, "application/vnd.android.package-archive");
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -384,7 +453,7 @@ final class Installer {
                 handler.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        installAt(next);
+                        dispatch(next);
                     }
                 }, 600);
                 return;

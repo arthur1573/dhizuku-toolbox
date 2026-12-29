@@ -111,6 +111,19 @@ done
 
 本地构建读同一个 `version.txt`，所以本地测试包和正式包里号一致；装了测试包之后 App 内「检查更新」不会提示同号的正式包，这是预期行为。
 
+### 站点上的两个组件接口
+
+`docs/site/functions/` 下是 Pages Functions，随手部署一起上线，不需要单独配置：
+
+| 路径 | 返回 | 谁在用 |
+|---|---|---|
+| `/components.json` | `{"仓库": "版本"}`，扁平结构，不从 GitHub 直连 | 老版本 App 的「检查更新」只认这个形状 |
+| `/components-update.json` | `{"仓库": {"tag","name","url","size"}}`，用 GitHub API 取 release 里的正式 APK 直链（跳过 testkey/debug 变体），缓存 30 分钟 | 新版本的组件在线更新 |
+
+分成两个路径是因为改 `components.json` 的形状会把已发布版本的「检查更新」整块弄挂；老 App 只读第一个，永远不会碰到新结构。GitHub API 未认证限流 60 次/小时，三个仓 + 30 分钟缓存 = 每小时 6 次，够用。
+
+在线更新不返回 sha256，也不信它：App 下载后自己核对包名、记录过的签名证书（`APK_CERT_SHA`）、versionCode 是否高于已装、minSdk 是否适配，四项全过才进安装会话，任何一项不过就删包并回落内置包。也就是说上游即使被换包，签名对不上就装不进去。
+
 ### Cloudflare 镜像（可选）
 
 `Publish to Cloudflare (R2 + Pages)` 这一步只用**本仓库自己的** `CF_API_TOKEN`，不再跨仓库派发 yournote 的工作流：
