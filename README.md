@@ -10,9 +10,7 @@ vivo / OriginOS 上的免 root Dhizuku 部署器。APK 内置 Shizuku 13.6.0、D
 
 ## 下载
 
-手机打开 **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)**，下载安装。首次需要允许「安装未知应用」；新版本直接覆盖，不用卸载。
-
-文件名固定为 `DhizukuToolbox-v4.0.apk`（R2 上为 `dhizuku-toolbox-4.0.apk`），每次发版覆盖同名文件，收藏的直链长期有效。
+手机打开 **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)** 下载安装。首次需允许「安装未知应用」，之后直接覆盖。
 
 | 线路 | 地址 |
 |---|---|
@@ -26,10 +24,10 @@ vivo / OriginOS 上的免 root Dhizuku 部署器。APK 内置 Shizuku 13.6.0、D
 |---|---|
 | 系统 | Android 9（API 28）以上，targetSdk 34 |
 | Shizuku 配对 | 无线调试需 Android 11 以上 |
-| 前置 | 无 root、无电脑；权限全部来自 Shizuku 的 shell（UID 2000） |
+| 前置 | 无 root、无电脑；权限来自 Shizuku 的 shell（UID 2000） |
 | 权限 | `REQUEST_INSTALL_PACKAGES`、`INTERNET`、`ACCESS_NETWORK_STATE`、`QUERY_ALL_PACKAGES`、`moe.shizuku.manager.permission.API_V23` |
 
-四个包各自的 minSdk（取自各自 APK 的 manifest，整体取最高者，所以本应用要求 Android 9）：
+三个组件的 minSdk 取自各自 manifest，取最高者，故整体要求 Android 9：
 
 | 包 | 版本 | minSdk | 最低系统 |
 |---|---|---|---|
@@ -40,29 +38,23 @@ vivo / OriginOS 上的免 root Dhizuku 部署器。APK 内置 Shizuku 13.6.0、D
 
 ## 使用方法
 
-第一次用按顺序点，别跳步；vivo 之外换对应系统入口。
+按顺序点，vivo 之外换对应系统入口。
 
-1. **安装组件**：点「安装全部」，允许安装未知应用，三行都变「已安装」。点「检查更新」后，上游有比内置包新的版本时，点该组件行或再点「安装全部」会直接下载并安装（下载包按记录的签名证书校验，不过就丢弃）。
-2. **Shizuku 设置**：点「配对 Shizuku」（没有开发者选项时它先带你去「关于手机 → 软件版本号」连点 7 次），开「无线调试」，点「启动 Shizuku」，在 Shizuku 里点「通过无线调试启动」；6 位码在通知栏里，输完点「配对」，本页 Shizuku 那行变「已运行」。
-3. **Dhizuku 设置**：这区会列出挡路项，先按「3.1 删除账户」「3.2 重置原子隐私系统」「3.3 卸载豆包」逐个点开照指引手动清掉；再点「3.4 用 Shizuku 激活 Dhizuku」，自检通过后它打开 Dhizuku，在那边点「激活（通过 Shizuku）」，本页那行变「已激活运行中」即成功。
-4. **清理遥测**：点「打开遥测组件清理」，它的「设置」里开「增强版」，再按它界面清。
-5. **完成**：要撤销激活，点「取消激活」，按提示手动确认。
+1. **安装组件**：点「安装全部」，允许安装未知应用，三行都变「已安装」。点「检查更新」后，上游比内置包新时该行显示可升级，点它就下载安装。
+2. **Shizuku 设置**：点「配对 Shizuku」（没有开发者选项时先带你去「关于手机 → 软件版本号」连点 7 次），开「无线调试」，点「启动 Shizuku」，在 Shizuku 里点「通过无线调试启动」；6 位码在通知栏，输完点「配对」，本页 Shizuku 那行变「已运行」。
+3. **Dhizuku 设置**：这区列出挡路项，按「3.1 删除账户」「3.2 重置原子隐私系统」「3.3 卸载豆包」逐个手动清掉；再点「3.4 用 Shizuku 激活 Dhizuku」，自检通过后打开 Dhizuku，在那边点「激活（通过 Shizuku）」，本页那行变「已激活运行中」。
+4. **清理遥测**：点「打开遥测组件清理」，其「设置」里开「增强版」，再按它界面清。
+5. **完成**：撤销激活点「取消激活」，按提示手动确认。
 
 ## 实现要点
 
-- **组件安装**：三份上游 APK 放在 `app/assets/`，走 `PackageInstaller` 会话，`STATUS_PENDING_USER_ACTION` 时拉起系统确认界面，不静默安装。
-- **权限链路**：只用 Shizuku 的 Binder 代理（`libs/{api,provider,aidl,shared}/classes.jar`），不请求 root。shell 权限被 ROM 拦截的组件，交由上游 TelemetryCleaner 的 `app_process` 通道处理，本应用不代做。
-- **设备所有者的硬前置**：`DevicePolicyManager` 要求设备上没有额外用户、没有 AccountManager 账号、且已无 device owner，三者缺一即被系统拒绝：
-    - 额外 Android 用户（vivo 原子隐私系统会占一个）→ `pm list users` 多于机主就失败；
-    - 系统账号（豆包注册在 AccountManager 的账号在「用户与账号」里删不掉）→ `dpm` 报 `already has accounts`；
-    - 已有 device owner → 先撤销再激活。
-
-    点「用 Shizuku 激活 Dhizuku」会先跑一遍预检，结果按阻塞项拼成黄字提示；通过后打开 Dhizuku，由用户点它界面的「激活（通过 Shizuku）」。
-
-- **不可逆操作不代执行**：卸载、禁用、清理一律跳到系统界面或上游应用里由人确认，本应用不静默做。
-- **组件版本**：`ComponentCheck.REMOTE` 存内置版本；线上最新版本由 Pages Function `docs/site/functions/components.json.js` 聚合上游 Releases，应用读 `https://dhizuku-toolbox.pages.dev/components.json`，不直连 GitHub。
-- **双语文案**：`Text.T(zh, en)` 承载全部界面文案，`Text.MODE` 取 AUTO/ZH/EN（prefs 键 `lang`）；切换走 `recreate()` 并恢复 `scrollView` 位置，`strings.xml` / `values-en` 只放应用名与日志页标题。API 33+ 通过 `LocaleManager.setApplicationLocales` 同步给系统，桌面图标名随之变化。
-- **日志与诊断**：`LogFile` 写 `Android/data/com.toolbox.dhizuku/files/logs/toolbox.log`（超 512 KB 转存 `.1`）；`CrashGuard` 记录上次异常退出，首屏挂提示条；`Diagnostics` 汇总机型、系统、组件状态、账号与用户列表、日志尾部 60 行并复制到剪贴板。
+- **组件安装**：三份上游 APK 在 `app/assets/`，走 `PackageInstaller` 会话；`STATUS_PENDING_USER_ACTION` 拉起系统确认，会话被拒再转系统安装器，不静默安装。
+- **组件在线更新**：清单 `components-update.json`（Pages Function）抓上游 release 页取正式包，跳过 testkey/debug 变体；包体经 `/components-dl/` 中转，边缘拉取后缓存 24 小时，中转失败回直连 GitHub。下载包核对包名、签名证书、versionCode 递增、minSdk 四项，任一不符即丢弃并回落内置包。
+- **权限链路**：只用 Shizuku 的 Binder 代理（`libs/{api,provider,aidl,shared}/classes.jar`），不请求 root。shell 被 ROM 拦下的组件交给上游 TelemetryCleaner 的 `app_process` 通道。
+- **设备所有者的硬前置**：`DevicePolicyManager` 要求无额外用户、无 AccountManager 账号、无现存 device owner，缺一即被拒——`pm list users` 多于机主、`dpm` 报 `already has accounts`、已有 owner 需先撤销。激活区的四项预检按阻塞项拼成黄字。
+- **不可逆操作不代执行**：卸载、禁用、清理一律跳到系统界面或上游应用里由人确认。
+- **双语文案**：`Text.T(zh, en)` 承载界面文案，`Text.MODE` 取 AUTO/ZH/EN（prefs 键 `lang`），切换走 `recreate()` 并恢复滚动位置；API 33+ 经 `LocaleManager.setApplicationLocales` 同步系统，桌面图标名随之变化。
+- **日志与诊断**：`LogFile` 写 `Android/data/com.toolbox.dhizuku/files/logs/toolbox.log`（超 512 KB 转存 `.1`）；`CrashGuard` 记上次异常退出并在首屏挂提示条；`Diagnostics` 汇总机型、组件状态、账号与用户、日志尾部 60 行并复制到剪贴板。
 
 ## 目录
 
@@ -101,9 +93,10 @@ KS_PASS=你的口令 bash build.sh
 
 | 现象 | 处理 |
 |---|---|
-| 激活按钮报额外用户 / 系统账号 | 按「删除账户」「重置原子隐私系统」「卸载豆包」三步清掉阻塞项后重试，`pm list users` 与 `dumpsys account` 可在页内 Shell 区自查 |
+| 激活按钮报额外用户 / 系统账号 | 按「删除账户」「重置原子隐私系统」「卸载豆包」清掉阻塞项后重试，`pm list users` 与 `dumpsys account` 可在页内 Shell 区自查 |
 | Shizuku 未运行或未授权 | 先「启动 Shizuku」完成无线调试配对，再在激活区允许授权 |
-| 应用内更新下载后校验失败 | 换线路重试：R2 固定名 → 历史 `-vcNN` 兜底；末尾 `?v=<versionCode>` 用于绕开 CDN 缓存 |
+| 应用内更新下载后校验失败 | 换线路重试；`?v=<versionCode>` 用来绕开 CDN 缓存 |
+| 组件在线更新下载不动 | 中转不通会自动转直连 GitHub；仍失败就装内置包，等本应用跟版 |
 | 崩溃后无法复现 | 首屏红条进日志页看堆栈，或点「生成诊断信息」把快照贴出来 |
 
 ## 第三方组件

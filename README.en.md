@@ -10,9 +10,7 @@ A root-free Dhizuku deployment tool for vivo / OriginOS. The APK bundles three u
 
 ## Download
 
-Open **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)** on your phone and install. The first time you will need to allow installing unknown apps; later versions install straight over the old one, no uninstall needed.
-
-The file name is fixed as `DhizukuToolbox-v4.0.apk` (`dhizuku-toolbox-4.0.apk` on R2) and is overwritten in place on every release, so a direct link you save keeps working.
+Open **[dhizuku-toolbox.pages.dev](https://dhizuku-toolbox.pages.dev/)** on your phone and install. Allow installing unknown apps the first time; later versions install straight over the old one.
 
 | Route | Address |
 |---|---|
@@ -26,42 +24,36 @@ The file name is fixed as `DhizukuToolbox-v4.0.apk` (`dhizuku-toolbox-4.0.apk` o
 |---|---|
 | OS | Android 9 (API 28) or newer, targetSdk 34 |
 | Shizuku pairing | wireless debugging needs Android 11 or newer |
-| Prerequisites | no root, no computer; all privileges come from Shizuku's shell (UID 2000) |
+| Prerequisites | no root, no computer; privileges come from Shizuku's shell (UID 2000) |
 | Permissions | `REQUEST_INSTALL_PACKAGES`, `INTERNET`, `ACCESS_NETWORK_STATE`, `QUERY_ALL_PACKAGES`, `moe.shizuku.manager.permission.API_V23` |
 
-minSdk for each of the four packages, read from their own manifests; the highest one wins, which is why this app needs Android 9:
+minSdk is read from each component's manifest; the highest one wins, hence Android 9 overall:
 
 | Package | Version | minSdk | Minimum OS |
 |---|---|---|---|
-| Dhizuku 工具箱 | 4.0 | 28 | Android 9 |
+| Dhizuku Toolbox | 4.0 | 28 | Android 9 |
 | Shizuku | 13.6.0 | 24 | Android 7.0 |
 | Dhizuku | 2.13.1 | 23 | Android 6.0 |
 | TelemetryCleaner | 1.7 | 28 | Android 9 |
 
 ## Usage
 
-First run: follow the order, don't skip steps; use the equivalent screens on non-vivo phones.
+Follow the order; use the equivalent screens on non-vivo phones.
 
-1. **Install components**: tap Install all, allow unknown-app installs, and wait for all three rows to read Installed. After Check for updates, a row whose upstream release is newer than the bundled APK downloads and installs it when tapped (or when Install all is tapped again); the download is checked against the recorded signing certificate and discarded on mismatch.
+1. **Install components**: tap Install all, allow unknown-app installs, and wait for all three rows to read Installed. After Check for updates, a row whose upstream release is newer than the bundled APK offers an upgrade — tap it to download and install.
 2. **Shizuku setup**: tap Pair Shizuku (if Developer options are off it walks you to About phone → Software version, tap it 7 times), turn on Wireless debugging, tap Start Shizuku, then Start via Wireless debugging inside Shizuku; the 6-digit code is in the notification shade — type it, tap Pair, and the Shizuku row reads Running.
-3. **Dhizuku setup**: this section lists the blockers; open Delete accounts, Reset Privacy Space and Uninstall Doubao one by one and clear them by hand. Then tap Activate Dhizuku via Shizuku; once its checks pass it opens Dhizuku — tap Activate (via Shizuku) there, and the line here reads active when done.
+3. **Dhizuku setup**: this section lists the blockers; clear Delete accounts, Reset Privacy Space and Uninstall Doubao by hand. Then tap Activate Dhizuku via Shizuku; once the checks pass Dhizuku opens — tap Activate (via Shizuku) there, and the line here reads active.
 4. **Clean telemetry**: tap Open Telemetry Cleaner, turn on Enhanced mode in its settings, then clean from its UI.
 5. **Done**: to revoke activation, tap Deactivate and confirm it manually.
 
 ## Implementation notes
 
-- **Component install**: the three upstream APKs live in `app/assets/` and are installed through `PackageInstaller` sessions; `STATUS_PENDING_USER_ACTION` launches the system confirmation, nothing is installed silently.
-- **Privilege path**: only Shizuku's Binder proxies are used (`libs/{api,provider,aidl,shared}/classes.jar`), no root is requested. Components that the ROM blocks at shell level are left to upstream Telemetry Cleaner's `app_process` channel; this app does not act on their behalf.
-- **Hard preconditions for device owner**: `DevicePolicyManager` refuses while the device has extra users, has AccountManager accounts, or already has a device owner. Hence:
-    - extra Android users (vivo's Privacy Space occupies one) → fails as soon as `pm list users` shows more than the owner;
-    - system accounts (Doubao's account is not removable under Users & accounts) → `dpm` reports `already has accounts`;
-    - an existing device owner → revoke it first.
-
-    Tapping "Activate Dhizuku via Shizuku" runs the pre-checks first; blockers come back as a yellow list. Once they pass, Dhizuku opens and the user taps "Activate (via Shizuku)" there.
-
+- **Component install**: the three upstream APKs live in `app/assets/` and go through `PackageInstaller` sessions; `STATUS_PENDING_USER_ACTION` launches the system confirmation, and a rejected session falls back to the system installer. Nothing is installed silently.
+- **Component updates**: the `components-update.json` manifest (a Pages Function) scrapes the upstream release page for the official APK, skipping testkey/debug variants; the APK itself is proxied through `/components-dl/`, cached at the edge for 24 hours, and falls back to a direct GitHub fetch. Every download is checked for package name, signing certificate, a higher versionCode and a compatible minSdk — any mismatch discards it and reverts to the bundled APK.
+- **Privilege path**: only Shizuku's Binder proxies are used (`libs/{api,provider,aidl,shared}/classes.jar`), no root is requested. Components the ROM blocks at shell level are left to upstream Telemetry Cleaner's `app_process` channel.
+- **Hard preconditions for device owner**: `DevicePolicyManager` refuses while the device has extra users, has AccountManager accounts, or already has a device owner — `pm list users` showing more than the owner, `dpm` reporting `already has accounts`, or an owner that must be revoked first. The pre-check panel reports blockers in yellow.
 - **Irreversible actions are never automated**: uninstall, disable and cleanup always hand over to the system UI or the upstream app for a human confirmation.
-- **Component versions**: `ComponentCheck.REMOTE` holds the bundled versions; the latest upstream versions are aggregated by the Pages Function `docs/site/functions/components.json.js` and read from `https://dhizuku-toolbox.pages.dev/components.json`, so the app never calls GitHub directly.
-- **Bilingual UI**: every string goes through `Text.T(zh, en)`, with `Text.MODE` set to AUTO/ZH/EN (prefs key `lang`); switching calls `recreate()` and restores the `scrollView` offset, while `strings.xml` / `values-en` only carry the app name and the log page title. On API 33+ `LocaleManager.setApplicationLocales` syncs the choice to the system, which also changes the launcher label.
+- **Bilingual UI**: every string goes through `Text.T(zh, en)`, with `Text.MODE` set to AUTO/ZH/EN (prefs key `lang`); switching calls `recreate()` and restores the scroll offset. On API 33+ `LocaleManager.setApplicationLocales` syncs the choice to the system, which also changes the launcher label.
 - **Logging**: `LogFile` writes `Android/data/com.toolbox.dhizuku/files/logs/toolbox.log` (rotated to `.1` past 512 KB); `CrashGuard` records an abnormal exit and surfaces it on the first screen; `Diagnostics` collects model, OS, component states, accounts and users, plus the last 60 log lines, and copies the result.
 
 ## Layout
@@ -101,10 +93,11 @@ KS_PASS=your-pass bash build.sh
 
 | Symptom | Fix |
 |---|---|
-| The activation button reports extra users or accounts | Clear the blockers via "Delete accounts", "Reset Privacy Space" and "Uninstall Doubao", then retry; check `pm list users` and `dumpsys account` in the in-app Shell area |
-| Shizuku not running or not authorized | Run "Start Shizuku" and finish wireless pairing, then allow the permission request at the activation step |
-| In-app update downloads but fails verification | Switch route: fixed-name R2 object → legacy `-vcNN` fallback; the `?v=<versionCode>` suffix exists to bypass CDN caching |
-| A crash that cannot be reproduced | Follow the red strip on the first screen into the log, or tap "Generate diagnostics" and paste the snapshot |
+| The activation button reports extra users or accounts | Clear the blockers via Delete accounts, Reset Privacy Space and Uninstall Doubao, then retry; check `pm list users` and `dumpsys account` in the in-app Shell area |
+| Shizuku not running or not authorized | Run Start Shizuku and finish wireless pairing, then allow the permission request at the activation step |
+| In-app update downloads but fails verification | Retry on another route; the `?v=<versionCode>` suffix bypasses CDN caching |
+| Component download stalls | The edge proxy falls back to GitHub automatically; if both fail, use the bundled APK and wait for this app to catch up |
+| A crash that cannot be reproduced | Follow the red strip into the log, or tap Generate diagnostics and paste the snapshot |
 
 ## Components
 
