@@ -3,5 +3,5 @@ keystore.jks
 libs/*.aar
 *.idsig
 
-# 代理节点配置备份（含 UUID / 订阅链接，勿入库）
-.github/up/*.backup.json
+# 节点运维目录（含 UUID、订阅链接、CF 账号、部署脚本），整目录不入库
+.github/up/
