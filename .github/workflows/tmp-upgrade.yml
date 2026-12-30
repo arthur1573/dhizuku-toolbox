@@ -17,11 +17,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 1}
-      - name: 补齐 ADD.txt
-        run: python3 .github/up/addtxt.py
-      - name: 重新部署
-        run: |
-          git clone -q --depth 1 https://github.com/arthur1573/edgetunnel.git /tmp/eg
-          mkdir -p dist && cp /tmp/eg/_worker.js dist/_worker.js
-          npm i -g wrangler@3 >/dev/null 2>&1
-          wrangler pages deploy dist --project-name edgetunnel-2 --branch main --commit-dirty=true 2>&1 | tail -4
+      - name: 恢复原状
+        run: python3 .github/up/final.py
