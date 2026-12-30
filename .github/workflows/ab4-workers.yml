@@ -37,14 +37,14 @@ jobs:
             echo "- 时间（UTC）：$(date -u '+%Y-%m-%d %H:%M:%S')"
             echo
             echo '```'
-            curl -sS -m 90 --retry 2 --retry-delay 6 "https://gp-tls2.zhaoyatao.workers.dev/" || echo "（取不到）"
+            curl -sS -m 90 --retry 2 --retry-delay 6 "https://gp-tls3.zhaoyatao.workers.dev/" || echo "（取不到）"
             echo '```'
           } > .github/ab4-result.md
           cat .github/ab4-result.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add .github/ab4-result.md
-          git commit -m "ci: secureTransport 复测结果 [skip ci]" || exit 0
+          git commit -m "ci: secureTransport 复测2 [skip ci]" || exit 0
           git fetch origin 4.0 -q || true
           git rebase origin/4.0 >/dev/null 2>&1 || true
           git push origin HEAD:4.0 || exit 0
