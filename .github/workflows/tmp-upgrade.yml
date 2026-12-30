@@ -11,7 +11,6 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     env:
-      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: c3cb522015549eba0158360d36da472d
     steps:
@@ -19,18 +18,21 @@ jobs:
         with: {fetch-depth: 1}
       - name: 取新版 _worker.js
         run: |
+          git clone -q --depth 1 https://github.com/arthur1573/edgetunnel.git /tmp/eg
           mkdir -p dist
-          curl -sSL -o dist/_worker.js https://raw.githubusercontent.com/arthur1573/edgetunnel/fc736822a21e0a3f6b8bd4f0a4bdb3f9f0e8e4a1/_worker.js || \
-          curl -sSL -o dist/_worker.js https://raw.githubusercontent.com/arthur1573/edgetunnel/main/_worker.js
+          F=$(find /tmp/eg -maxdepth 2 -name '_worker.js' | head -1)
+          echo "源文件: $F"
+          ls -l "$F"
+          cp "$F" dist/_worker.js
           ls -l dist/_worker.js
-          head -c 300 dist/_worker.js | tr -d '\0' | head -5
+          git -C /tmp/eg log -1 --format='%h %ci %s' || true
       - name: 部署 production
         run: |
           npm i -g wrangler@3 >/dev/null 2>&1
-          wrangler pages deploy dist --project-name edgetunnel-2 --branch main --commit-dirty=true 2>&1 | tail -20
+          wrangler pages deploy dist --project-name edgetunnel-2 --branch main --commit-dirty=true 2>&1 | tail -15
       - name: 验证
         run: |
-          sleep 25
+          sleep 30
           U=https://edt2.zhaoyatao.com
           echo "伪装页: $(curl -s -o /dev/null -w '%{http_code}' -m 30 $U/)"
           echo "WS upgrade: $(curl -s -o /dev/null -w '%{http_code}' -m 30 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' $U/)"
