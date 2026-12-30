@@ -19,6 +19,15 @@ def api(path):
 
 def main():
     out = ["# Pages / Worker 清单", ""]
+    try:
+        _main(out)
+    except Exception as e:
+        out.append("")
+        out.append(f"脚本异常：{type(e).__name__}: {e}")
+    open(".github/pages-result.md", "w", encoding="utf-8").write("\n".join(out))
+    print("\n".join(out))
+
+def _main(out):
     data, err = api("/pages/projects")
     if err:
         out.append(f"Pages 列表读取失败：{err}")
@@ -32,7 +41,8 @@ def main():
             out.append(f"- 子域：{p.get('subdomain')}")
             doms = [d.get("name") for d in (p.get("domains") or [])]
             out.append(f"- 自定义域：{', '.join(doms) if doms else '（无）'}")
-            out.append(f"- 创建：{p.get('created_on')}  最新部署：{p.get('latest_deployment',{}).get('created_on')}")
+            latest = p.get("latest_deployment") or {}
+            out.append(f"- 创建：{p.get('created_on')}  最新部署：{latest.get('created_on')}")
             out.append(f"- 生产分支：{p.get('production_branch')}")
             d2, e2 = api(f"/pages/projects/{p.get('name')}/deployments?per_page=3")
             if not e2:
@@ -50,7 +60,5 @@ def main():
         out.append("\n".join(names))
         out.append("```")
 
-    open(".github/pages-result.md", "w", encoding="utf-8").write("\n".join(out))
-    print("\n".join(out))
 
 main()
