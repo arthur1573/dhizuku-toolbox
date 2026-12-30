@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
-      - run: python3 .github/up/rollback.py
+      - run: python3 .github/up/setpx2.py
       - name: 重新部署以刷新 worker 实例
         run: |
           git clone -q --depth 1 https://github.com/arthur1573/edgetunnel.git /tmp/eg
