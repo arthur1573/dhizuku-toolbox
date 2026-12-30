@@ -1,6 +1,6 @@
 name: Port Probe
 
-# 端口对照：部署 gp-probe（只测 connect 到 443 / 80），把结果回写仓库，便于直接读取。
+# 端口对照：用 wrangler 部署 gp-probe（只测 connect 到 443 / 80），结果回写仓库。
 # 只动 .github/**，不触发 Android CI。
 on:
   push:
@@ -17,15 +17,39 @@ jobs:
   probe:
     runs-on: ubuntu-22.04
     env:
-      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: c3cb522015549eba0158360d36da472d
       PROBE_COMPAT: '2024-09-23'
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: 部署 gp-probe
-        run: python3 .github/scripts/deploy-gp-probe.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 生成 worker 与 wrangler 配置
+        run: |
+          python3 - <<'PY'
+          import importlib.util, os
+          spec = importlib.util.spec_from_file_location("m", ".github/scripts/deploy-gp-probe.py")
+          m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+          compat = os.environ.get("PROBE_COMPAT", "2024-09-23")
+          os.makedirs("probe", exist_ok=True)
+          open("probe/probe.js", "w", encoding="utf-8").write(m.WORKER.replace("PLACEHOLDER_COMPAT", compat))
+          open("probe/wrangler.toml", "w", encoding="utf-8").write(
+              'name = "gp-probe"\nmain = "probe.js"\ncompatibility_date = "%s"\n' % compat
+          )
+          print("生成完成")
+          PY
+          node --check probe/probe.js && echo "js 语法 ok"
+
+      - name: wrangler 部署
+        working-directory: probe
+        run: |
+          npm install -g wrangler@4 >/dev/null 2>&1
+          wrangler deploy 2>&1 | tail -15
 
       - name: 跑 /diag 并回写
         if: always()
@@ -34,7 +58,7 @@ jobs:
             echo "# 端口对照结果（connect 443 vs 80）"
             echo
             echo "- 时间（UTC）：$(date -u '+%Y-%m-%d %H:%M:%S')"
-            echo "- 部署：gp-probe，compatibility_date ${PROBE_COMPAT}"
+            echo "- 部署：gp-probe（wrangler），compatibility_date ${PROBE_COMPAT}"
             echo
             echo '```'
             curl -sS -m 60 --retry 3 --retry-delay 6 "https://gp-probe.zhaoyatao.workers.dev/diag" || echo "（取不到）"
