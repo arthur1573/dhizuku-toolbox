@@ -15,13 +15,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 1}
-      - run: python3 .github/up/diff.py
+      - run: python3 .github/up/setpx.py
       - if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .github/up/diff.md || exit 0
-          git commit -m "ci: 配置差异 [skip ci]" || exit 0
+          git commit -m "ci: 设置反代 [skip ci]"" || exit 0
           git fetch origin 4.0 -q || true
           git rebase origin/4.0 >/dev/null 2>&1 || true
           git push origin HEAD:4.0 || exit 0
