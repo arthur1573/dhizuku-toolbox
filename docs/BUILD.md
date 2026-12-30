@@ -88,7 +88,7 @@ done
 3. `v3` 签名方案必须为 `true`；`minSdk < 28` 时还要求 `v2`（`minSdk ≥ 28` 时 apksigner 只出 v3，v3 自 Android 9 起支持，属正常结果）；
 4. `versionCode` 递增由 `Check versionCode` 步骤把关（见下节），这里只回显。
 
-`latest.json` 与 R2 镜像不在本仓库发，由私有仓库 `arthur1573/cloudflare-api` 发布（见「站点发布」一节）。SHA-256 只出现在 Release 说明和 `latest.json` 里，README 不写死——构建不可复现，写进文档每次都得改。
+`latest.json` 与 R2 镜像不在本仓库发，由独立的发版流程发布（见「站点发布」一节）。SHA-256 只出现在 Release 说明和 `latest.json` 里，README 不写死——构建不可复现，写进文档每次都得改。
 
 ### versionCode 与产物文件名
 
@@ -125,11 +125,11 @@ done
 
 在线更新不返回 sha256，也不信它：App 下载后自己核对包名、记录过的签名证书（`APK_CERT_SHA`）、versionCode 是否高于已装、minSdk 是否适配，四项全过才进安装会话，任何一项不过就删包并回落内置包。也就是说上游即使被换包，签名对不上就装不进去。
 
-### 站点发布（在私有仓库执行）
+### 站点发布（在发版流程中执行）
 
 `build.yml` 只出 APK 和 GitHub Release，不碰 Cloudflare：公开仓库里不存任何 Cloudflare 凭据。
 
-`latest.json`、`components-fallback.json` 和站点本身由私有仓库 `arthur1573/cloudflare-api` 的 `deploy-toolbox` 流程发布：
+`latest.json`、`components-fallback.json` 和站点本身由发版流程里的 `deploy-toolbox` 任务发布：
 
 | 项 | 说明 |
 |---|---|

@@ -196,7 +196,7 @@ jobs:
 
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $TAG 已存在，更新资产与说明"
-            # 只传 APK：latest.json 由 cloudflare-api 的部署流程发布到 Pages / R2，
+            # 只传 APK：latest.json 由发版流程单独发布到 Pages / R2，
             # 别让它进 Release（以前留过，是为了 App 回落到 GitHub 读，那条路径已删）
             gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
