@@ -36,19 +36,24 @@ def _main(out):
         out.append(f"## Pages 项目（{len(projects)} 个）")
         out.append("")
         for p in projects:
-            out.append(f"### {p.get('name')}")
-            out.append("")
-            out.append(f"- 子域：{p.get('subdomain')}")
-            doms = [d.get("name") for d in (p.get("domains") or [])]
-            out.append(f"- 自定义域：{', '.join(doms) if doms else '（无）'}")
-            latest = p.get("latest_deployment") or {}
-            out.append(f"- 创建：{p.get('created_on')}  最新部署：{latest.get('created_on')}")
-            out.append(f"- 生产分支：{p.get('production_branch')}")
-            d2, e2 = api(f"/pages/projects/{p.get('name')}/deployments?per_page=3")
-            if not e2:
-                for dep in (d2.get("result") or [])[:3]:
-                    out.append(f"  - 部署 {dep.get('short_id')} {dep.get('created_on')} {dep.get('environment')} {dep.get('url')}")
-            out.append("")
+            try:
+                out.append(f"### {p.get('name')}")
+                out.append("")
+                out.append(f"- 子域：{p.get('subdomain')}")
+                doms = [d.get("name") if isinstance(d, dict) else str(d) for d in (p.get("domains") or [])]
+                out.append(f"- 自定义域：{', '.join(doms) if doms else '（无）'}")
+                latest = p.get("latest_deployment")
+                latest_on = latest.get("created_on") if isinstance(latest, dict) else str(latest)
+                out.append(f"- 创建：{p.get('created_on')}  最新部署：{latest_on}")
+                out.append(f"- 生产分支：{p.get('production_branch')}")
+                d2, e2 = api(f"/pages/projects/{p.get('name')}/deployments?per_page=3")
+                if not e2:
+                    for dep in (d2.get("result") or [])[:3]:
+                        out.append(f"  - 部署 {dep.get('short_id')} {dep.get('created_on')} {dep.get('environment')} {dep.get('url')}")
+                out.append("")
+            except Exception as e:
+                out.append(f"- 解析异常：{type(e).__name__}: {e}")
+                out.append("")
 
     # Worker 全名（再列一次，确认没有 edgetunnel2）
     data, err = api("/workers/scripts")
