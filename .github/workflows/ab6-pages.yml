@@ -1,0 +1,53 @@
+name: AB6 Pages connect
+
+on:
+  push:
+    branches: ['4.0']
+    paths:
+      - '.github/workflows/ab6-pages.yml'
+      - '.github/scripts/ab6-pages.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ab6:
+    runs-on: ubuntu-22.04
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: c3cb522015549eba0158360d36da472d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 部署 Pages
+        run: |
+          npm install -g wrangler@4 >/dev/null 2>&1
+          python3 .github/scripts/ab6-pages.py
+      - name: 等路由生效后请求
+        if: always()
+        run: |
+          sleep 40
+          U="https://gp-pages-test.pages.dev/"
+          {
+            echo "# Pages 运行时 connect 对照"
+            echo
+            echo "- 时间（UTC）：$(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo "- 目标：$U"
+            echo
+            echo '```'
+            curl -sS -m 120 "$U" || echo "（取不到）"
+            echo '```'
+          } > .github/ab6-result.md
+          cat .github/ab6-result.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/ab6-result.md
+          git commit -m "ci: pages connect 对照结果 [skip ci]" || exit 0
+          git fetch origin 4.0 -q || true
+          git rebase origin/4.0 >/dev/null 2>&1 || true
+          git push origin HEAD:4.0 || exit 0
