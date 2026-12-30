@@ -12,8 +12,6 @@ jobs:
     timeout-minutes: 15
     env:
       CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: c3cb522015549eba0158360d36da472d
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 1}
@@ -21,15 +19,40 @@ jobs:
         run: |
           curl -sSL -o /tmp/v2.zip https://github.com/v2fly/v2ray-core/releases/latest/download/v2ray-linux-64.zip
           cd /tmp && unzip -oq v2.zip v2ray && chmod +x v2ray
-      - name: 复测 preview
-        run: python3 .github/up/test7.py
+      - name: 改反代并测试
+        run: |
+          python3 .github/up/fix.py
+          sleep 65
+          python3 - <<'PYEOF'
+          import os, json, subprocess, tempfile, time, urllib.request
+          ACC="c3cb522015549eba0158360d36da472d"; TOK=os.environ["CF_API_TOKEN"]
+          ns=json.loads(urllib.request.urlopen(urllib.request.Request(f"https://api.cloudflare.com/client/v4/accounts/{ACC}/storage/kv/namespaces?per_page=50", headers={"Authorization":"Bearer "+TOK}),timeout=40).read())["result"]
+          KV=[n for n in ns if n.get("title")=="edt2"][0]["id"]
+          cfg=json.loads(urllib.request.urlopen(urllib.request.Request(f"https://api.cloudflare.com/client/v4/accounts/{ACC}/storage/kv/namespaces/{KV}/values/config.json", headers={"Authorization":"Bearer "+TOK}),timeout=40).read())
+          UUID=cfg["UUID"]; print(f"::add-mask::{UUID}")
+          out=[]
+          for host in ["edt2.zhaoyatao.com","preview.edgetunnel-2-dqj.pages.dev"]:
+              tmp=tempfile.mkdtemp()
+              c={"log":{"loglevel":"warning"},"inbounds":[{"listen":"127.0.0.1","port":10899,"protocol":"socks","settings":{"auth":"noauth"}}],
+               "outbounds":[{"protocol":"vless","settings":{"vnext":[{"address":host,"port":443,"users":[{"id":UUID,"encryption":"none"}]}]},
+                "streamSettings":{"network":"ws","security":"tls","tlsSettings":{"serverName":host,"allowInsecure":True,"fingerprint":"chrome"},
+                 "wsSettings":{"path":"/","headers":{"Host":host}}}}]}
+              open(tmp+"/c.json","w").write(json.dumps(c))
+              p=subprocess.Popen(["/tmp/v2ray","run","-c",tmp+"/c.json"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+              time.sleep(6)
+              r=subprocess.run("curl -s -o /dev/null -w '%{http_code}' -m 25 --socks5-hostname 127.0.0.1:10899 http://cp.cloudflare.com/generate_204",shell=True,capture_output=True,text=True).stdout.strip()
+              cg=subprocess.run("curl -s -o /dev/null -w '%{http_code}' -m 30 --socks5-hostname 127.0.0.1:10899 https://chatgpt.com/",shell=True,capture_output=True,text=True).stdout.strip()
+              p.kill(); out.append(f"{host}: 204={r} chatgpt={cg}")
+              print(out[-1])
+          open(".github/up/fix.md","w",encoding="utf-8").write("# 反代修复验证\n\n```\n"+"\n".join(out)+"\n```\n")
+          PYEOF
       - name: 回写
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .github/up/test7.md || exit 0
-          git commit -m "ci: 出站探测 [skip ci]" || exit 0
+          git add .github/up/fix.md .github/up/config.backup.json || exit 0
+          git commit -m "ci: 反代修复验证结果 [skip ci]" || exit 0
           git fetch origin 4.0 -q || true
           git rebase origin/4.0 >/dev/null 2>&1 || true
           git push origin HEAD:4.0 || exit 0
