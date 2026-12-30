@@ -1,0 +1,48 @@
+name: Port Probe
+
+# 端口对照：部署 gp-probe（只测 connect 到 443 / 80），把结果回写仓库，便于直接读取。
+# 只动 .github/**，不触发 Android CI。
+on:
+  push:
+    branches: ['4.0']
+    paths:
+      - '.github/workflows/deploy-gp-probe.yml'
+      - '.github/scripts/deploy-gp-probe.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-22.04
+    env:
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      PROBE_COMPAT: '2024-09-23'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 部署 gp-probe
+        run: python3 .github/scripts/deploy-gp-probe.py
+
+      - name: 跑 /diag 并回写
+        if: always()
+        run: |
+          {
+            echo "# 端口对照结果（connect 443 vs 80）"
+            echo
+            echo "- 时间（UTC）：$(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo "- 部署：gp-probe，compatibility_date ${PROBE_COMPAT}"
+            echo
+            echo '```'
+            curl -sS -m 60 --retry 3 --retry-delay 6 "https://gp-probe.zhaoyatao.workers.dev/diag" || echo "（取不到）"
+            echo '```'
+          } > .github/gp-probe-result.md
+          cat .github/gp-probe-result.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/gp-probe-result.md
+          git commit -m "ci: 端口对照结果 [skip ci]" || exit 0
+          git push origin HEAD:4.0 || exit 0
