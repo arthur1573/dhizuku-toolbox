@@ -1,0 +1,46 @@
+name: URL Check
+
+on:
+  push:
+    branches: ['4.0']
+    paths:
+      - '.github/workflows/url-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: 跟随重定向抓取
+        run: |
+          TARGET="https://shturl.cc/7ttJq0u39g0"
+          {
+            echo "# 短链解析：$TARGET"
+            echo
+            echo "- 时间（UTC）：$(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo
+            echo "## 重定向链"
+            echo '```'
+            curl -sS -m 40 -L -o /tmp/page.bin -D /tmp/hdr.txt -w 'final_url: %{url_effective}\nhttp_code: %{http_code}\ncontent_type: %{content_type}\nsize: %{size_download}\n' "$TARGET" 2>&1 || echo "(curl 失败)"
+            echo
+            grep -iE '^(HTTP/|location:)' /tmp/hdr.txt | tr -d '\r' || true
+            echo '```'
+            echo
+            echo "## 页面开头"
+            echo '```'
+            head -c 2500 /tmp/page.bin 2>/dev/null | tr -d '\000'
+            echo
+            echo '```'
+          } > .github/url-check-result.md
+          cat .github/url-check-result.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/url-check-result.md
+          git commit -m "ci: 短链解析结果 [skip ci]" || exit 0
+          git push origin HEAD:4.0 || exit 0
