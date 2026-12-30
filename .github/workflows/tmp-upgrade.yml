@@ -22,14 +22,14 @@ jobs:
           curl -sSL -o /tmp/v2.zip https://github.com/v2fly/v2ray-core/releases/latest/download/v2ray-linux-64.zip
           cd /tmp && unzip -oq v2.zip v2ray && chmod +x v2ray
       - name: 复测 preview
-        run: python3 .github/up/test4.py
+        run: python3 .github/up/test5.py
       - name: 回写
         if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .github/up/test4.md || exit 0
-          git commit -m "ci: KV诊断结果 [skip ci]" || exit 0
+          git add .github/up/test5.md || exit 0
+          git commit -m "ci: 节点参数 [skip ci]" || exit 0
           git fetch origin 4.0 -q || true
           git rebase origin/4.0 >/dev/null 2>&1 || true
           git push origin HEAD:4.0 || exit 0
