@@ -27,6 +27,7 @@ jobs:
       - name: 部署 Pages
         run: |
           npm install -g wrangler@4 >/dev/null 2>&1
+          npx wrangler pages project create gp-pages-test --production-branch=main 2>&1 | tail -3 || true
           python3 .github/scripts/ab6-pages.py
       - name: 等路由生效后请求
         if: always()
