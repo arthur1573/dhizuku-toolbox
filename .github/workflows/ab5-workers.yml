@@ -1,0 +1,55 @@
+name: AB5 Loop
+
+on:
+  push:
+    branches: ['4.0']
+    paths:
+      - '.github/workflows/ab5-workers.yml'
+      - '.github/scripts/ab5-workers.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  ab5:
+    runs-on: ubuntu-22.04
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: c3cb522015549eba0158360d36da472d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 部署
+        run: |
+          npm install -g wrangler@4 >/dev/null 2>&1
+          python3 .github/scripts/ab5-workers.py
+      - name: 等路由生效后请求
+        if: always()
+        run: |
+          sleep 45
+          {
+            echo "# connect 目标定性（sleep 45s 后请求）"
+            echo
+            echo "- 时间（UTC）：$(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo
+            echo '```'
+            for i in 1 2 3; do
+              R=$(curl -sS -m 90 "https://gp-loop.zhaoyatao.workers.dev/" || echo "（取不到）")
+              echo "$R" | grep -q "error code" || { echo "$R"; break; }
+              echo "第 $i 次: $R"; sleep 20
+            done
+            echo '```'
+          } > .github/ab5-result.md
+          cat .github/ab5-result.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/ab5-result.md
+          git commit -m "ci: loop 定性结果 [skip ci]" || exit 0
+          git fetch origin 4.0 -q || true
+          git rebase origin/4.0 >/dev/null 2>&1 || true
+          git push origin HEAD:4.0 || exit 0
