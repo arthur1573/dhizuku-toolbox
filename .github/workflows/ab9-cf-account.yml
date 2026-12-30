@@ -1,0 +1,28 @@
+name: AB9 CF account
+on:
+  push:
+    branches: ['4.0']
+    paths: ['.github/workflows/ab9-cf-account.yml', '.github/scripts/ab9-cf-account.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ab9:
+    runs-on: ubuntu-22.04
+    env:
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: 查询
+        run: python3 .github/scripts/ab9-cf-account.py
+      - name: 回写
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/ab9-result.md
+          git commit -m "ci: pages 部署记录 [skip ci]" || exit 0
+          git fetch origin 4.0 -q || true
+          git rebase origin/4.0 >/dev/null 2>&1 || true
+          git push origin HEAD:4.0 || exit 0
