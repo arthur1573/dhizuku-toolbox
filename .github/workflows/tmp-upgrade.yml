@@ -31,7 +31,7 @@ jobs:
       - name: 执行升级
         run: |
           npm install -g wrangler@4 >/dev/null 2>&1
-          python3 .up/upgrade.py
+          python3 .up/upgrade2.py
       - name: 回写结果
         if: always()
         run: |
