@@ -12,7 +12,8 @@ jobs:
     env:
       CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
       IN_ADMIN: ${{ inputs.admin }}
+      CLOUDFLARE_ACCOUNT_ID: c3cb522015549eba0158360d36da472d
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 1}
-      - run: python3 .github/up/pw.py
+      - run: python3 .github/up/tok.py
