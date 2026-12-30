@@ -2,3 +2,6 @@ build/
 keystore.jks
 libs/*.aar
 *.idsig
+
+# 代理节点配置备份（含 UUID / 订阅链接，勿入库）
+.github/up/*.backup.json
