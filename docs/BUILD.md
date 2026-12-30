@@ -88,7 +88,7 @@ done
 3. `v3` 签名方案必须为 `true`；`minSdk < 28` 时还要求 `v2`（`minSdk ≥ 28` 时 apksigner 只出 v3，v3 自 Android 9 起支持，属正常结果）；
 4. `versionCode` 递增由 `Check versionCode` 步骤把关（见下节），这里只回显。
 
-发完 Release，同一个 job 里接着更新 Pages / R2 的 `latest.json`（见「Cloudflare 镜像」一节），不再跨仓库派发 yournote 的工作流。SHA-256 只出现在 Release 说明和 `latest.json` 里，README 不写死——构建不可复现，写进文档每次都得改。
+`latest.json` 与 R2 镜像不在本仓库发，由私有仓库 `arthur1573/cloudflare-api` 发布（见「站点发布」一节）。SHA-256 只出现在 Release 说明和 `latest.json` 里，README 不写死——构建不可复现，写进文档每次都得改。
 
 ### versionCode 与产物文件名
 
@@ -125,19 +125,22 @@ done
 
 在线更新不返回 sha256，也不信它：App 下载后自己核对包名、记录过的签名证书（`APK_CERT_SHA`）、versionCode 是否高于已装、minSdk 是否适配，四项全过才进安装会话，任何一项不过就删包并回落内置包。也就是说上游即使被换包，签名对不上就装不进去。
 
-### Cloudflare 镜像（可选）
+### 站点发布（在私有仓库执行）
 
-`Publish to Cloudflare (R2 + Pages)` 这一步只用**本仓库自己的** `CF_API_TOKEN`，不再跨仓库派发 yournote 的工作流：
+`build.yml` 只出 APK 和 GitHub Release，不碰 Cloudflare：公开仓库里不存任何 Cloudflare 凭据。
+
+`latest.json`、`components-fallback.json` 和站点本身由私有仓库 `arthur1573/cloudflare-api` 的 `deploy-toolbox` 流程发布：
 
 | 项 | 说明 |
 |---|---|
-| Secret 名 | `CF_API_TOKEN`（仓库级） |
-| Token 权限 | Account → R2 Storage:Edit、Cloudflare Pages:Edit（Cloudflare 的 token 本身是账号级的，一把能用遍所有仓库） |
-| 缺失时 | 整步跳过，只留 warning，GitHub Release 照常发布 |
-| 做什么 | 上传 `dhizuku-toolbox-4.0.apk` 与 `dhizuku-toolbox-latest.json` 到 R2 桶 `yournote-apk`，再把 `docs/site/index.html` 填值后连同 APK、`latest.json` 一起 `wrangler pages deploy`（R2 与 Pages 并行）；随后清掉 R2 里按 versionCode 命名的历史对象 |
-| 账号 ID | 不另存，运行时用 token 查 `/accounts` 得到 |
+| 触发 | 手动 Run workflow，另有每 6 小时定时兜底 |
+| 输入 | 公开仓库 `4.0` 的 `docs/site`，加最新 Release 里的 APK；`versionCode` 读 `version.txt` |
+| 幂等 | 先比对线上 `latest.json` 的 sha256，一致就跳过 |
+| 强制刷新 | `force=true`：改站点模板或 `functions/` 时必须用，否则 sha 相同会被跳过 |
+| 做什么 | 生成 `latest.json` 与 `components-fallback.json`、填 `index.html` 模板，`wrangler pages deploy` 到 `dhizuku-toolbox`，再把 `dhizuku-toolbox-4.0.apk` 和 `dhizuku-toolbox-latest.json` 传到 R2 桶 `yournote-apk`，最后回读 sha256 校验 |
+| 凭据 | 该仓库的 `CF_API`，权限 Account → R2 Storage:Edit、Cloudflare Pages:Edit |
 
-GitHub 个人账号**没有**「用户级 Actions Secrets」（只有 Codespaces 有 user secrets），能跨仓库共享的只有 **Organization secret**。所以「一把钥匙所有仓库都能用」的现实做法是：Cloudflare 侧那一把 token 通用，各仓库各存一份同名 `CF_API_TOKEN`。真要集中管理，得把仓库放进自己创建的组织，改用 org secret。
+发完 Release 要等这一步跑完，App 的「检查更新」才看得到新版本；漏触发也会在 6 小时内补上。
 
 ## 分支约定
 

@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: '只构建校验，不发版、不推 Cloudflare'
+        description: '只构建校验，不发版'
         type: boolean
         default: false
 
@@ -36,8 +36,6 @@ jobs:
     env:
       # 发布契约：证书指纹变了，老用户就必须先卸载才能装新版
       EXPECTED_CERT_SHA256: 178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc
-      # 仓库里配了 CF_API_TOKEN 才同步 Cloudflare 镜像；没配就跳过，不影响 GitHub Release
-      CF_TOKEN_SET: ${{ secrets.CF_API_TOKEN != '' }}
 
     steps:
       - name: Checkout
@@ -198,7 +196,7 @@ jobs:
 
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $TAG 已存在，更新资产与说明"
-            # 只传 APK：latest.json 是给 App 读的清单，只在 Pages / R2 各放一份，
+            # 只传 APK：latest.json 由 cloudflare-api 的部署流程发布到 Pages / R2，
             # 别让它进 Release（以前留过，是为了 App 回落到 GitHub 读，那条路径已删）
             gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
@@ -224,153 +222,3 @@ jobs:
               --repo "$GITHUB_REPOSITORY" --title "Dhizuku 工具箱 ${TAG#v}" \
               --notes-file "$RUNNER_TEMP/notes.md" --target "$GITHUB_SHA" --latest
           fi
-
-      - name: Cache npm for wrangler
-        if: env.CF_TOKEN_SET == 'true' && (github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run != 'true')
-        uses: actions/cache@v4
-        with:
-          path: ~/.npm
-          key: npm-wrangler3-${{ runner.os }}
-
-      # Cloudflare 镜像：本仓库自己的 secret，不再跨仓库派发 younote 的工作流
-      - name: Publish to Cloudflare (R2 + Pages)
-        if: env.CF_TOKEN_SET == 'true' && (github.event_name != 'workflow_dispatch' || github.event.inputs.dry_run != 'true')
-        env:
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.meta.outputs.tag }}
-          VC: ${{ steps.vc.outputs.versionCode }}
-        run: |
-          set -euo pipefail
-          VERSION="${TAG#v}"
-          APK="$RUNNER_TEMP/DhizukuToolbox-$TAG.apk"
-          SHA256=$(sha256sum "$APK" | cut -d' ' -f1)
-          SIZE_BYTES=$(stat -c%s "$APK")
-          export APK_PATH="$APK" SIZE_BYTES SHA256 VERSION VC
-
-          ACCOUNT=$(curl -sS -H "Authorization: Bearer $CF_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts" \
-            | python3 -c "import json,sys;print(json.load(sys.stdin)['result'][0]['id'])")
-          echo "Cloudflare account: $ACCOUNT"
-
-          # 站点目录：模板填值 + APK + latest.json，一次提交给 Pages
-          rm -rf "$RUNNER_TEMP/site" && mkdir -p "$RUNNER_TEMP/site"
-          python3 - <<'PY'
-          import json, os, shutil, urllib.request
-          version = os.environ["VERSION"]
-          vc = int(os.environ["VC"])
-          size = int(os.environ["SIZE_BYTES"])
-          sha = os.environ["SHA256"]
-          apk_name = f"DhizukuToolbox-v{version}.apk"
-          out = os.path.join(os.environ["RUNNER_TEMP"], "site")
-
-          html = open("docs/site/index.html", encoding="utf-8").read()
-          for key, val in {
-              "{{APK_NAME}}": apk_name,
-              "{{VERSION}}": version,
-              "{{VERSION_CODE}}": str(vc),
-              "{{SIZE}}": f"{size / 1048576:.1f} MB",
-              "{{SHA256}}": sha,
-              "{{GITHUB}}": f"https://github.com/{os.environ['GITHUB_REPOSITORY']}",
-          }.items():
-              html = html.replace(key, val)
-          open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(html)
-
-          shutil.copy(os.environ["APK_PATH"], os.path.join(out, apk_name))
-          # Pages Functions：/components.json 实时抓上游 tag，别让静态文件占路由
-          if os.path.isdir(os.path.join("docs", "site", "functions")):
-              shutil.copytree(os.path.join("docs", "site", "functions"),
-                              os.path.join(out, "functions"), dirs_exist_ok=True)
-          # README 的整页长图同样上站点：GitHub 对仓库内的相对图片会走 raw 域名，国内常白屏
-          for name in ("ui-full.png",):
-              src = os.path.join("docs", "images", name)
-              if os.path.exists(src):
-                  shutil.copy(src, os.path.join(out, name))
-          manifest = {
-              "version": version,
-              "versionCode": vc,
-              "file": apk_name,
-              # 文件名固定后同一个 URL 会被反复覆盖：带上 versionCode 让 CDN 当新资源取，避免下载到旧包
-              "url": f"https://dhizuku-toolbox.pages.dev/{apk_name}?v={vc}",
-              "size": size,
-              "sha256": sha,
-          }
-          with open(os.path.join(out, "latest.json"), "w", encoding="utf-8") as fh:
-              json.dump(manifest, fh, indent=2)
-              fh.write("\n")
-
-          # 组件版本快照：/components.json 实时抓 GitHub 抖动时用它补齐
-          fallback = {}
-          for repo in ("RikkaApps/Shizuku", "iamr0s/Dhizuku", "eynnzerr/TelemetryCleaner"):
-              try:
-                  req = urllib.request.Request("https://github.com/%s/releases/latest" % repo,
-                                               headers={"User-Agent": "DhizukuToolbox"})
-                  with urllib.request.urlopen(req, timeout=10) as resp:
-                      final = resp.geturl()
-                  k = final.find("/tag/")
-                  if k > 0:
-                      tag = final[k + 5:].split("?")[0].strip()
-                      if tag:
-                          fallback[repo] = tag[1:] if tag[:1] in ("v", "V") else tag
-              except Exception as exc:
-                  print("  组件快照漏了", repo, exc)
-          with open(os.path.join(out, "components-fallback.json"), "w", encoding="utf-8") as fh:
-              json.dump(fallback, fh, indent=2, sort_keys=True, ensure_ascii=False)
-              fh.write("\n")
-          print("components fallback:", fallback)
-          print("site ready:", sorted(os.listdir(out)))
-          PY
-
-          # R2 与 Pages 并行：两边都要上传这个 7MB 的包，串行等于等两遍
-          echo "→ R2 objects（后台，和 Pages 部署并行）"
-          (
-            pairs=("dhizuku-toolbox-$VERSION.apk:$APK" "dhizuku-toolbox-latest.json:$RUNNER_TEMP/site/latest.json")
-            for pair in "${pairs[@]}"; do
-              key="${pair%%:*}"; file="${pair#*:}"
-              code=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT \
-                "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/r2/buckets/yournote-apk/objects/$key" \
-                -H "Authorization: Bearer $CF_API_TOKEN" \
-                -H "Content-Type: application/octet-stream" \
-                --data-binary @"$file")
-              echo "  $key -> $code"
-              [ "$code" = "200" ] || { echo "::error::R2 上传失败：$key ($code)"; exit 1; }
-            done
-          ) &
-          R2_PID=$!
-
-          echo "→ Pages 部署"
-          export CLOUDFLARE_API_TOKEN="$CF_API_TOKEN" CLOUDFLARE_ACCOUNT_ID="$ACCOUNT"
-          cd "$RUNNER_TEMP/site"
-          # --prefer-offline：优先用 actions/cache 里的 npm 缓存，少一次 registry 校验
-          npx --yes --prefer-offline wrangler@3 pages deploy . \
-            --project-name=dhizuku-toolbox --branch=main --commit-dirty=true
-
-          wait "$R2_PID" || { echo "::error::R2 上传失败（见上面的状态码）"; exit 1; }
-
-          # 文件名已固定，历史上按 versionCode 命名的 R2 对象不再被引用，顺手清掉省额度
-          echo "→ 清理 R2 里按 versionCode 命名的旧对象"
-          (
-            list_json="$RUNNER_TEMP/r2-list.json"
-            curl -sS -H "Authorization: Bearer $CF_API_TOKEN" \
-              "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/r2/buckets/yournote-apk/objects?per_page=1000&prefix=dhizuku-toolbox-" \
-              -o "$list_json" || exit 0
-            # 从 list 结果里挑出按 versionCode 命名的对象（API 返回紧凑 JSON，直接按模式抽 key）
-            grep -o '"key":"dhizuku-toolbox-[^"]*-vc[0-9]*\.apk"' "$list_json" \
-              | sed 's/^"key":"//; s/"$//' > "$RUNNER_TEMP/r2-old.txt" || true
-            while read -r key; do
-              [ -n "$key" ] || continue
-              code=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE \
-                "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/r2/buckets/yournote-apk/objects/$key" \
-                -H "Authorization: Bearer $CF_API_TOKEN")
-              echo "  删除 $key -> $code"
-            done < "$RUNNER_TEMP/r2-old.txt"
-          ) || echo "::warning::R2 旧对象清理没跑完，不影响本次发布"
-
-          echo "→ 回读校验"
-          for i in 1 2 3; do
-            got=$(curl -sS -L "https://dhizuku-toolbox.pages.dev/latest.json?cb=$RANDOM" \
-              | python3 -c "import json,sys;print(json.load(sys.stdin)['sha256'])" 2>/dev/null || echo none)
-            [ "$got" = "$SHA256" ] && { echo "Pages latest.json 已是 $SHA256"; break; }
-            [ "$i" -lt 3 ] && sleep 2
-          done
-          [ "${got:-}" = "$SHA256" ] || echo "::warning::Pages 边缘缓存未刷新，稍后会自动生效（线上仍为 $got）"
