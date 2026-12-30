@@ -1,0 +1,105 @@
+name: Global Key Probe
+
+# 临时探测：仓库里的 GLOBALAPIKEY（Cloudflare Global API Key）现在还有效吗。
+# 写入 .github/** 不触发 Android CI；结果回写到 .github/ 下，方便直接 git pull 读取。
+on:
+  push:
+    branches: ['4.0']
+    paths:
+      - '.github/workflows/probe-globalkey.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-22.04
+    env:
+      KEY: ${{ secrets.GLOBALAPIKEY }}
+      MAIL: ${{ secrets.CLOUDFLAREPAGEANDR2 }}
+      TOKEN: ${{ secrets.CF_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Probe
+        run: |
+          set -uo pipefail
+          OUT=$RUNNER_TEMP/probe.md
+          {
+            echo "# Global Key 探测结果"
+            echo
+            echo "## 1) secret 现状"
+            echo
+            echo "- GLOBALAPIKEY 长度：${#KEY}（Cloudflare Global Key 应为 37 位十六进制）"
+            case "${#KEY}" in
+              37) case "$KEY" in *[!0-9a-fA-F]*) echo "- 内容：含非十六进制字符（不是标准 Global Key）";; *) echo "- 内容：37 位十六进制，符合 Global Key 形态";; esac ;;
+              *) echo "- 内容：长度不符，不像 Global Key";;
+            esac
+            echo "- CLOUDFLAREPAGEANDR2 长度：${#MAIL}$(case "$MAIL" in *@*) echo "（含 @，当作邮箱用）";; *) echo "（不含 @）";; esac)"
+            echo "- CF_API_TOKEN 是否存在：$([ -n "$TOKEN" ] && echo 是 || echo 否)"
+            echo
+            echo "## 2) Global Key 认证（X-Auth-Email + X-Auth-Key）"
+            echo
+            echo '```'
+            if [ -n "$KEY" ] && [ -n "$MAIL" ]; then
+              r=$(curl -sS -m 25 -w '\nHTTP:%{http_code}' -H "X-Auth-Email: $MAIL" -H "X-Auth-Key: $KEY" \
+                https://api.cloudflare.com/client/v4/accounts)
+              code=$(printf '%s' "$r" | tail -1 | cut -d: -f2)
+              printf '%s\n' "$r" | head -c 600
+              echo
+              echo "认证结果：HTTP $code"
+            else
+              echo "缺少 KEY 或 MAIL，跳过"
+              code="skip"
+            fi
+            echo '```'
+            echo
+            echo "## 3) 同一 Key 用 Bearer 方式"
+            echo
+            echo '```'
+            if [ -n "$KEY" ]; then
+              r2=$(curl -sS -m 25 -w '\nHTTP:%{http_code}' -H "Authorization: Bearer $KEY" \
+                https://api.cloudflare.com/client/v4/accounts)
+              printf '%s\n' "$r2" | head -c 600
+            else
+              echo "无 KEY"
+            fi
+            echo '```'
+            echo
+            echo "## 4) CF_API_TOKEN 对照（它一直能部署）"
+            echo
+            echo '```'
+            if [ -n "$TOKEN" ]; then
+              r3=$(curl -sS -m 25 -w '\nHTTP:%{http_code}' -H "Authorization: Bearer $TOKEN" \
+                "https://api.cloudflare.com/client/v4/accounts?per_page=5")
+              printf '%s\n' "$r3" | head -c 600
+              echo
+              ACCOUNT=$(curl -sS -m 25 -H "Authorization: Bearer $TOKEN" \
+                "https://api.cloudflare.com/client/v4/accounts" | sed -n 's/.*"id":"\([^"]*\)".*/\1/p' | head -1)
+              echo
+              echo "用到 account：${ACCOUNT:-取不到}"
+              echo
+              echo "Workers 脚本列表："
+              if [ -n "$ACCOUNT" ]; then
+                curl -sS -m 25 -H "Authorization: Bearer $TOKEN" \
+                  "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/scripts" | head -c 800
+              fi
+            else
+              echo "无 TOKEN"
+            fi
+            echo '```'
+          } > "$OUT"
+
+          cat "$OUT"
+          cp "$OUT" .github/probe-globalkey-result.md
+
+      - name: 回写结果
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/probe-globalkey-result.md
+          git commit -m "ci: global key 探测结果 [skip ci]" || exit 0
+          git pull --rebase origin 4.0 || true
+          git push origin HEAD:4.0 || true
