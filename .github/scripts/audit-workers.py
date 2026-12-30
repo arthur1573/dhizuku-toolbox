@@ -43,7 +43,7 @@ def main():
             out.append(f"- 变量：读取失败 {e}")
         # 源码特征
         try:
-            code = api(f"/workers/scripts/{name}/content", raw=True).decode("utf-8", "ignore")
+            code = api(f"/workers/scripts/{name}", raw=True).decode("utf-8", "ignore")
             out.append(f"- 源码大小：{len(code)} 字节")
             feats = []
             for pat in ["cmliussss", "特征码字典", "edgetunnel", "proxyIP", "PROXYIP", "cloudflare:sockets", "WebSocketPair", "gproxy", "yournote"]:
