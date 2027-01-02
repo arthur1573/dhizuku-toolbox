@@ -73,45 +73,41 @@ jobs:
           "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null
           "$SDK_ROOT"/build-tools/34.0.0/aapt2 version
 
+      # versionCode 不再手动 +1：每次推送都以「上一次发布的 versionCode」和
+      # 仓库里的 version.txt 取较大者再 +1。version.txt 退化为下限基线，
+      # 构建期只改写工作区里的那份文件，不回写仓库，避免 CI 反推提交。
       - name: Read version
         id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # 分支名就是版本名，tag 加 v 前缀，和已有 Release 的命名一致
           VERSION="${GITHUB_REF_NAME}"
-          # 版本号自检（纯数字、versionName 与分支一致），本地 build.sh 跑的是同一支脚本
-          bash scripts/check-version.sh --name "$VERSION"
-          # versionCode 单独存在仓库根的 version.txt；manifest 里的 33 只是兜底
-          VC=$(tr -dc '0-9' < version.txt)
+          TAG="v$VERSION"
           VN=$(grep -oP 'android:versionName="\K[^"]+' app/AndroidManifest.xml | head -1)
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "versionCode=$VC" >> "$GITHUB_OUTPUT"
-          echo "versionName=$VN" >> "$GITHUB_OUTPUT"
-          echo "分支 $VERSION → tag v$VERSION，version.txt=$VC versionName=$VN"
+          [ "$VN" = "$VERSION" ] || { echo "::error::versionName=$VN 与分支 $VERSION 不一致（分支名即版本名）"; exit 1; }
 
-      # versionCode 单独存在 version.txt，改代码时手动 +1；
-      # 这里只守门：必须大于上一次发布的 versionCode。
-      # 资产名固定不带 vc，所以从 Release 说明里读上一次的 versionCode（说明由本工作流生成）
-      - name: Check versionCode
-        id: vc
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.meta.outputs.tag }}
-          MANIFEST_VC: ${{ steps.meta.outputs.versionCode }}
-        run: |
-          set -euo pipefail
+          BASE=$(tr -dc '0-9' < version.txt)
+          [ -n "$BASE" ] || { echo "::error::version.txt 里没有数字"; exit 1; }
           PREV=0
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             PREV=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body -q '.body' \
               | grep -oE 'versionCode [0-9]+' | grep -oE '[0-9]+' | head -1 || true)
             PREV=${PREV:-0}
           fi
-          echo "version.txt=$MANIFEST_VC 已发布=$PREV"
-          # 递增判断交给同一支脚本，本地推之前可以先跑：
-          #   bash scripts/check-version.sh --prev $PREV
-          bash scripts/check-version.sh --name "${GITHUB_REF_NAME}" --prev "$PREV"
-          echo "versionCode=$MANIFEST_VC" >> "$GITHUB_OUTPUT"
+          if [ "$BASE" -gt "$PREV" ]; then VC=$((BASE + 1)); else VC=$((PREV + 1)); fi
+          echo "$VC" > version.txt
+          echo "version.txt 基线=$BASE，已发布=$PREV → 本次 versionCode=$VC"
+          # 复用同一支自检脚本：写完再校验，纯数字 / versionName / 严格递增三条都过
+          bash scripts/check-version.sh --name "$VERSION" --prev "$PREV"
+          {
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "versionCode=$VC"
+            echo "versionName=$VN"
+          } >> "$GITHUB_OUTPUT"
+          echo "分支 $VERSION → tag $TAG，本次 versionCode=$VC versionName=$VN"
 
       - name: Restore keystore
         env:
@@ -139,7 +135,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.meta.outputs.tag }}
-          VC: ${{ steps.vc.outputs.versionCode }}
+          VC: ${{ steps.meta.outputs.versionCode }}
         run: |
           set -euo pipefail
           APK="$RUNNER_TEMP/DhizukuToolbox-$TAG.apk"
@@ -178,7 +174,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.meta.outputs.tag }}
-          VC: ${{ steps.vc.outputs.versionCode }}
+          VC: ${{ steps.meta.outputs.versionCode }}
         run: |
           set -euo pipefail
           APK="$RUNNER_TEMP/DhizukuToolbox-$TAG.apk"

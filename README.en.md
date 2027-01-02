@@ -85,7 +85,7 @@ KS_PASS=your-pass bash build.sh
 |---|---|
 | Signing certificate SHA-256 | `178eaa3117d32f3bb003a8fffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc` |
 | versionName | `4.0`, matching the branch name |
-| versionCode | `version.txt`, bumped by hand with each code change; `scripts/check-version.sh` checks format, increase and the value inside the APK |
+| versionCode | Bumped by CI on every push (previous release + 1); `version.txt` is only a lower bound. `scripts/check-version.sh` checks format, increase and the value inside the APK |
 | Release asset | `DhizukuToolbox-v4.0.apk`, fixed name overwritten in place |
 | Update manifest | `https://dhizuku-toolbox.pages.dev/latest.json` |
 

@@ -28,7 +28,7 @@ KS_PASS=你的口令 bash build.sh
 
 - 签名用仓库外的 `keystore.jks`，`.gitignore` 已排除，不随仓库分发。口令只从环境变量 `KS_PASS` 读取，脚本里不再落明文；没有 keystore 时脚本直接报错退出，不会自动生成，避免有人拿一次性密钥签了发布包。
 - 已发布版本签名证书 SHA-256：`178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc`。换签名会导致无法覆盖安装，用户必须先卸载。
-- 升级规则：**同名同签名，`versionCode` 只增不减**。`versionName` 固定 4.0，`versionCode` 单独存在仓库根的 `version.txt` 里，**每次改代码就手动 +1 并一起提交**，CI 不再自己算号，只检查有没有递增（见下节）。
+- 升级规则：**同名同签名，`versionCode` 只增不减**。`versionName` 固定 4.0，`versionCode` 由 CI 在每次推送时自增：取「上一次 Release 说明里的 versionCode」与仓库 `version.txt` 的较大者再 +1，构建期只改写 runner 上的那份文件、不回写仓库。所以 `version.txt` 是下限基线，不再需要手动 +1；本地构建仍按它的当前值出包。
 
 ## 目录
 
@@ -71,7 +71,7 @@ done
 | 触发 | push 到 `4.0`（改 README / docs 不触发）、手动 Run workflow |
 | Release 名 / tag | 分支名 `4.0` → tag `v4.0`、标题 `Dhizuku 工具箱 4.0` |
 | 发版方式 | tag 已存在就 `gh release upload --clobber` 用**同名资产**覆盖（不累积历史包），不存在则 `gh release create`；上传后按白名单清掉其余资产，Release 里只留当前这一个 APK |
-| versionCode | **单独一个文件**：仓库根的 `version.txt`（一行数字），推送前必须已手动 +1；`build.sh` 用 `aapt2 link --version-code` 打进去，`scripts/check-version.sh` 在本地构建与 CI 里统一校验格式、`versionName`、递增和包内注入（详见下节） |
+| versionCode | **由 CI 自增**：取上一次 Release 说明里的 versionCode 与仓库根 `version.txt` 的较大者再 +1；推送后无需改文件。本地构建按 `version.txt` 当前值出包，`scripts/check-version.sh` 在本地构建与 CI 里统一校验格式、`versionName`、递增和包内注入（详见下节） |
 | 并发 | 同一 ref 连续推送取消上一轮，只留最新 |
 
 仓库需配置两个 Secret：
@@ -86,19 +86,20 @@ done
 1. 包名必须还是 `com.toolbox.dhizuku`；
 2. `apksigner --print-certs` 的证书 SHA-256 必须等于 `178ea311…4879cc`；
 3. `v3` 签名方案必须为 `true`；`minSdk < 28` 时还要求 `v2`（`minSdk ≥ 28` 时 apksigner 只出 v3，v3 自 Android 9 起支持，属正常结果）；
-4. `versionCode` 递增由 `Check versionCode` 步骤把关（见下节），这里只回显。
+4. `versionCode` 由 `Read version` 步骤自增并校验（见下节），这里只回显。
 
 `latest.json` 与 R2 镜像不在本仓库发，由独立的发版流程发布（见「站点发布」一节）。SHA-256 只出现在 Release 说明和 `latest.json` 里，README 不写死——构建不可复现，写进文档每次都得改。
 
 ### versionCode 与产物文件名
 
-分支名和 `versionName` 都固定成 `4.0`，每次发布只能靠 `versionCode` 区分，所以它**单独存一个文件**：
+分支名和 `versionName` 都固定成 `4.0`，每次发布只能靠 `versionCode` 区分。它由 CI 自增，仓库里的 `version.txt` 退化为下限基线：
 
-- 位置：仓库根的 `version.txt`，就一行数字（如 `82`）；
-- 规矩：**每次改代码时手动 +1**，和代码改动一起提交，值等于这次要发的号；
+- 位置：仓库根的 `version.txt`，就一行数字（如 `90`）；
+- 规矩：**推送即自增，不用改文件**。CI 取「上一次 Release 说明里的 `versionCode N`」与 `version.txt` 的较大者再 +1，写进 runner 上的临时文件，不回写仓库——所以连续推送不会重复号，也不会产生 CI 反推提交；
+- `version.txt` 什么时候要动：想让下一次发版跳到一个更大的号时手写成该值即可（会被取 max 后 +1）；改这里不是发版必要步骤。
 - 怎么打进去：`build.sh` 读 `version.txt`，通过 `aapt2 link --version-code <n> --replace-version` 写进 APK；`--version-code` 只在 manifest 缺这个字段时注入，必须配 `--replace-version` 才会覆盖，`app/AndroidManifest.xml` 里的 `versionCode="33"` 只是兜底，正常构建用不到；
 - 一处脚本管四处校验：`scripts/check-version.sh`。本地 `build.sh` 每次构建都先跑它，CI 也调它，规则只有一套：① `version.txt` 必须是纯数字正整数（写 `86 # 下次` 会直接报错——以前 `tr -dc 0-9` 会把它悄悄读成 86）；② `versionName` 必须等于分支名；③ 传了 `--prev` 时必须大于上一次发布的号；④ 传了 `--apk` 时包内 `versionCode` / `versionName` 必须与期望一致。
-- CI 里的三处调用：`Read version` 跑 `--name <分支>`；`Check versionCode` 先从 `gh release view --json body` 取上次的 `versionCode N`（说明由本工作流生成，格式 `**Dhizuku 工具箱 4.0（versionCode N）**`），再跑 `--name --prev`；`Verify installs over the previous build` 跑 `--apk`，确认 `version.txt` 真的注入了包内。说明被手改过、取不到上一次的号时 `PREV=0`，递增这项退化为不阻断。
+- CI 里的三处调用：`Read version` 先从 `gh release view --json body` 取上次的 `versionCode N`（说明由本工作流生成，格式 `**Dhizuku 工具箱 4.0（versionCode N）**`），算出本次号并写回工作区 `version.txt`，再跑 `--name --prev` 自检；`Build signed APK` 用这个号出包；`Verify installs over the previous build` 跑 `--apk`，确认号真的注入了包内。说明被手改过、取不到上一次的号时 `PREV=0`，则退化为 `version.txt + 1`。
 - 推送前想本地先知道会不会被 CI 拦（需要 `gh` 已登录）：
   ```bash
   bash scripts/check-version.sh --prev "$(gh release view v4.0 --json body -q .body \

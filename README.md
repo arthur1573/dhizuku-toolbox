@@ -85,7 +85,7 @@ KS_PASS=你的口令 bash build.sh
 |---|---|
 | 签名证书 SHA-256 | `178eaa3117d32f3bb003a8fffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc` |
 | versionName | `4.0`，与分支名一致 |
-| versionCode | `version.txt`，改代码时手动 +1；`scripts/check-version.sh` 校验格式、递增与包内一致 |
+| versionCode | 每次推送由 CI 自增（上次发布值 +1），`version.txt` 只作下限基线；`scripts/check-version.sh` 校验格式、递增与包内一致 |
 | Release 资产名 | `DhizukuToolbox-v4.0.apk`，固定名同名覆盖 |
 | 更新清单 | `https://dhizuku-toolbox.pages.dev/latest.json` |
 
