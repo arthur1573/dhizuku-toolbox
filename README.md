@@ -2,7 +2,7 @@
 
 [English](README.en.md)　·　中文
 
-`com.toolbox.dhizuku` · versionName 4.0 · versionCode 见 `version.txt`
+`com.toolbox.dhizuku` · versionName 4.0 · versionCode 由 CI 在每次推送时自增
 
 vivo / OriginOS 上的免 root Dhizuku 部署器。APK 内置 Shizuku 13.6.0、Dhizuku 2.13.1、TelemetryCleaner 1.7 三个上游原版包，在应用内安装、引导清掉阻塞项、把 Dhizuku 设为设备所有者，再用同一套权限清理厂商遥测组件。
 
@@ -66,7 +66,7 @@ vivo / OriginOS 上的免 root Dhizuku 部署器。APK 内置 Shizuku 13.6.0、D
 | `app/assets/` | 三个上游组件 APK，`aapt2 -A` 打进包 |
 | `libs/{api,provider,aidl,shared}/classes.jar` | Shizuku AIDL 依赖 |
 | `build.sh` | 无 Gradle 构建：`aapt2` → `javac` → `d8` → `zipalign` → `apksigner` |
-| `version.txt` | versionCode |
+| `version.txt` | versionCode 下限基线，发版时由 CI 自增 |
 | `docs/BUILD.md` | 构建、签名、CI、Cloudflare 镜像细则 |
 | `docs/site/` | Pages 站点与 Functions |
 
@@ -83,11 +83,11 @@ KS_PASS=你的口令 bash build.sh
 
 | 项 | 值 |
 |---|---|
-| 签名证书 SHA-256 | `178eaa3117d32f3bb003a8fffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc` |
+| 签名证书 SHA-256 | `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc` |
 | versionName | `4.0`，与分支名一致 |
 | versionCode | 每次推送由 CI 自增（上次发布值 +1），`version.txt` 只作下限基线；`scripts/check-version.sh` 校验格式、递增与包内一致 |
 | Release 资产名 | `DhizukuToolbox-v4.0.apk`，固定名同名覆盖 |
-| 更新清单 | `https://dhizuku-toolbox.pages.dev/latest.json` |
+| 更新清单 | `https://dhizuku-toolbox.pages.dev/latest.json`，由 Pages Function 实时读 Release 生成 |
 
 ## 排错
 

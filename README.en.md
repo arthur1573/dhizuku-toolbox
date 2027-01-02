@@ -2,7 +2,7 @@
 
 [中文](README.md)　·　English
 
-`com.toolbox.dhizuku` · versionName 4.0 · versionCode in `version.txt`
+`com.toolbox.dhizuku` · versionName 4.0 · versionCode bumped by CI on every push
 
 A root-free Dhizuku deployment tool for vivo / OriginOS. The APK bundles three unmodified upstream packages — Shizuku 13.6.0, Dhizuku 2.13.1, Telemetry Cleaner 1.7 — installs them from inside the app, walks the user past the blockers, sets Dhizuku as device owner, and then uses the same privileges to clean vendor telemetry components.
 
@@ -66,7 +66,7 @@ Follow the order; use the equivalent screens on non-vivo phones.
 | `app/assets/` | three upstream component APKs, packed with `aapt2 -A` |
 | `libs/{api,provider,aidl,shared}/classes.jar` | Shizuku AIDL dependencies |
 | `build.sh` | Gradle-free build: `aapt2` → `javac` → `d8` → `zipalign` → `apksigner` |
-| `version.txt` | versionCode |
+| `version.txt` | versionCode lower bound; CI bumps it per release |
 | `docs/BUILD.md` | build, signing, CI and Cloudflare mirror details |
 | `docs/site/` | Pages site and Functions |
 
@@ -83,11 +83,11 @@ KS_PASS=your-pass bash build.sh
 
 | Item | Value |
 |---|---|
-| Signing certificate SHA-256 | `178eaa3117d32f3bb003a8fffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc` |
+| Signing certificate SHA-256 | `178ea3117d32f3bb003a8ffc63f9e3ec8a2c10fec250c508de613a7aeb4879cc` |
 | versionName | `4.0`, matching the branch name |
 | versionCode | Bumped by CI on every push (previous release + 1); `version.txt` is only a lower bound. `scripts/check-version.sh` checks format, increase and the value inside the APK |
 | Release asset | `DhizukuToolbox-v4.0.apk`, fixed name overwritten in place |
-| Update manifest | `https://dhizuku-toolbox.pages.dev/latest.json` |
+| Update manifest | `https://dhizuku-toolbox.pages.dev/latest.json`, a Pages Function reading the latest Release |
 
 ## Troubleshooting
 
