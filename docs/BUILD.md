@@ -136,6 +136,7 @@ done
 |---|---|
 | `/latest.json` | 实时读 Release 拼清单；抓不到上游就退回上一次成功的结果，一次都没成功过才返回 502 |
 | `/apk/<文件名>.apk` | 把 `releases/latest/download/<文件名>` 从边缘中转出去，按含 `?v=<versionCode>` 的完整 URL 缓存 24 小时 |
+| R2 镜像 | `/latest.json` 生成清单时顺带写 R2：包的 `customMetadata.sha256` 变了才重写包，清单的 `sha256` 变了才重写清单。发版后第一次被请求即同步，不依赖任何 CI 触发 |
 | `/components-dl/...` | 第三方组件包的中转（白名单三个仓库） |
 
 两者都不碰 `api.github.com`（未认证 60 次/小时，Workers 出口常被整段打满），走 `releases/latest` 的 302 与页面 HTML。
@@ -148,10 +149,11 @@ done
 | 输入 | 公开仓库 `4.0` 的 `docs/site`，加最新 Release 里的 APK |
 | 幂等 | 比对线上 `latest.json` 的 sha256，一致就跳过 |
 | 强制刷新 | `force=true`：改站点模板或 `functions/` 时必须用，否则 sha 相同会被跳过 |
-| 做什么 | 填 `index.html` 模板、`wrangler pages deploy` 到 `dhizuku-toolbox`，再把 `dhizuku-toolbox-4.0.apk` 与 R2 兜底清单传到桶 `yournote-apk`，最后回读校验清单可解析、`/apk` 中转可下载 |
+| 做什么 | 只在第一次或改模板时用：给项目挂 R2 binding、`wrangler pages deploy` 到 `dhizuku-toolbox`，顺带把包与清单传一份到桶 `yournote-apk`，最后回读校验清单可解析、`/apk` 中转可下载 |
+| 为什么不用它刷新清单 | 清单由 Function 实时生成，发版不需要部署；这条链路只负责「站点模板/函数代码变了要上线」 |
 | 凭据 | 该仓库的 `CF_API`，权限 Account → R2 Storage:Edit、Cloudflare Pages:Edit |
 
-改完 `docs/site/functions/` 必须跑一次部署，否则新函数不在线上；发版本身不需要——R2 的兜底清单会停在最后一次部署的号上，只在新清单线路全部失败时才会被读到。
+改完 `docs/site/functions/` 必须跑一次部署，否则新函数不在线上。发版本身不需要任何部署：清单实时读 Release，顺带把 R2 也刷成同一份，两条线路不会再出现号不一致。
 
 ## 分支约定
 
