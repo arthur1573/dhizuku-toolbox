@@ -10,6 +10,44 @@ const REPO = "arthur1573/dhizuku-toolbox";
 const UA = "Mozilla/5.0 (compatible; DhizukuToolbox)";
 const TTL = 600;          // 正常结果的边缘缓存
 const STALE_TTL = 604800; // 兜底结果最多留 7 天
+const R2_BASE = "https://pub-a307354ef46d491a977537361a335951.r2.dev/";
+const R2_MANIFEST = "dhizuku-toolbox-latest.json";
+
+// 顺手把清单和包镜像到 R2：发版后总要有东西去更新那份兜底清单，
+// 而 GitHub 侧没有「公开仓库发版了」这个信号能给到私有仓库（跨仓库触发要 token）。
+// 这个函数每次被请求时本来就在读最新 Release，天然知道发版结束，由它来写最省事。
+// 写不进就算了，镜像是附加动作，不能影响清单本身返回。
+async function mirror(bucket, manifest, upstream) {
+  try {
+    const apkKey = `dhizuku-toolbox-${manifest.version}.apk`;
+    // 包名固定（版本名不随小版本变），所以只能靠 customMetadata 里的 sha256 判断内容换没换
+    const head = await bucket.head(apkKey);
+    const oldSha = head && head.customMetadata ? (head.customMetadata.sha256 || "") : "";
+    if (oldSha !== manifest.sha256) {
+      const r = await fetch(upstream, {
+        redirect: "follow",
+        headers: { "user-agent": UA },
+        signal: AbortSignal.timeout(120000),
+      });
+      if (r.ok && r.body) {
+        await bucket.put(apkKey, r.body, {
+          httpMetadata: { contentType: "application/vnd.android.package-archive" },
+          customMetadata: { sha256: manifest.sha256, versionCode: String(manifest.versionCode) },
+        });
+      }
+    }
+    // 清单：改成指向 R2 上那个包，这样这条线路不依赖 Pages 是否活着
+    const wanted = JSON.stringify({ ...manifest, url: R2_BASE + apkKey }, null, 2) + "\n";
+    const cur = await bucket.get(R2_MANIFEST);
+    let curSha = "";
+    if (cur) { try { curSha = (await cur.json()).sha256 || ""; } catch (e) { /* 旧清单坏了就直接覆盖 */ } }
+    if (curSha !== manifest.sha256) {
+      await bucket.put(R2_MANIFEST, wanted, {
+        httpMetadata: { contentType: "application/json; charset=utf-8" },
+      });
+    }
+  } catch (e) { /* 镜像失败不影响这次返回 */ }
+}
 
 async function readLatest() {
   const head = await fetch(`https://github.com/${REPO}/releases/latest`, {
@@ -132,5 +170,9 @@ export async function onRequestGet(context) {
     context.waitUntil(cache.put(key, res.clone()));
     context.waitUntil(cache.put(staleKey, keep));
   } catch (e) { /* 缓存写失败不影响这次返回 */ }
+
+  // R2 镜像：没配 binding 就跳过（本地预览或未绑定 R2 的部署）
+  const bucket = context.env && context.env.APK_R2;
+  if (bucket) context.waitUntil(mirror(bucket, manifest, upstream));
   return res;
 }
