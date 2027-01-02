@@ -88,7 +88,7 @@ done
 3. `v3` 签名方案必须为 `true`；`minSdk < 28` 时还要求 `v2`（`minSdk ≥ 28` 时 apksigner 只出 v3，v3 自 Android 9 起支持，属正常结果）；
 4. `versionCode` 由 `Read version` 步骤自增并校验（见下节），这里只回显。
 
-`latest.json` 与 R2 镜像不在本仓库发，由独立的发版流程发布（见「站点发布」一节）。SHA-256 只出现在 Release 说明和 `latest.json` 里，README 不写死——构建不可复现，写进文档每次都得改。
+`latest.json` 由 Pages Function 实时读 Release 生成（见「站点发布」一节），R2 镜像由独立的发版流程发布。SHA-256 只出现在 Release 说明和 `latest.json` 里，README 不写死——构建不可复现，写进文档每次都得改。
 
 ### versionCode 与产物文件名
 
@@ -126,28 +126,38 @@ done
 
 在线更新不返回 sha256，也不信它：App 下载后自己核对包名、记录过的签名证书（`APK_CERT_SHA`）、versionCode 是否高于已装、minSdk 是否适配，四项全过才进安装会话，任何一项不过就删包并回落内置包。也就是说上游即使被换包，签名对不上就装不进去。
 
-### 站点发布（在发版流程中执行）
+### 站点与更新清单
 
-`build.yml` 只出 APK 和 GitHub Release，不碰 Cloudflare：公开仓库里不存任何 Cloudflare 凭据。
+`build.yml` 只出 APK 和 GitHub Release，不碰 Cloudflare：公开仓库里不存任何 Cloudflare 凭据。也正因为凭据只在本仓库，**公开仓库的流水线没法反过来触发部署**——跨仓库触发要一个能操作本仓库的 token，那是另一种形式的凭据外置。
 
-`latest.json`、`components-fallback.json` 和站点本身由发版流程里的 `deploy-toolbox` 任务发布：
+`latest.json` 因此不再由部署生成，改成一个 Pages Function（`docs/site/functions/latest.json.js`）：每次请求实时读本仓库最新的 Release，从说明里解析 `versionCode` 与 `APK SHA-256`，从资产列表取文件名，返回与旧清单同形状的 JSON。结果是**推送即生效**，不需要任何部署动作，也不需要定时任务。
+
+| 路径 | 做什么 |
+|---|---|
+| `/latest.json` | 实时读 Release 拼清单；抓不到上游就退回上一次成功的结果，一次都没成功过才返回 502 |
+| `/apk/<文件名>.apk` | 把 `releases/latest/download/<文件名>` 从边缘中转出去，按含 `?v=<versionCode>` 的完整 URL 缓存 24 小时 |
+| `/components-dl/...` | 第三方组件包的中转（白名单三个仓库） |
+
+两者都不碰 `api.github.com`（未认证 60 次/小时，Workers 出口常被整段打满），走 `releases/latest` 的 302 与页面 HTML。
+
+`index.html` 与 `components-fallback.json` 仍由 `deploy-toolbox` 发布，只在改模板时手动跑一次：
 
 | 项 | 说明 |
 |---|---|
-| 触发 | 手动 Run workflow，另有每 6 小时定时兜底 |
-| 输入 | 公开仓库 `4.0` 的 `docs/site`，加最新 Release 里的 APK；`versionCode` 读 `version.txt` |
-| 幂等 | 先比对线上 `latest.json` 的 sha256，一致就跳过 |
+| 触发 | 手动 Run workflow（不再有定时任务） |
+| 输入 | 公开仓库 `4.0` 的 `docs/site`，加最新 Release 里的 APK |
+| 幂等 | 比对线上 `latest.json` 的 sha256，一致就跳过 |
 | 强制刷新 | `force=true`：改站点模板或 `functions/` 时必须用，否则 sha 相同会被跳过 |
-| 做什么 | 生成 `latest.json` 与 `components-fallback.json`、填 `index.html` 模板，`wrangler pages deploy` 到 `dhizuku-toolbox`，再把 `dhizuku-toolbox-4.0.apk` 和 `dhizuku-toolbox-latest.json` 传到 R2 桶 `yournote-apk`，最后回读 sha256 校验 |
+| 做什么 | 填 `index.html` 模板、`wrangler pages deploy` 到 `dhizuku-toolbox`，再把 `dhizuku-toolbox-4.0.apk` 与 R2 兜底清单传到桶 `yournote-apk`，最后回读校验清单可解析、`/apk` 中转可下载 |
 | 凭据 | 该仓库的 `CF_API`，权限 Account → R2 Storage:Edit、Cloudflare Pages:Edit |
 
-发完 Release 要等这一步跑完，App 的「检查更新」才看得到新版本；漏触发也会在 6 小时内补上。
+改完 `docs/site/functions/` 必须跑一次部署，否则新函数不在线上；发版本身不需要——R2 的兜底清单会停在最后一次部署的号上，只在新清单线路全部失败时才会被读到。
 
 ## 分支约定
 
 - 默认分支即主线（现在是 `4.0`），版本号与分支名对齐：分支 `4.0` 对应 `versionName 4.0`。
 - 分支只在你明确要求时才建：分支名取下一个版本号（`versionName` / `versionCode` 各 +1），建完设为默认分支，并把 `build.yml` 里的 `branches` 列表换成新分支。
-- 发版后 Pages / R2 清单由 CI 同步，README 的下载链接因为是固定名也不用改；只有换 tag（如 `v5.0`）时才需要更新 README 里的文件名与版本号（哈希不上 README）。
+- 发版后 README 的下载链接因为是固定名不用改；只有换 tag（如 `v5.0`）时才需要更新 README 里的文件名与版本号（哈希不上 README）。
 
 ## 常见失败
 
