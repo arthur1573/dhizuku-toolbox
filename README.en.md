@@ -109,6 +109,12 @@ All three are unmodified upstream builds; copyright belongs to their respective 
 | Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) |
 | Telemetry Cleaner | 1.7 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) |
 
+## After a system update
+
+A rootless uninstall only removes the record in the current user space; the system-partition APK stays. Once an OTA updates those system apps, that record no longer applies and the components are reinstalled. An OTA also stops Shizuku.
+
+After updating, redo step 2 of Usage to start Shizuku, then rescan and clean again in Telemetry Cleaner. This is system behaviour, not a failed cleanup.
+
 ---
 
 MIT © arthur1573　·　Changelog [docs/CHANGELOG.md](docs/CHANGELOG.md)

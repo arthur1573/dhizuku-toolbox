@@ -51,7 +51,7 @@ vivo / OriginOS 上的免 root Dhizuku 部署器。APK 内置 Shizuku 13.6.0、D
 - **组件安装**：三份上游 APK 在 `app/assets/`，走 `PackageInstaller` 会话；`STATUS_PENDING_USER_ACTION` 拉起系统确认，会话被拒再转系统安装器，不静默安装。
 - **组件在线更新**：清单 `components-update.json`（Pages Function）抓上游 release 页取正式包，跳过 testkey/debug 变体；包体经 `/components-dl/` 中转，边缘拉取后缓存 24 小时，中转失败回直连 GitHub。下载包核对包名、签名证书、versionCode 递增、minSdk 四项，任一不符即丢弃并回落内置包。
 - **权限链路**：只用 Shizuku 的 Binder 代理（`libs/{api,provider,aidl,shared}/classes.jar`），不请求 root。shell 被 ROM 拦下的组件交给上游 TelemetryCleaner 的 `app_process` 通道。
-- **设备所有者的硬前置**：`DevicePolicyManager` 要求无额外用户、无 AccountManager 账号、无现存 device owner，缺一即被拒——`pm list users` 多于机主、`dpm` 报 `already has accounts`、已有 owner 需先撤销。激活区的四项预检按阻塞项拼成黄字。
+- **设备所有者的硬前置**：`DevicePolicyManager` 要求无额外用户、无 AccountManager 账号、无现存 device owner，缺一即被拒——`pm list users` 多于机主、`dpm` 报 `already has accounts`、已有 owner 需先撤销。激活区的三项预检按阻塞项拼成黄字。
 - **不可逆操作不代执行**：卸载、禁用、清理一律跳到系统界面或上游应用里由人确认。
 - **双语文案**：`Text.T(zh, en)` 承载界面文案，`Text.MODE` 取 AUTO/ZH/EN（prefs 键 `lang`），切换走 `recreate()` 并恢复滚动位置；API 33+ 经 `LocaleManager.setApplicationLocales` 同步系统，桌面图标名随之变化。
 - **日志与诊断**：`LogFile` 写 `Android/data/com.toolbox.dhizuku/files/logs/toolbox.log`（超 512 KB 转存 `.1`）；`CrashGuard` 记上次异常退出并在首屏挂提示条；`Diagnostics` 汇总机型、组件状态、账号与用户、日志尾部 60 行并复制到剪贴板。
@@ -108,6 +108,12 @@ KS_PASS=你的口令 bash build.sh
 | Shizuku | 13.6.0 | [RikkaApps/Shizuku](https://github.com/RikkaApps/Shizuku/releases) |
 | Dhizuku | 2.13.1 | [iamr0s/Dhizuku](https://github.com/iamr0s/Dhizuku/releases) |
 | 遥测组件清理 | 1.7 | [Eynnzerr/TelemetryCleaner](https://github.com/Eynnzerr/TelemetryCleaner/releases) |
+
+## 系统更新之后
+
+免 root 卸载只删当前用户空间的安装记录，系统分区里的原始 APK 不动。OTA 更新了这些系统应用后，旧记录随之作废，组件会被重新装回；OTA 同时会让 Shizuku 停止。
+
+更新完先重做「使用方法」第 2 步把 Shizuku 拉起来，再在遥测组件清理里复查重清一遍。这是系统行为，不是清理失败。
 
 ---
 

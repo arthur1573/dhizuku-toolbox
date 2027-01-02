@@ -20,6 +20,10 @@ final class LogFile {
 
     private static final long MAX = 512L * 1024L;
     private static final SimpleDateFormat FMT = new SimpleDateFormat("MM-dd HH:mm:ss", Locale.US);
+    /** quiet() 的去重时间戳，key 由调用点给出。 */
+    private static final java.util.concurrent.ConcurrentHashMap<String, Long> QUIET_AT
+            = new java.util.concurrent.ConcurrentHashMap<String, Long>();
+    private static final long QUIET_WINDOW = 60_000L;
 
     private LogFile() {
     }
@@ -72,6 +76,19 @@ final class LogFile {
         } finally {
             try { if (w != null) w.close(); } catch (Throwable ignored) { }
         }
+    }
+
+    /**
+     * 记一条被吞掉的异常。同一个 key 60 秒内只写一次：
+     * 状态刷新、进度回调这类高频路径失败一次就是一直失败，刷满日志没有额外信息。
+     */
+    static void quiet(Context c, String key, Throwable t) {
+        long now = System.currentTimeMillis();
+        Long last = QUIET_AT.get(key);
+        if (last != null && now - last < QUIET_WINDOW) return;
+        QUIET_AT.put(key, now);
+        append(c, key + " → " + (t == null ? "null" : t.getClass().getSimpleName()
+                + (t.getMessage() == null ? "" : ": " + t.getMessage())));
     }
 
     /** 取日志最后若干行，给诊断文本用；读不到就是空串。 */

@@ -82,6 +82,7 @@ final class UpdateManager {
         try {
             view.setTextColor(color);
         } catch (Throwable ignored) {
+            // 状态刷新高频触发，只是着色失败，文字已经写上了
         }
     }
 
@@ -165,7 +166,9 @@ final class UpdateManager {
                 if (rel != null) {
                     try {
                         ownSha = sha256Of(new File(act.getApplicationInfo().sourceDir));
-                    } catch (Throwable ignored) {
+                    } catch (Throwable t) {
+                        // 算不出自己这份的哈希，就只能退回按版本号判断
+                        LogFile.quiet(act, "update/ownSha", t);
                     }
                 }
                 final String selfSha = ownSha;
@@ -186,7 +189,8 @@ final class UpdateManager {
                         if (rel.length > 4 && rel[4] != null && rel[4].length() > 0) {
                             try {
                                 latestVc = Integer.parseInt(rel[4].trim());
-                            } catch (Throwable ignored) {
+                            } catch (Throwable t) {
+                                LogFile.quiet(act, "update/parseVersionCode", t);
                             }
                         }
                         String latestSha = rel.length > 3 && rel[3] != null ? rel[3].trim() : "";
@@ -252,7 +256,9 @@ final class UpdateManager {
                 String sha = o.optString("sha256", "").trim();
                 String vc = o.has("versionCode") ? String.valueOf(o.optInt("versionCode", 0)) : "";
                 return new String[]{tag, url, size > 0 ? (size / 1048576) + " MB" : Text.T("未知大小", "Unknown size"), sha, vc};
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                // 清单整体解析失败，这条线路就当没有；哪条线路坏了要留痕
+                LogFile.quiet(act, "update/parseManifest", t);
             } finally {
                 if (c != null) c.disconnect();
             }
@@ -333,9 +339,10 @@ final class UpdateManager {
                                 lastErr = cse;
                                 deleteQuietly(target);
                                 break;
-                            } catch (Throwable ignored) {
+                            } catch (Throwable t) {
                                 // 同一条线路再试一次，仍然失败就换下一条
-                                lastErr = ignored;
+                                LogFile.quiet(act, "update/download", t);
+                                lastErr = t;
                                 deleteQuietly(target);
                             }
                         }
@@ -423,6 +430,7 @@ final class UpdateManager {
                 if (f.isFile() && f.getName().endsWith(".apk")) f.delete();
             }
         } catch (Throwable ignored) {
+            // 清缓存失败不影响本次安装，脏文件下次启动还会再清
         }
     }
 
@@ -454,7 +462,8 @@ final class UpdateManager {
                 act.startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                         Uri.parse("package:" + act.getPackageName()))
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                LogFile.quiet(act, "update/openUnknownSources", t);
             }
             return;
         }
@@ -498,7 +507,8 @@ final class UpdateManager {
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
                 act.startActivity(intent);
                 return;
-            } catch (Throwable ignored) {
+            } catch (Throwable inner) {
+                LogFile.quiet(act, "update/startInstall", inner);
             }
             updating = false;
             button.setEnabled(true);

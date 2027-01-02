@@ -30,8 +30,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 public class MainActivity extends Activity {
 
@@ -522,7 +520,7 @@ public class MainActivity extends Activity {
         fixTitle.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(fixTitle);
 
-        // 预检清单：点激活后四项逐项点亮，代替原来只在日志里刷文字。
+        // 预检清单：点激活后逐项点亮，代替原来只在日志里刷文字。
         precheckPanel = new LinearLayout(this);
         precheckPanel.setOrientation(LinearLayout.VERTICAL);
         precheckPanel.setPadding(dp(12), dp(10), dp(12), dp(12));
@@ -534,8 +532,9 @@ public class MainActivity extends Activity {
         precheckPanel.setLayoutParams(pclp);
         root.addView(precheckPanel);
 
-        String[] precheckZh = {"Shizuku", "其他用户", "系统账号", "设备所有者"};
-        String[] precheckEn = {"Shizuku", "Extra users", "System accounts", "Device owner"};
+        // 只列用户能自己清掉的阻塞项；设备所有者状态不单独成行，冲突时写进下面的总结行。
+        String[] precheckZh = {"Shizuku", "其他用户", "系统账号"};
+        String[] precheckEn = {"Shizuku", "Extra users", "System accounts"};
         precheckRows = new PrecheckRow[precheckZh.length];
         for (int i = 0; i < precheckRows.length; i++) {
             precheckRows[i] = addPrecheckRow(precheckZh[i], precheckEn[i]);
@@ -968,7 +967,8 @@ public class MainActivity extends Activity {
             if (unsupported(i)) continue;
             try {
                 if (!isInstalled(APPS[i][1]) || needsUpgrade(i)) n++;
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                LogFile.quiet(MainActivity.this, "pendingCount", t);
             }
         }
         return n;
@@ -1013,7 +1013,8 @@ public class MainActivity extends Activity {
                     refreshShizukuState();
                     return;
                 }
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                LogFile.quiet(MainActivity.this, "pairTick", t);
             }
             if (pairTicks > 100) {
                 stopPairMonitor();
@@ -1100,7 +1101,8 @@ public class MainActivity extends Activity {
                 String sha = certSha256(pi);
                 ok = sha != null && sha.equalsIgnoreCase(APK_CERT_SHA[index]);
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            LogFile.quiet(MainActivity.this, "refreshOne/signature", t);
         }
         certCache.put(index, ok);
         return ok;
@@ -1179,7 +1181,8 @@ public class MainActivity extends Activity {
         android.content.pm.PackageInfo info = null;
         try {
             info = getPackageManager().getPackageArchiveInfo(bundledFile(index).getAbsolutePath(), 0);
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            LogFile.quiet(MainActivity.this, "androidName/archiveInfo", t);
         }
         bundledCache.put(asset, info);
         return info;
@@ -1219,13 +1222,16 @@ public class MainActivity extends Activity {
             android.content.pm.PackageInfo installed =
                     getPackageManager().getPackageInfo(APPS[index][1], 0);
             return bundled.getLongVersionCode() > installed.getLongVersionCode();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            // 读不到已装版本就无法判断要不要升级，这里默认「不需要」偏保守，但要留痕。
+            LogFile.quiet(MainActivity.this, "needsUpgrade", t);
             return false;
         }
     }
 
     /** 返回版本号；未安装返回 null。多条路径兜底，避免包可见性限制导致误判。 */
     private String installedVersion(String pkg) {
+        // 前两层失败是预期的（部分 ROM 对未声明的包直接抛 NameNotFound），只是换条路再试
         try {
             return getPackageManager().getPackageInfo(pkg, 0).versionName;
         } catch (Throwable ignored) {
@@ -1241,7 +1247,9 @@ public class MainActivity extends Activity {
                     return pi.versionName;
                 }
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            // 三条路全挂才是真异常，要留痕
+            LogFile.quiet(this, "installedVersion/allPaths", t);
         }
         return null;
     }
@@ -1257,7 +1265,8 @@ public class MainActivity extends Activity {
         int total = -1;
         try {
             total = getPackageManager().getInstalledPackages(0).size();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            LogFile.quiet(MainActivity.this, "diagnose/installedPackages", t);
         }
         sb.append("  queryAllPackages=")
                 .append(checkSelfPermission("android.permission.QUERY_ALL_PACKAGES")
@@ -1536,7 +1545,8 @@ public class MainActivity extends Activity {
             long installed = 0L;
             try {
                 installed = pm.getPackageInfo(APPS[index][1], 0).getLongVersionCode();
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                LogFile.quiet(MainActivity.this, "verifyDownload/installedVersion", t);
             }
             if (pi.getLongVersionCode() <= installed) {
                 return Text.T("不比已装版本新（", "not newer than installed (") + pi.versionName + ")";
@@ -1630,7 +1640,8 @@ public class MainActivity extends Activity {
         String ver = "";
         try {
             ver = getPackageManager().getPackageInfo(DHIZUKU_PKG, 0).versionName;
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            LogFile.quiet(MainActivity.this, "refreshDhizukuState/version", t);
         }
         boolean owner = false;
         boolean admin = false;
@@ -1642,7 +1653,8 @@ public class MainActivity extends Activity {
                 admin = dpm.isAdminActive(new ComponentName(DHIZUKU_PKG,
                         "com.rosan.dhizuku.server.DhizukuDAReceiver"));
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            LogFile.quiet(MainActivity.this, "refreshDhizukuState/dpm", t);
         }
 
         dhizukuOwnerCached = owner;
@@ -1696,12 +1708,13 @@ public class MainActivity extends Activity {
 
     private boolean startActivityQuiet(Intent it) {
         it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try {
-            startActivity(it);
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
+                    try {
+                        startActivity(it);
+                        return true;
+                    } catch (Throwable t) {
+                        LogFile.quiet(MainActivity.this, "startActivityQuiet", t);
+                        return false;
+                    }
     }
 
     /** 拉起配对：无线调试没开就先去设置，开了就直接打开 Shizuku 的配对页。 */
@@ -1871,13 +1884,7 @@ public class MainActivity extends Activity {
         log(T("2 预检：多用户","2 Pre-check: users"));
         String users = exec("pm list users");
         extraUsers.clear();
-        Matcher um = Pattern.compile("UserInfo\\{(\\d+):").matcher(users);
-        while (um.find()) {
-            int id = Integer.parseInt(um.group(1));
-            if (id != 0) {
-                extraUsers.add(id);
-            }
-        }
+        extraUsers.addAll(PrecheckScanner.extraUsers(users));
         if (extraUsers.isEmpty()) {
             log(T("只剩机主用户，通过。","Only the owner user remains. Passed."));
             setPrecheckRow(1, 1, T("只有机主用户","Owner only"));
@@ -1888,25 +1895,18 @@ public class MainActivity extends Activity {
         }
 
         log(T("3 预检：系统账号","3 Pre-check: accounts"));
-        String accounts = exec("dumpsys account");
         accountPackages.clear();
-        Matcher am = Pattern.compile("Account \\{name=([^,]+), type=([^}]+)\\}").matcher(accounts);
-        while (am.find()) {
-            accountPackages.add(am.group(2).trim());
-            log(T("账号 ","Account ") + am.group(1).trim() + " → " + am.group(2).trim());
+        for (PrecheckScanner.Account a : PrecheckScanner.accounts(exec("dumpsys account"))) {
+            accountPackages.add(a.type);
+            log(T("账号 ","Account ") + a.name + " → " + accountLabel(a.type));
         }
         if (accountPackages.isEmpty()) {
             log(T("没有系统账号，通过。","No accounts. Passed."));
             setPrecheckRow(2, 1, T("没有系统账号","No accounts"));
         } else {
-            StringBuilder types = new StringBuilder();
-            for (String tp : accountPackages) {
-                if (types.length() > 0) types.append(" · ");
-                types.append(tp);
-                if (types.length() > 60) break;
-            }
-            setPrecheckRow(2, 2, accountPackages.size() + T(" 个："," found: ") + types
-                    + T("（按下面 3.1 / 3.3 清掉）"," (clear them with 3.1 / 3.3 below)"));
+            setPrecheckRow(2, 2, accountPackages.size() + T(" 个"," found")
+                    + "\n" + accountList(accountPackages, 3)
+                    + "\n" + T("（按下面 3.1 / 3.3 清掉）"," (clear them with 3.1 / 3.3 below)"));
         }
 
         log(T("4 预检：是否已有设备所有者","4 Pre-check: existing device owner"));
@@ -1916,28 +1916,25 @@ public class MainActivity extends Activity {
         if (policy.contains(DHIZUKU_PKG)) {
             log(T("检测到 Dhizuku 已在设备策略里，尝试确认状态…","Dhizuku is already in device policy; confirming its state…"));
         }
-        // dpm list-owners 输出的是 "...,DeviceOwner"（连写），老写法 "Device Owner" 也要认。
-        String flatOwners = owners.replace(" ", "").toLowerCase(java.util.Locale.ROOT);
-        if (flatOwners.contains("deviceowner") || flatOwners.contains("profileowner")) {
-            log(T("注意：系统里已经有设备所有者了。一个设备只能有一个，先撤销它才能激活 Dhizuku。","Note: this device already has a device owner. Only one is allowed, so revoke it before activating Dhizuku."));
-            setState(T("系统已有设备所有者，需先撤销再激活。","Another device owner exists; revoke it before activating."));
-            setPrecheckRow(3, 2, brief(owners) + T("（先撤销它）"," (revoke it first)"));
-        } else {
-            setPrecheckRow(3, 1, owners.isEmpty() ? T("没有设备所有者","None") : brief(owners));
+        // 清单里不再单列这一项：能不能读、有没有冲突只影响结论行，不影响用户要点的按钮。
+        PrecheckScanner.Owner owner = PrecheckScanner.owner(owners, DHIZUKU_PKG);
+        boolean otherOwner = owner.any && !owner.dhizuku;
+        if (otherOwner) {
+            log(T("注意：系统里已经有别的设备所有者了。一个设备只能有一个，先撤销它才能激活 Dhizuku。","Note: another app is already the device owner. Only one is allowed, so revoke it before activating Dhizuku."));
         }
 
-        if (!extraUsers.isEmpty() || !accountPackages.isEmpty()) {
+        if (!extraUsers.isEmpty() || !accountPackages.isEmpty() || otherOwner) {
             log("");
             log(T("结论：先清掉上面这些再激活，否则系统会直接拒绝。","Conclusion: clear the items above first, otherwise the system refuses outright."));
             setPrecheckSummary(T("有阻塞项：","Blocking: ")
                     + (extraUsers.isEmpty() ? "" : T("其他用户 ","extra users "))
-                    + (accountPackages.isEmpty() ? "" : T("系统账号","system accounts"))
+                    + (accountPackages.isEmpty() ? "" : T("系统账号 ","system accounts "))
+                    + (otherOwner ? T("已有设备所有者（先撤销）","another device owner (revoke it) ") : "")
                     + T("，清完再点激活"," - clear them, then activate"), false);
-            setState(T("存在阻塞项：","Blocking issues: ") + (extraUsers.isEmpty() ? "" : T("额外用户 ","extra users "))
-                    + (accountPackages.isEmpty() ? "" : T("系统账号 ","accounts ")));
             final String blockMsg = T("系统会拒绝设置设备所有者，还差这几项：","The system refuses a device owner; still outstanding: ")
                     + (extraUsers.isEmpty() ? "" : T("机主之外的用户 ","extra users ") + extraUsers.size() + T(" 个；",";"))
-                    + (accountPackages.isEmpty() ? "" : T("系统账号 ","accounts ") + accountPackages.size() + T(" 个。","."))
+                    + (accountPackages.isEmpty() ? "" : T("系统账号 ","accounts ") + accountPackages.size() + T(" 个；",";"))
+                    + (otherOwner ? T("已有别的设备所有者（在系统设置里先撤销）","another device owner (revoke it in system settings)") : "")
                     + T("按顺序清理：3.1 删除账户 → 3.2 重置原子隐私系统 → 3.3 卸载豆包，清完再点激活。",
                     "Clear them in order: 3.1 delete accounts → 3.2 reset Atomic Privacy System → 3.3 uninstall Doubao, then activate again.");
             handler.post(new Runnable() {
@@ -1951,7 +1948,7 @@ public class MainActivity extends Activity {
 
         log(T("3.4 用 Shizuku 激活 Dhizuku","3.4 Activate Dhizuku via Shizuku"));
         log(T("预检通过，打开 Dhizuku。","Pre-checks passed; opening Dhizuku."));
-        setPrecheckSummary(T("四项全部通过，正在打开 Dhizuku。","All four passed; opening Dhizuku."), true);
+        setPrecheckSummary(T("三项全部通过，正在打开 Dhizuku。","All three passed; opening Dhizuku."), true);
         setState(T("已打开 Dhizuku，请点击「激活（通过 Shizuku）」","Dhizuku opened; tap Activate (via Shizuku)"));
         setStateColor(Color.parseColor("#8E929A"));
         handler.post(new Runnable() {
@@ -1963,6 +1960,43 @@ public class MainActivity extends Activity {
                         Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    /**
+     * 账号 type 多数就是认证器包名。换成用户认得出的软件名，后面留包名便于核对；
+     * 包查不到（虚拟认证器、未安装、被隐藏）就原样显示 type。
+     */
+    private String accountLabel(String type) {
+        String raw = type == null ? "" : type.trim();
+        if (raw.isEmpty()) return raw;
+        try {
+            PackageManager pm = getPackageManager();
+            android.content.pm.ApplicationInfo ai = pm.getApplicationInfo(raw, 0);
+            CharSequence label = pm.getApplicationLabel(ai);
+            if (label != null) {
+                String name = label.toString().trim();
+                if (!name.isEmpty() && !name.equalsIgnoreCase(raw)) return name + " · " + raw;
+            }
+        } catch (Throwable ignored) {
+            // 虚拟认证器、已卸载、被隐藏的包查不到，属预期，直接回落显示 type
+        }
+        return raw;
+    }
+
+    /** 把账号 type 列表拼成多行文本，最多列 max 个，余下只报数量。 */
+    private String accountList(Set<String> types, int max) {
+        StringBuilder sb = new StringBuilder();
+        int shown = 0;
+        for (String tp : types) {
+            if (shown >= max) break;
+            if (shown > 0) sb.append('\n');
+            sb.append(accountLabel(tp));
+            shown++;
+        }
+        if (types.size() > shown) {
+            sb.append('\n').append(T("…另有 ","…plus ") + (types.size() - shown) + T(" 个"," more"));
+        }
+        return sb.toString();
     }
 
     /**
@@ -2008,21 +2042,24 @@ public class MainActivity extends Activity {
     }
 
     /**
-     * 进页面就查一遍「其他用户 / 系统账号 / 设备所有者」，填进预检清单，
+     * 进页面就查一遍「其他用户 / 系统账号」，填进预检清单，
      * 让用户点激活之前就知道挡路项在哪；20 秒内重复进页面不重查。
+     * 设备所有者状态也在这一趟查，但不占一行，冲突时只写进总结行。
      */
     private void refreshPrecheck() {
         if (precheckPanel == null) return;
         boolean running = false;
         try {
             running = rikka.shizuku.Shizuku.pingBinder();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            LogFile.quiet(MainActivity.this, "refreshPrecheck/pingBinder", t);
         }
         boolean ready = running;
         if (ready) {
             try {
                 ready = rikka.shizuku.Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
             } catch (Throwable t) {
+                LogFile.quiet(MainActivity.this, "refreshPrecheck/checkSelfPermission", t);
                 ready = false;
             }
         }
@@ -2038,7 +2075,6 @@ public class MainActivity extends Activity {
                             : T("未运行","Not running"));
                     setPrecheckRow(1, 0, T("等 Shizuku 授权后再查","Needs Shizuku"));
                     setPrecheckRow(2, 0, T("等 Shizuku 授权后再查","Needs Shizuku"));
-                    setPrecheckRow(3, 0, T("等 Shizuku 授权后再查","Needs Shizuku"));
                     setPrecheckSummary(isRunning
                             ? T("还差一步：在 Shizuku 里给本应用授权。","One step left: authorize this app in Shizuku.")
                             : T("先按「2 Shizuku 设置」把 Shizuku 启动起来。","Start Shizuku in section 2 first."), false);
@@ -2057,18 +2093,13 @@ public class MainActivity extends Activity {
             @Override
             public void run() {
                 try {
-                    final List<Integer> users = new ArrayList<Integer>();
-                    Matcher um = Pattern.compile("UserInfo\\{(\\d+):").matcher(exec("pm list users"));
-                    while (um.find()) {
-                        int id = Integer.parseInt(um.group(1));
-                        if (id != 0) users.add(id);
-                    }
+                    final List<Integer> users = PrecheckScanner.extraUsers(exec("pm list users"));
                     final java.util.LinkedHashSet<String> accts = new java.util.LinkedHashSet<String>();
-                    Matcher am = Pattern.compile("Account \\{name=([^,]+), type=([^}]+)\\}").matcher(exec("dumpsys account"));
-                    while (am.find()) accts.add(am.group(2).trim());
-                    final String owners = deviceOwners();
-                    final String flat = owners.replace(" ", "").toLowerCase(java.util.Locale.ROOT);
-                    final boolean hasOwner = flat.contains("deviceowner") || flat.contains("profileowner");
+                    for (PrecheckScanner.Account a : PrecheckScanner.accounts(exec("dumpsys account"))) {
+                        accts.add(a.type);
+                    }
+                    PrecheckScanner.Owner owner = PrecheckScanner.owner(deviceOwners(), DHIZUKU_PKG);
+                    final boolean hasOwner = owner.any && !owner.dhizuku;
 
                     handler.post(new Runnable() {
                         @Override
@@ -2082,28 +2113,21 @@ public class MainActivity extends Activity {
                             if (accts.isEmpty()) {
                                 setPrecheckRow(2, 1, T("没有系统账号","No accounts"));
                             } else {
-                                StringBuilder types = new StringBuilder();
-                                for (String tp : accts) {
-                                    if (types.length() > 0) types.append(" · ");
-                                    types.append(tp);
-                                    if (types.length() > 60) break;
-                                }
-                                setPrecheckRow(2, 2, accts.size() + T(" 个："," found: ") + types
-                                        + T("（按下面 3.1 / 3.3 清理）"," (clear with 3.1 / 3.3 below)"));
-                            }
-                            if (hasOwner) {
-                                setPrecheckRow(3, 2, brief(owners) + T("（先撤销它）"," (revoke it first)"));
-                            } else {
-                                setPrecheckRow(3, 1, owners.isEmpty() ? T("没有设备所有者","None") : brief(owners));
+                                setPrecheckRow(2, 2, accts.size() + T(" 个"," found")
+                                        + "\n" + accountList(accts, 3)
+                                        + "\n" + T("（按下面 3.1 / 3.3 清理）"," (clear with 3.1 / 3.3 below)"));
                             }
                             boolean blocked = !users.isEmpty() || !accts.isEmpty() || hasOwner;
                             setPrecheckSummary(blocked
-                                            ? T("有阻塞项，清完再点 3.4 激活（本清单会自动复查）","Blocking items - clear them, then tap 3.4 (this list auto-rechecks)")
-                                            : T("四项都干净，可以点 3.4 激活","All clear - tap 3.4 to activate"),
+                                            ? (hasOwner
+                                                ? T("已有别的设备所有者，先在系统里撤销它再点 3.4","Another app is device owner - revoke it, then tap 3.4")
+                                                : T("有阻塞项，清完再点 3.4 激活（本清单会自动复查）","Blocking items - clear them, then tap 3.4 (this list auto-rechecks)"))
+                                            : T("三项都干净，可以点 3.4 激活","All clear - tap 3.4 to activate"),
                                     !blocked);
                         }
                     });
-                } catch (Throwable ignored) {
+                } catch (Throwable t) {
+                    LogFile.quiet(MainActivity.this, "refreshPrecheck/scan", t);
                 }
             }
         }).start();
@@ -2348,7 +2372,8 @@ public class MainActivity extends Activity {
                     "No Shizuku permission yet: tap Allow in the system dialog, then run again."));
             try {
                 rikka.shizuku.Shizuku.requestPermission(REQ_SHIZUKU);
-            } catch (Throwable ignored) {
+            } catch (Throwable t) {
+                LogFile.quiet(MainActivity.this, "runShell/requestPermission", t);
             }
             return;
         }
@@ -2398,7 +2423,8 @@ public class MainActivity extends Activity {
             android.content.ClipboardManager cm =
                     (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
             cm.setPrimaryClip(android.content.ClipData.newPlainText("toolbox-shell", text));
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            LogFile.quiet(MainActivity.this, "copyText", t);
         }
     }
 
@@ -2406,7 +2432,8 @@ public class MainActivity extends Activity {
     private void showFailureToast(final String reason) {
         try {
             Toast.makeText(this, T("激活失败：","Activation failed: ") + reason, Toast.LENGTH_LONG).show();
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            LogFile.quiet(MainActivity.this, "showFailureToast", t);
         }
     }
 
@@ -2436,7 +2463,8 @@ public class MainActivity extends Activity {
                 public void run() {
                     try {
                         rikka.shizuku.Shizuku.requestPermission(REQ_SHIZUKU);
-                    } catch (Throwable ignored) {
+                    } catch (Throwable t) {
+                        LogFile.quiet(MainActivity.this, "requestPermission", t);
                     }
                 }
             });
@@ -2497,7 +2525,8 @@ public class MainActivity extends Activity {
                 public void run() {
                     try {
                         rikka.shizuku.Shizuku.requestPermission(REQ_SHIZUKU);
-                    } catch (Throwable ignored) {
+                    } catch (Throwable t) {
+                        LogFile.quiet(MainActivity.this, "requestPermission", t);
                     }
                 }
             });
@@ -2525,7 +2554,8 @@ public class MainActivity extends Activity {
                         stateView.setText(text);
                         stateView.setVisibility(View.VISIBLE);
                     }
-                } catch (Throwable ignored) {
+                } catch (Throwable t) {
+                    LogFile.quiet(MainActivity.this, "setState", t);
                 }
                 refreshDhizukuState();
             }
